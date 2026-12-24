@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { gameFixture } from './helpers/game-fixture.mjs';
 import { runtime } from '../src/state.js';
-import { liveRosterSnapshot } from '../src/live-roster-snapshot.js';
+import { liveRosterSnapshot, gapTargets } from '../src/live-roster-snapshot.js';
 import { liveRosterCompositionCard, rosterCompositionCard } from '../src/quality-ui.js';
 import { liveRosterScreen } from '../src/ui.js';
 
@@ -61,42 +61,90 @@ test('Live roster snapshot counts all released members to date, keeping pending 
   assert.equal(JSON.stringify(state),saved,'snapshot is read-only and must not change game data');
 });
 
-test('Live roster UI displays category count circles, pending counts and specific gaps',t=>{
+test('composition starts with characters and separates open gaps from work underway',t=>{
   const {state}=gameFixture(t,3);
   populate(state);
   const html=liveRosterCompositionCard();
   assert.match(html,/data-live-roster-composition="current"/);
-  for(const id of ['4c','5c','4w','5w'])
-    assert.match(html,new RegExp('data-live-roster-rarity="'+id+'"'));
-  for(const id of ['character-roles','character-elements','character-types',
-    'weapon-functions','weapon-types'])
-    assert.match(html,new RegExp('data-live-roster-dimension="'+id+'"'));
+  for (const kind of ['character','weapon']) assert.ok(html.includes('data-composition-action="kind:'+kind+'"'));
+  for (const id of ['4c','5c']) assert.ok(html.includes('data-live-roster-rarity="'+id+'"'));
+  for (const id of ['character-roles','character-elements','character-types'])
+    assert.ok(html.includes('data-live-roster-dimension="'+id+'"'));
+  assert.doesNotMatch(html,/data-live-roster-dimension="weapon-/);
   assert.match(html,/data-live-roster-category="character-elements" data-live-roster-value="Gale"/);
   assert.match(html,/data-live-roster-category="character-roles" data-live-roster-value="Support"/);
-  assert.match(html,/data-live-roster-category="weapon-functions" data-live-roster-value="Energy"/);
-  assert.match(html,/data-live-roster-category="weapon-types" data-live-roster-value="Spear"/);
-  assert.match(html,/aria-label="Support: 0 released, 2 in development or awaiting release"/);
-  assert.match(html,/\+2 upcoming/);
-  assert.match(html,/Not represented/);
-  assert.match(html,/What to develop next/);
-  assert.match(html,/Consider creating something for these missing categories/);
-  assert.match(html,/Circles count released members/);
-  assert.doesNotMatch(html,/data-roster-missing-count/,'Live uses its own count-based presentation');
+  assert.match(html,/aria-label="Support, 0 released · \+2 upcoming"/);
+  assert.match(html,/data-missing-category="Spear"/);
+  assert.doesNotMatch(html,/data-missing-category="Support"/);
+  assert.match(html,/with upcoming/);
+  assert.match(html,/Released characters and weapons count toward coverage/);
+  assert.doesNotMatch(html,/data-composition-action="draft:/,'no approved update');
 });
 
-test('Live roster screen uses full-width circle dashboard; prelaunch retains detailed coverage view',t=>{
+test('launch and live group the same dimensions and retain their own roster workspaces',t=>{
   const {state}=gameFixture(t,3);
   state.ui.liveTab='roster';
   const html=liveRosterScreen();
   assert.match(html,/class="c live-roster-composition"/);
-  assert.match(html,/data-live-roster-composition="current"/);
   assert.match(html,/class="c development-roster-list"/);
   assert.match(html,/Create roster/);
-  assert.doesNotMatch(html,/roster-composition-details/);
+  assert.match(html,/data-composition="live"/);
+  assert.match(html,/roster-composition-details/);
+  state.ph=1;
   const prelaunch=rosterCompositionCard();
+  assert.match(prelaunch,/data-composition="launch"/);
   assert.match(prelaunch,/roster-coverage-row/);
   assert.match(prelaunch,/roster-composition-details/);
-  assert.doesNotMatch(prelaunch,/live-roster-count-circle/);
+  assert.match(prelaunch,/data-composition-action="draft:5c"/);
+  state.ph=2;
+  assert.doesNotMatch(rosterCompositionCard(),/data-composition-action="draft:/);
+});
+
+test('forecast gives each group equal weight and counts overlapping pending categories once',t=>{
+  const {state}=gameFixture(t,3);
+  populate(state);
+  const saved=JSON.stringify(state);
+  const snapshot=liveRosterSnapshot(state);
+  assert.equal(snapshot.coverage,(2/3 + 2/3 + 2/3 + 1/2 + 1/3)/5);
+  assert.equal(snapshot.projectedCoverage,(1 + 1 + 2/3 + 1 + 2/3)/5);
+  assert.deepEqual(dimension(snapshot,'character-elements').counts[2].members.map(item=>item.id),[5,6]);
+  assert.deepEqual(gapTargets(snapshot,'character'),{fields:{type:'Spear'}});
+  assert.deepEqual(gapTargets(snapshot,'weapon'),{needsUser:'Spear'});
+  assert.equal(JSON.stringify(state),saved);
+  for(const item of state.items) { item.done=1; item.releasePending=false; }
+  assert.equal(liveRosterSnapshot(state).coverage,snapshot.projectedCoverage);
+});
+
+test('a gap pick combines dimensions, pins the selected category and respects weapon users',t=>{
+  const {state}=gameFixture(t,1);
+  populate(state);
+  state.items=state.items.filter(item=>item.id===1 || item.id===4);
+  let snapshot=liveRosterSnapshot(state);
+  assert.deepEqual(gapTargets(snapshot,'character',{id:'character-roles',name:'Support'}),
+    {fields:{role:'Support',element:'Tide',type:'Bow'}},'a planned bow can serve the new character');
+  assert.deepEqual(gapTargets(snapshot,'weapon'),{fields:{role:'Damage',type:'Sword'}});
+  assert.deepEqual(gapTargets(snapshot,'weapon',{id:'weapon-types',name:'Spear'}),{needsUser:'Spear'});
+  state.items.push({id:9,t:'4c',done:0,type:'Spear',role:'Healer',element:'Tide'});
+  snapshot=liveRosterSnapshot(state);
+  assert.deepEqual(gapTargets(snapshot,'weapon',{id:'weapon-types',name:'Spear'}),
+    {fields:{role:'Damage',type:'Spear'}});
+  assert.deepEqual(gapTargets(snapshot,'character'),{fields:{role:'Support',element:'Gale',type:'Bow'}});
+});
+
+test('empty and complete frameworks never offer a redundant plan',t=>{
+  const {state}=gameFixture(t,1);
+  state.framework={};
+  const blank=liveRosterSnapshot(state);
+  assert.equal(blank.coverage,null);
+  assert.equal(blank.projectedCoverage,null);
+  assert.equal(gapTargets(blank,'character'),null);
+  state.framework={roles:['A'],elements:['B'],types:['C'],functions:['D']};
+  state.items=[{id:1,t:'5c',role:'A',element:'B',type:'C',done:1},
+    {id:2,t:'4w',role:'D',type:'C',done:0}];
+  const filled=liveRosterSnapshot(state);
+  assert.equal(filled.projectedCoverage,1);
+  assert.equal(gapTargets(filled,'character'),null);
+  assert.equal(gapTargets(filled,'weapon'),null);
 });
 
 test('Released and held members switch counts only when they are published',t=>{

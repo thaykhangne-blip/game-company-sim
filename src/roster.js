@@ -773,7 +773,7 @@ function chooseRosterFrameworkEntry(type, token) {
   rosterQuote(type);
   return true;
 }
-function addItem(type, editing = null) {
+function addItem(type, editing = null, gapFields = null) {
   if (typeof type !== 'string' || !Object.hasOwn(RO, type) || !runtime.S.g || runtime.S.ph < 1) return;
   const isEditing = !!editing;
   if (isEditing && (editing.item?.t !== type ||
@@ -813,6 +813,15 @@ function addItem(type, editing = null) {
     session.manager = managerHeadFor(runtime.S,'development')?.employee?.name;
     session.suggestion = rosterProfilePlan(runtime.S,type,{planId:session.plan.id || undefined});
     if (!session.suggestion) { frameworkEditor(); return; }
+    if (gapFields) {
+      // Apply only valid fields to this editable draft. The usual planner
+      // supplies the rest and the normal submit path still checks every rule.
+      for (const {field,rows} of session.suggestion.fields) {
+        if (rows.some(row => row.value === gapFields[field]))
+          session.suggestion.profile[field] = gapFields[field];
+      }
+      session.gapPick = true;
+    }
     session.baseSuggestion=session.suggestion;
     const identity = rosterIdentity(runtime.S,session.plan,type,runtime.S.iid+1,session.suggestion.profile);
     if (!identity) return false;

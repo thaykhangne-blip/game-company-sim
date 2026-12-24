@@ -35,16 +35,19 @@ test('composition shows concise coverage rows while keeping full effects accessi
   assert.match(html, /roster-composition-stats/);
   assert.match(html, /Combat roles/);
   assert.match(html, /Hero weapons/);
-  assert.match(html, /Weapon effects/);
+  assert.match(html, /data-composition-action="kind:weapon"/);
+  assert.match(html, /data-composition-action="filter:gap"/);
+  assert.match(html, /data-composition-action="draft:4c"/);
   assert.match(html, /0 \/ 2/);
-  assert.equal((html.match(/class="roster-coverage-row"/g) || []).length, 5);
-  assert.match(html, /<details class="roster-composition-details">/);
+  assert.equal((html.match(/class="roster-coverage-row"/g) || []).length, 3);
+  assert.match(html, /<details class="roster-composition-details"/);
   assert.match(html, /Satisfaction/);
   assert.match(html, /Purchase interest/);
-  assert.match(html, /Missing: Flame, Frost/);
-  assert.match(html, /Fictional roster breadth rule:/);
-  assert.doesNotMatch(html.split('<details class="roster-composition-details">')[0],
-    /Fictional roster breadth rule:/, 'complex explanations should be tucked away');
+  assert.match(html, /data-missing-category="Flame"/);
+  assert.match(html, /data-missing-category="Frost"/);
+  assert.match(html, /±3 satisfaction points and ±5% purchase interest/);
+  assert.doesNotMatch(html.split('<details class="roster-composition-details"')[0],
+    /±3 satisfaction points and ±5% purchase interest/, 'complex explanations should be tucked away');
 });
 
 test('pre-production keeps the existing framework and roster lock', t => {

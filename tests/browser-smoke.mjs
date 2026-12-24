@@ -757,18 +757,39 @@ try {
   await checkGroupedNavigation('mobile');
 
   const mobileRoster = await evaluate(`(() => {
-    const state = window.runtime.S;
-    const phase = state.ph, framework = state.framework;
+    const original = window.runtime.S;
+    const state = window.runtime.S = structuredClone(original);
     state.ph = 1;
-    state.framework = { elements: ['Fire'], roles: ['Damage'],
-      types: ['Sword'], functions: ['Damage'] };
+    state.items = [];
+    state.cash = 2500000;
+    state.framework = { elements: ['Fire','Ice'], roles: ['Damage','Support'],
+      types: ['Sword','Bow'], functions: ['Damage'] };
     window.selectDevelopmentTab('roster');
     const panels = document.querySelectorAll('.development-roster-columns > .c');
-    const left = panels[0]?.getBoundingClientRect(), right = panels[1]?.getBoundingClientRect();
+    const board = panels[0];
+    const action = key => board.querySelector('[data-composition-action="'+key+'"]').click();
+    action('filter:gap');
+    action('entry:character-elements:1');
+    const left = board.getBoundingClientRect(), right = panels[1].getBoundingClientRect();
     const result = { count: panels.length, width: window.innerWidth,
-      leftX: left?.x, rightX: right?.x, bottom: left?.bottom, nextTop: right?.top,
-      pageOverflow: document.documentElement.scrollWidth > window.innerWidth + 2 };
-    state.ph = phase; state.framework = framework;
+      leftX: left.x, rightX: right.x, bottom: left.bottom, nextTop: right.top,
+      pageOverflow: document.documentElement.scrollWidth > window.innerWidth + 2,
+      fits:board.scrollWidth <= board.clientWidth + 1,
+      focused:document.activeElement.dataset.compositionAction,
+      suggestion:board.querySelector('.composition-insight')?.textContent };
+    const before=JSON.stringify([state.cash,state.items,state.jobs,state.iid]);
+    action('draft:4c');
+    result.element=document.querySelector('#md #re')?.value;
+    result.role=document.querySelector('#md #rr')?.value;
+    result.weapon=document.querySelector('#md #rt')?.value;
+    document.querySelector('#md .modal-actions button:last-child').click();
+    result.unchanged=before===JSON.stringify([state.cash,state.items,state.jobs,state.iid]);
+    action('close');
+    result.focusRestored=document.activeElement.dataset.compositionAction;
+    action('kind:weapon');
+    action('user');
+    result.heroFirst=board.querySelector('.composition-selection')?.textContent;
+    window.runtime.S = original;
     window.selectDevelopmentTab('overview');
     return result;
   })()`);
@@ -778,6 +799,15 @@ try {
   assert.ok(mobileRoster.nextTop >= mobileRoster.bottom,
     'the roster list stacks beneath composition on phones');
   assert.equal(mobileRoster.pageOverflow, false);
+  assert.equal(mobileRoster.fits,true);
+  assert.equal(mobileRoster.focused,'entry:character-elements:1');
+  assert.equal(mobileRoster.focusRestored,mobileRoster.focused);
+  assert.match(mobileRoster.suggestion,/Ice/);
+  assert.equal(mobileRoster.element,'Ice');
+  assert.equal(mobileRoster.role,'Damage');
+  assert.equal(mobileRoster.weapon,'Sword');
+  assert.equal(mobileRoster.unchanged,true,'canceling a suggested commission never spends cash or adds work');
+  assert.match(mobileRoster.heroFirst,/Hero weapons · Sword/);
 
   // HR Staff is a real table; it scrolls horizontally within its panel on phones.
   const staffHire = await evaluate('(() => { window.selectTrainingTab("recruitment");' +
@@ -1169,18 +1199,40 @@ try {
       const panel=document.querySelector('#live-roster [data-live-roster-composition="current"]');
       const item=panel?.querySelector('[data-live-roster-category="character-elements"][data-live-roster-value="Gale"]');
       const released=panel?.querySelector('[data-live-roster-rarity="4c"] .live-roster-count-circle');
-      const pending=panel?.querySelector('[data-live-roster-rarity="5w"] .live-roster-count-queued');
-      return {
+      const click = key => panel.querySelector('[data-composition-action="'+key+'"]').click();
+      const result = {
         panel:!!panel,
-        rarity:panel?.querySelectorAll('[data-live-roster-rarity]').length,
-        groups:panel?.querySelectorAll('[data-live-roster-dimension]').length,
-        rings:panel?.querySelectorAll('.live-roster-count-circle').length,
-        missing:item?.querySelector('.live-roster-count-circle')?.dataset.liveRosterCount,
-        released:released?.dataset.liveRosterCount,
-        queued:pending?.textContent.trim(),
-        ringShape:released ? getComputedStyle(released).borderRadius : '',
-        insights:panel?.textContent.includes('What to develop next')
+        rarity:panel.querySelectorAll('[data-live-roster-rarity]').length,
+        groups:panel.querySelectorAll('[data-live-roster-dimension]').length,
+        rings:panel.querySelectorAll('.live-roster-count-circle').length,
+        missing:item.querySelector('.live-roster-count-circle').dataset.liveRosterCount,
+        released:released.dataset.liveRosterCount,
+        ringShape:getComputedStyle(released).borderRadius,
+        forecast:panel.querySelector('.composition-forecast').textContent,
+        fits:panel.scrollWidth <= panel.clientWidth+1
       };
+      click('rarity:4c');
+      result.nova=!!panel.querySelector('.composition-members [onclick="rosterDetails(10)"] .art-hero');
+      click('filter:gap');
+      result.gaps=[...panel.querySelectorAll('[data-live-roster-value]')].map(el=>el.dataset.liveRosterValue);
+      click('kind:weapon');
+      result.rarity+=panel.querySelectorAll('[data-live-roster-rarity]').length;
+      result.groups+=panel.querySelectorAll('[data-live-roster-dimension]').length;
+      result.queued=panel.querySelector('[data-live-roster-rarity="5w"] .live-roster-count-queued').textContent;
+      click('filter:upcoming');
+      result.upcoming=[...panel.querySelectorAll('[data-live-roster-value]')].map(el=>el.dataset.liveRosterValue);
+      click('entry:weapon-functions:1');
+      result.held=panel.querySelector('.composition-members')?.textContent;
+      const game=state.g;
+      state.g={...game,n:'Second title'};
+      window.R({persist:false});
+      const selected=()=>document.querySelector('#live-roster .roster-composition-stats [aria-pressed="true"]').dataset.compositionAction;
+      result.separate=selected();
+      state.g=game;
+      window.R({persist:false});
+      result.restored=selected();
+      result.stillHeld=document.querySelector('#live-roster .composition-members')?.textContent;
+      return result;
     } finally {
       window.runtime.S = old;
       window.selectLiveTab('events');
@@ -1194,7 +1246,15 @@ try {
   assert.equal(liveRosterCircles.released,'1');
   assert.equal(liveRosterCircles.queued,'+1 upcoming','unpublished weapon counted separately');
   assert.equal(liveRosterCircles.ringShape,'50%','category counts render as circles');
-  assert.equal(liveRosterCircles.insights,true,'suggests gaps to fill next');
+  assert.match(liveRosterCircles.forecast,/with upcoming/);
+  assert.equal(liveRosterCircles.fits,true);
+  assert.equal(liveRosterCircles.nova,true);
+  assert.deepEqual(liveRosterCircles.gaps,['Support','Gale','Spear']);
+  assert.deepEqual(liveRosterCircles.upcoming,['Energy','Bow']);
+  assert.match(liveRosterCircles.held,/Future.*Awaiting release/);
+  assert.equal(liveRosterCircles.separate,'kind:character');
+  assert.equal(liveRosterCircles.restored,'kind:weapon');
+  assert.equal(liveRosterCircles.stillHeld,liveRosterCircles.held);
 
   await evaluate('window.selectLiveTab("banners")');
   assert.equal(await evaluate('!!document.querySelector("#live-banners")'), true);
