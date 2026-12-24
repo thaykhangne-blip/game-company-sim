@@ -1,3 +1,5 @@
+import { releasedRosterIndex } from './released-roster.js';
+import { releasedProfile } from './released-profile.js';
 import { itemArt } from './gacha-art.js';
 import { postProduction } from './production-phase.js';
 import { synergyLabel } from './character-synergy.js';
@@ -31,7 +33,7 @@ import { quoteRosterCommissionPlan, quoteRosterScope } from './roster-commission
 import { rosterCommissionSection, characterCommissionSection, weaponCommissionSection, pairedWeaponCommissionSection,
   readRosterCommissionPlan, refreshRosterCommissionExplanations } from './roster-commission-ui.js';
 import { signatureCharacters, signatureCharacter, compatibleSignatureTarget, signatureWeaponTarget, signatureWeaponForCharacter, detachSignatureWeapons } from './signature-weapons.js';
-import { modal, hud, R, bars, stageView } from './ui.js';
+import { modal, mc, hud, R, bars, stageView } from './ui.js';
 import { stageReconfigurationSummary } from './design-ui.js';
 
 function frameworkReady(weapon){const f=runtime.S.framework;return !!f&& (weapon?['types','functions']:['elements','roles','types']).every(k=>Array.isArray(f[k])&&f[k].length);}
@@ -1171,7 +1173,7 @@ function commission(t) {
   return true;
 }
 
-function rosterDetails(id) {
+function rosterDetails(id,sourceCard) {
   const item = runtime.S.items.find(entry => entry.id === id);
   if (!item) return;
   const progress = rosterProgress(runtime.S, item);
@@ -1179,6 +1181,53 @@ function rosterDetails(id) {
     itemId: id, kind: item.t?.[1] === 'w' ? 'weapon' : 'character',
     need: progress.need, prog: progress.need, stages: item.production.stages
   } : null);
+  const collection = runtime.S.ph === 3 && item.done && !item.releasePending ? releasedRosterIndex(runtime.S) : null;
+  const released = collection?.entries.get(id);
+  const overview =
+    '<fieldset class="config-frame"><legend>' + (released ? '' : '<span class="config-step">2</span> ') +
+    'Production overview</legend>' +
+    '<div class="design-quote-metrics"><div><span>Item budget committed</span><strong>' +
+    $f(item.productionCost ?? item.production?.cost ?? item.cost ?? RO[item.t]?.[2] ?? 0) + '</strong></div>' +
+    '<div><span>Work completed</span><strong>' + Math.round(progress.prog * 100) / 100 + ' / ' + Math.round(progress.need * 100) / 100 + '</strong><small>Work points</small></div>' +
+    '<div><span>Status</span><strong>' + (item.done ? 'Ready' : Math.floor(progress.percent) + '%') + '</strong>' +
+    (item.done ? '<small>Power ' + esc(item.pw ?? '—') + (item.production?.completedWeek ? ' · Finished week ' + esc(item.production.completedWeek) : '') + '</small>' : '') +
+    '</div></div>' + bars(progress.percent, 100, 'roster-detail:' + id) +
+    (item.done ? '' : '<p class="mu">Specialists share their weekly work with other projects. New characters can have all eight stages approved during commission; older jobs and weapons may still need individual approvals. Staffing and QA remain required at every stage.</p>') + '</fieldset>';
+  const history =
+    '<fieldset class="config-frame"><legend>' + (released ? 'Completed stages' :
+      '<span class="config-step">4</span> ' + (item.done ? 'Production history' : 'Individual pipeline')) + '</legend>' +
+    (job ? stageView(job, rosterJobKey(id)) : '<p class="mu">This item was completed before individual production stages were introduced. Its original release remains ready for banners.</p>') +
+    '</fieldset>';
+  if (released) {
+    const previous = runtime.modalOpen && document.querySelector('#md .collection-dialog');
+    const source = previous?.dataset?.sourceId || id;
+    const gallery = !!sourceCard || previous?.dataset?.origin === 'gallery';
+    const close = () => {
+      const selector = gallery ? '[data-gallery-key="member:'+source+'"]' :
+        '.composition-members [onclick="rosterDetails('+source+')"]';
+      document.querySelector(selector)?.focus({preventScroll:true});
+    };
+    const body = releasedProfile(runtime.S,released,collection,rosterQualityPanel(item),overview+history);
+    modal(esc(item.n),body,[['Close',close]],'design-dialog config-dialog collection-dialog');
+    const dialog = document.querySelector('#md .collection-dialog');
+    if (dialog) {
+      dialog.dataset.sourceId = String(source);
+      dialog.dataset.origin = gallery ? 'gallery' : 'composition';
+      const first = dialog.querySelector('.profile-close');
+      const last = dialog.querySelector('.modal-actions button:last-child');
+      first?.focus({preventScroll:true});
+      dialog.addEventListener('keydown',event => {
+        if (event.key==='Escape' && !event.isComposing) {
+          event.preventDefault();
+          mc(0);
+        } else if (event.key==='Tab' && (event.shiftKey ? event.target===first : event.target===last)) {
+          event.preventDefault();
+          (event.shiftKey ? last : first)?.focus();
+        }
+      });
+    }
+    return;
+  }
   const body = '<div class="config-form"><fieldset class="config-frame"><legend><span class="config-step">1</span> Identity and combat profile</legend>' +
     '<div class="roster-detail-identity">' + itemArt(runtime.S,item) +
     '<div class="roster-detail-grid"><p><span>Type</span><b>' + esc(RO[item.t]?.[0] || 'Roster item') + '</b></p>' +
@@ -1196,20 +1245,10 @@ function rosterDetails(id) {
       esc(signatureWeaponForCharacter(runtime.S,item.id).n) + '</p>' : '') +
     (signatureWeaponTarget(runtime.S, item) ? '<p class="roster-signature-tag">✦ Signature weapon for ' +
       esc(signatureWeaponTarget(runtime.S, item).n) + '</p>' : '') +
-    '<p class="mu">Features: ' + esc((item.features || []).join(' · ') || 'Standard production scope') + '</p></fieldset>' +
-    '<fieldset class="config-frame"><legend><span class="config-step">2</span> Production overview</legend>' +
-    '<div class="design-quote-metrics"><div><span>Item budget committed</span><strong>' +
-    $f(item.productionCost ?? item.production?.cost ?? item.cost ?? RO[item.t]?.[2] ?? 0) + '</strong></div>' +
-    '<div><span>Work completed</span><strong>' + Math.round(progress.prog * 100) / 100 + ' / ' + Math.round(progress.need * 100) / 100 + '</strong><small>Work points</small></div>' +
-    '<div><span>Status</span><strong>' + (item.done ? 'Ready' : Math.floor(progress.percent) + '%') + '</strong>' +
-    (item.done ? '<small>Power ' + esc(item.pw) + (item.production?.completedWeek ? ' · Finished week ' + esc(item.production.completedWeek) : '') + '</small>' : '') +
-    '</div></div>' + bars(progress.percent, 100, 'roster-detail:' + id) +
-    '<p class="mu">Specialists share their weekly work with other projects. New characters can have all eight stages approved during commission; older jobs and weapons may still need individual approvals. Staffing and QA remain required at every stage.</p></fieldset>' +
+    '<p class="mu">Features: ' + esc((item.features || []).join(' · ') || 'Standard production scope') + '</p></fieldset>' + overview +
     '<fieldset class="config-frame"><legend><span class="config-step">3</span> Quality and player response</legend>' +
     rosterQualityPanel(item) + '</fieldset>' +
-    '<fieldset class="config-frame"><legend><span class="config-step">4</span> ' + (item.done ? 'Production history' : 'Individual pipeline') + '</legend>' +
-    (job ? stageView(job, rosterJobKey(id)) : '<p class="mu">This item was completed before individual production stages were introduced. Its original release remains ready for banners.</p>') +
-    '</fieldset></div>';
+    history + '</div>';
   modal(esc(item.n), body, [['Close', () => {}]], 'design-dialog config-dialog');
 }
 

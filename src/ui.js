@@ -1,3 +1,5 @@
+import { releasedRosterIndex } from './released-roster.js';
+import { collectionShortcut, releasedCollection, captureCollectionFocus, restoreCollectionFocus } from './released-roster-ui.js';
 import { postProduction, unpackagedReleaseContent } from './production-phase.js';
 import { applyLaunchFeatureProposal } from './manager-launch-features.js';
 import { projectCash, projectSeats, projectResearch } from './company-resources.js';
@@ -629,17 +631,17 @@ function rosterCtl(kind = null) {
       }).join('') + '</div></section>';
   }).join('') + '</div>';
 }
-function rosterCreationPanel() {
+function rosterCreationPanel(releasedCount = 0) {
   const state = runtime.S;
   if (postProduction(state)) return '<section class="c development-roster-create roster-scope-locked" data-post-production-scope="locked">' +
-    '<h3>Roster scope locked</h3><p class="mu">Your roster is set. Choose banners after QA.</p></section>';
+    '<div class="workspace-header"><h3>Roster scope locked</h3>'+collectionShortcut(releasedCount)+'</div><p class="mu">Your roster is set. Choose banners after QA.</p></section>';
   const live = state.ph === 3, next = !live ? chooseAutoRosterType(state) : null;
   const auto = next ? previewAutoRoster(state, next) : null, notice = state.ui?.rosterAutoNotice;
   return '<section class="c development-roster-create roster-creation-shared">' +
     '<div class="workspace-header"><div><h3>Create roster</h3></div>' + (!live ? '<button class="bt on roster-auto-next" onclick="autoCommissionRoster(\'auto\')"' +
     (!auto?.ok ? ' disabled' : '') + '>✦ Auto-fill next gap' +
     (next ? ' · ' + next[0] + '★ ' + (next.endsWith('w') ? 'weapon' : 'character') : '') +
-    '</button>' : '') + '</div>' +
+    '</button>' : collectionShortcut(releasedCount)) + '</div>' +
     (notice && !live ? '<p class="' + (state.ui?.rosterAutoError ? 'bad' : 'ok') +
       ' roster-auto-notice" role="status">' + esc(notice) + '</p>' : '') +
     (!live ? '<p class="mu roster-auto-help">Auto-create fills a roster gap. Normal costs and testing still apply.</p>' : '') +
@@ -1062,7 +1064,7 @@ function liveRosterScreen() {
   const state = runtime.S;
   if (state.ph !== 3) return V.ros();
   const active = (state.items || []).filter(item => !item.done || item.releasePending);
-  const published = (state.items || []).filter(item => item.done && !item.releasePending);
+  const collection = releasedRosterIndex(state);
   const ready = active.filter(item => item.releasePending).length;
   const list = '<section class="c development-roster-list"><div class="workspace-header"><h3>Roster</h3>' +
     '<span class="research-status">' + (active.length - ready) + ' in production · ' + ready + ' awaiting release</span></div>' +
@@ -1070,14 +1072,10 @@ function liveRosterScreen() {
       active.map(item => '<div data-live-roster-id="' + item.id + '">' + rosterCard(item) + '</div>').join('') +
       '</div>' : '<p class="mu">No active commissions. Start a character or weapon above.</p>') +
     '</section>';
-  return rosterCreationPanel() +
+  return rosterCreationPanel(collection.entries.size) +
     '<details class="c dashboard-drawer" data-detail-key="live:framework-icons">' +
     '<summary>Combat framework &amp; category icons</summary>' + frameworkCard() + '</details>' +
-    liveRosterCompositionCard() + list +
-    '<details class="c dashboard-drawer" data-detail-key="live:released-roster"><summary>Released roster (' +
-    published.length + ')</summary>' + (published.length ?
-      '<div class="g roster-grid">' + published.map(rosterCard).join('') + '</div>' :
-      '<p class="mu">Released heroes and weapons appear here.</p>') + '</details>';
+    liveRosterCompositionCard() + list + releasedCollection(state,collection);
 }
 
 function developmentScreen() {
@@ -1331,6 +1329,7 @@ function projectAlerts(state) {
 
 function R({ persist = true } = {}) {
   const scrollSnapshot = captureWorkspaceScroll($('#main'));
+  const collectionFocus = captureCollectionFocus();
   const scrollView = (runtime.S.gameId || 1)+'/'+workspaceScrollKey(runtime.tab, runtime.S.ui);
   const previousScrollView = lastScrollView;
   // Carry the rail across sibling tabs, even with movement disabled. Reset
@@ -1449,6 +1448,7 @@ function R({ persist = true } = {}) {
       }
     }
   }
+  if (previousScrollView===scrollView) restoreCollectionFocus(collectionFocus);
   lastScrollView = scrollView;
   bindStickyBackdrop();
   markViewTransition(main, motionView, lastMotionView, reducedMotion, fromTab);
