@@ -29,9 +29,10 @@ function returningSave(revision) {
 async function enterPractice(replay=false,settings=false,chapter=null) {
   original=runtime.S;
   const previous=frame;
-  if(replay)action('replay').click();
+  if(replay==='retry')get('[data-practice-retry]').click();
+  else if(replay)action('replay').click();
   else if(chapter!==null) {
-    const picker=get('.tutorial-chapters');
+    const picker=get((settings?'.settings-tutorial':'#account-root')+' .tutorial-chapters');
     if(!picker.open)picker.querySelector('summary').click();
     const buttons=picker.querySelectorAll('[data-practice-chapter]');
     check(buttons.length===6 && buttons[chapter].getClientRects().length,'Missing chapter picker');
@@ -70,12 +71,27 @@ export async function beginGuest() {
   check(runtime.S===original && runtime.storageMode==='account-choice' &&
     !sessionStorage.getItem('gcs-guest-entry-v1'),'Practice selected a guest slot');
   await enterPractice(false,false,1);
+  frame.dispatchEvent(new CustomEvent('practice-action',{detail:'error'}));
+  check(!child() && document.activeElement===get('[data-practice-retry]') &&
+    get('[data-practice-retry]').textContent==='Restart chapter','No focused retry after practice failure');
+  await enterPractice('retry',false,1);
+  check(runtime.entryPending && runtime.storageMode==='account-choice','Retry opened a guest save');
 }
 
 export async function advanceGuest() {
   if(!await frame.contentWindow.practiceTest.advance())return false;
   check(action('ready').textContent==='Continue as guest','Guest chapter requires a login');
   check(runtime.entryPending && runtime.S===original && !runtime.S.g,'Practice leaked into guest progress');
+  if(frame.dataset.practiceChapter==='1') {
+    check(action('leave')?.textContent==='Back to guest menu','Missing guest menu after chapter completion');
+    action('leave').click();
+    await until(()=>!child() && document.activeElement===get('#account-root [data-practice-chapter="1"]'),
+      'Did not return focus to the guest chapter');
+    check(runtime.entryPending && runtime.S===original && !sessionStorage.getItem('gcs-guest-entry-v1'),
+      'Returning to the guest menu opened a save');
+    await enterPractice(false,false,0);
+    return false;
+  }
   action('ready').click();
   await until(()=>runtime.accountMode==='guest' && get('#md:not([hidden]) .studio-create-form'),
     'New guest did not reach studio creation');
@@ -118,8 +134,12 @@ export async function begin() {
   };
   // The preceding mobile journey is in the second title’s Metacritic view.
   const guest=runtime.S, day=guest.d, gameId=guest.gameId, other=guest.otherGame;
+  guest.settings.appearance='light';
+  guest.settings.reducedMotion=true;
   window.selectTab('settings');
   await enterPractice(false,true);
+  check(frame.contentDocument.documentElement.dataset.appearance==='light' &&
+    frame.contentDocument.documentElement.dataset.reducedMotion==='true','Practice lost display preferences');
   action('skip').click();
   check(action('leave').textContent==='Return to game','Wrong guest exit');
   action('leave').click();
@@ -134,6 +154,16 @@ export async function begin() {
 
 export async function advance() {
   if(!await frame.contentWindow.practiceTest.advance())return false;
+  if(run===1 && frame.dataset.practiceChapter==='1') {
+    check(action('leave')?.textContent==='Back to account' && action('ready').textContent==='Ready to play',
+      'Missing chapter handoff after login');
+    action('leave').click();
+    await until(()=>!child() && play() && !play().disabled,'Missing login choices after chapter completion');
+    check(get('.account-play').innerText.includes('Load cloud save') && !reads && !writes && runtime.S===original,
+      'Returning from a chapter changed the pending cloud save');
+    await enterPractice();
+    return false;
+  }
   if(run>=3) {
     check(action('ready').textContent==='Return to game' && action('replay'),'Wrong completion controls in Settings');
     if(run===4) {
@@ -179,7 +209,7 @@ export async function advance() {
     action('leave').click();
     await until(()=>!child() && play() && !play().disabled,'Exit did not return to account');
     check(!writes && !reads && runtime.S===original,'Exit changed the pending save');
-    await enterPractice();
+    await enterPractice(false,false,1);
     return false;
   }
   if(run===1) {

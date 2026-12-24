@@ -1,9 +1,10 @@
 // Only the disposable tutorial instance gets a guide and an accelerated clock.
-export function beginPractice(runtime) {
+export function beginPractice(runtime,display={}) {
   runtime.accountMode='practice';
   runtime.storageMode='practice';
   runtime.S.firstGameGuide={version:1,intro:0};
-  runtime.S.settings={...runtime.S.settings,autoSave:false};
+  runtime.S.settings={...runtime.S.settings,autoSave:false,
+    appearance:display.appearance==='light'?'light':'dark',reducedMotion:display.reducedMotion==='true'};
 }
 
 export function guidedStudio(state) {

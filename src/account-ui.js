@@ -53,8 +53,8 @@ async function useGuestSave() {
 export async function bootAccountMode() {
   if(practiceFrame) {
     init();
-    beginPractice(runtime);
-    if(['current','guest'].includes(practiceFrame.dataset.studioPractice) && practiceFrame.dataset.practiceChapter!==undefined) {
+    beginPractice(runtime,practiceFrame.dataset);
+    if(practiceFrame.dataset.practiceChapter!==undefined) {
       const {prepareChapter}=await import('./tutorial-chapters.js');
       prepareChapter(Number(practiceFrame.dataset.practiceChapter));
     }
@@ -169,6 +169,11 @@ function cardButton(label,action,primary=false) {
   return '<button type="button" class="bt '+(primary?'on':'')+
     ' account-action" onclick="'+action+'">'+escape(label)+'</button>';
 }
+function practiceSection() {
+  return '<section class="account-practice" aria-label="Tutorial"><h3>Tutorial</h3>'+
+    '<p>Practice launching a game and shipping an update. Your saves stay untouched.</p>'+
+    cardButton('Play tutorial','accountStartTutorial(this)')+tutorialChapterPicker(true)+'</section>';
+}
 function form(action,submitLabel,isRegister) {
   return '<form class="account-form" onsubmit="return accountSubmit(event)" autocomplete="on">' +
     (isRegister?'<label>Display name<input name="name" required minlength="2" maxlength="30" autocomplete="nickname"></label>':'') +
@@ -206,18 +211,14 @@ export function renderAccountPanel() {
   } else if(view==='guest-warning') {
     body='<h2 class="account-kicker">Play as guest</h2>'+
       '<div class="account-local-notice" role="alert"><strong>Guest saves stay in this browser.</strong></div>'+
-      '<section class="account-practice" aria-label="Tutorial"><h3>Tutorial</h3>'+
-      '<p>Practice in a separate studio. Your guest save stays untouched.</p>'+
-      cardButton('Play tutorial','accountStartTutorial(this)')+tutorialChapterPicker(true)+'</section>'+
+      practiceSection()+
       '<div class="account-buttons">'+
       cardButton('Continue as guest','accountContinueGuest()',true)+
       cardButton('Back',gateway?'accountView(\'welcome\')':'closeAccountPanel()')+'</div>';
   } else if(view==='choose-save' && choice) {
     const hasCloud=!!choice.remote.snapshot,hasGuest=!!choice.guestSnapshot;
     body='<h2>Welcome, '+escape(choice.user.name)+'</h2>'+
-      '<section class="account-practice" aria-label="Tutorial"><h3>Tutorial</h3>'+
-      '<p>Launch a game and ship your first update in a practice studio. Your saves stay untouched.</p>'+
-      cardButton('Play tutorial','accountStartTutorial(this)')+'</section>'+
+      practiceSection()+
       '<section class="account-play" aria-label="Your game"><h3>Your game</h3>'+
       '<div class="account-buttons">'+
       cardButton(hasCloud?'Load cloud save':'Create your studio','accountOpenCloud(this)',true)+
@@ -374,12 +375,12 @@ async function openChosenStudio() {
 export async function accountStartTutorial(button,chapter=null) {
   if(practiceFrame || busy || !paneOpen || (chapter!==null && !validChapter(chapter)))return false;
   const guest=view==='guest-warning' && !choice && ['entry','guest'].includes(runtime.accountMode);
-  if(!guest && (!choice || view!=='choose-save' || chapter!==null))return false;
+  if(!guest && (!choice || view!=='choose-save'))return false;
   pauseForAccount();
   const ready=await accountTask(button,async()=>{
     if(guest)return (await runPractice('guest',chapter))==='ready';
     choice.refreshRequired=true;
-    const action=await runPractice(choice.remote.snapshot?'resume':'create');
+    const action=await runPractice(choice.remote.snapshot?'resume':'create',chapter);
     return action==='ready' && openChosenStudio();
   });
   // Practice must not open browser storage or select guest mode on exit.

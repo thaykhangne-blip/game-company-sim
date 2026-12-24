@@ -12,9 +12,9 @@ export const menuGuide = {
     ['CEO Brief','Set priorities and approve the budget and manager proposals.'],
     ['Release Planner','Plan the package, track production and start QA to lock the content.'],
     ['Features','Choose a category. During live updates, open Research here to spend RP before QA.'],
-    ['Production','Make Improvements, fix bugs and set End-game challenges.'],
+    ['Production','Configure stages in Features and launch QA in Bug Fixing. After launch, plan Improvements and End-game challenges.'],
     ['Content','Create characters and weapons in Roster. Design skins in Cosmetics.'],
-    ['Post-production','After QA, schedule completed events and banners. Check Promotion and Marketing before release.']
+    ['Engagement','Set up gacha in Promotion. Once QA passes, schedule events and banners and check Marketing.']
   ],
   Departments: [
     ['R&D Lab','Check development capacity and unlock research.'],
@@ -22,7 +22,7 @@ export const menuGuide = {
     ['Live Operations','Check staffing for live content and updates.'],
     ['Marketing & Community','Check campaign and community staffing.'],
     ['Human Resources','Hire, train and manage staff.'],
-    ['Finance','Track cash in Overview, sales in Live report and banners in Analytics. Ledger and Annual show past results.'],
+    ['Finance','Track cash in Overview, sales in Live Report and banners in Analytics. Review expenses in Transactions and Annual reports.'],
     ['Market Research','Compare rankings, competitor releases, banners and trends.'],
     ['Social & Community','Switch games in Timeline, Watch, App Store or Metacritic to check each audience.']
   ],

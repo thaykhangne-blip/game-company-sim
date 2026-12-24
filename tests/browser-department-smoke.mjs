@@ -118,6 +118,11 @@ try {
   assert.match(await evaluate('document.querySelector("#account-root [role=alert]")?.textContent'),
     /Guest saves stay in this browser/i);
   await guide('beginGuest');
+  const practiceControl=selector=>evaluate(`!!document.querySelector('.practice-window iframe')?.contentDocument.querySelector('${selector}')`);
+  await key('Escape');
+  assert.ok(await practiceControl('[data-guide="leave"]'),'Escape asks before leaving the chapter');
+  await key('Escape');
+  assert.ok(await practiceControl('[data-guide-target]'),'Escape dismisses the exit confirmation');
   let guestFinished=false;
   for(let step=0;step<70 && !guestFinished;step++)guestFinished=await guide('advanceGuest');
   assert.ok(guestFinished,'Guest tutorial reaches studio creation without an account');
@@ -519,7 +524,7 @@ try {
   for (let step=0;step<1650 && !finished;step++) finished=await guide('advance');
   assert.ok(finished,'Practice, replay, account handoffs and return from Settings all complete');
   assert.deepEqual(exceptions, []);
-  console.log('Department browser smoke passed: CEO Office, six metric dashboards, tools, mobile, guest entry and chapter handoff, practice, replay, both account handoffs, Settings return and all six chapters.');
+  console.log('Department browser smoke passed: CEO Office, six metric dashboards, tools, mobile, guest and signed-in chapters, retry, Escape, replay, account handoffs, Settings return and all six chapters.');
 
 
 } finally {
