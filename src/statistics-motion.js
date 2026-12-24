@@ -1,3 +1,5 @@
+import { motionViewKey } from './motion.js';
+
 /* Display-only rolling statistics for the original DOM-rendered game.
    The canonical textContent stays at the final value. Animation uses a
    CSS pseudo-element, never edits the game's state or source numeric nodes. */
@@ -63,15 +65,8 @@ export function countEase(progress) {
 export function statisticPageKey(runtime) {
   const tab = runtime?.tab || 'startup';
   const ui = runtime?.S?.ui || {};
-  const subtabs = {
-    dev: 'devTab',
-    live: 'liveTab',
-    finance: 'financeTab',
-    market: 'marketTab',
-    social: 'socialTab',
-    training: 'trainingTab'
-  };
-  return tab + ':' + (ui[subtabs[tab]] || 'overview');
+  const title = runtime?.S?.gameId;
+  return (title ? title + '/' : '') + motionViewKey(tab, ui);
 }
 
 /** Returning to a page replays its cards without forgetting unchanged HUD values. */
@@ -147,6 +142,8 @@ export function startStatisticAnimations() {
     }
     lastPageKey = activeRoute;
     const targets = document.querySelectorAll(STAT_SELECTOR);
+    const pending = [];
+    const skipMotion = reduced();
     let processed = 0;
     for (const element of targets) {
       if (++processed > 220) break;
@@ -169,16 +166,21 @@ export function startStatisticAnimations() {
       if (existing?.formatted === parsed.formatted) continue;
       previous.set(key, parsed);
       if (previous.size > 600) previous.delete(previous.keys().next().value);
-      if (reduced()) continue;
+      if (skipMotion) continue;
       const startValue = existing && existing.prefix === parsed.prefix &&
         existing.suffix === parsed.suffix ? existing.value : 0;
       if (startValue === parsed.value) continue;
       if (running.has(element)) finish(element);
-      const duration = isFinance ? 1120 : 680;
-      element.style.setProperty('--stat-original-color', getComputedStyle(element).color);
+      const duration = key.startsWith('hud:') ? 240 : isFinance ? 540 : 410;
+      pending.push({ element, parsed, startValue, duration, color:getComputedStyle(element).color });
+    }
+    // Batch reads before writes so a finance dashboard animates as one group.
+    const started = performance.now();
+    for (const { element, parsed, startValue, duration, color } of pending) {
+      element.style.setProperty('--stat-original-color', color);
       element.dataset.statDisplay = formatStatistic(parsed, startValue);
       element.classList.add('stat-counting');
-      running.set(element, { from: startValue, to: parsed.value, started: performance.now(), duration, parsed });
+      running.set(element, { from: startValue, to: parsed.value, started, duration, parsed });
     }
     scheduleFrameIfNeeded();
   }

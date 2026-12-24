@@ -1,43 +1,52 @@
-/* Unified motion language. Never animate layout dimensions except actual chart fills. */
+/* Timing is shared with dialogs, menus and in-place actions. */
 :root{
-  --motion-quick:140ms;
-  --motion-standard:230ms;
-  --motion-gentle:460ms;
-  --motion-chart:680ms;
-  --motion-ease:cubic-bezier(.22,1,.36,1);
+  --motion-quick:130ms;
+  --motion-standard:210ms;
+  --motion-gentle:330ms;
+  --motion-chart:420ms;
+  --motion-ease:cubic-bezier(.2,.85,.25,1);
+  --motion-press:cubic-bezier(.3,0,.25,1);
 }
-@keyframes motion-view-rise{
-  from{opacity:.36;transform:translate3d(0,10px,0)}
-  to{opacity:1;transform:translateZ(0)}
+
+/* Move the work surface once. Leave sticky controls and their hit targets
+   in place. No forwards fill, so the panel never traps fixed descendants. */
+@keyframes motion-surface{
+  from{opacity:.45;translate:var(--enter-x,0) var(--enter-y,7px)}
 }
-@keyframes motion-overlay-enter{from{opacity:0}to{opacity:1}}
-@keyframes motion-dialog-enter{
-  from{opacity:0;transform:translate3d(0,12px,0) scale(.985)}
-  to{opacity:1;transform:translateZ(0) scale(1)}
+[data-motion-direction="forward"]{--enter-x:12px;--enter-y:0}
+[data-motion-direction="back"]{--enter-x:-12px;--enter-y:0}
+#main.motion-view-enter > nav.subnav ~ :is(section,article,div),
+#main.motion-view-enter:not(:has(> nav.subnav)) > :is(section,article,div){
+  animation:motion-surface var(--motion-standard) var(--motion-ease);
 }
-@keyframes motion-ring-pop{
-  from{opacity:.5;transform:scale(.9)}
-  to{opacity:1;transform:scale(1)}
+/* Slide only the selection line. Labels, focus rings and menu anchors stay put. */
+@keyframes motion-indicator{
+  from{transform:translateX(var(--tab-offset)) scaleX(var(--tab-ratio))}
 }
-@keyframes motion-status-pulse{
-  0%,100%{box-shadow:0 0 0 0 #6ee7a800}
-  50%{box-shadow:0 0 0 5px #6ee7a81a}
+#main.motion-view-enter > nav.subnav .motion-tab.on{
+  position:relative;
+  box-shadow:none;
 }
-/* Only the view being navigated to enters: weekly/game-time re-renders do not replay it. */
-#main.motion-view-enter > :is(header,nav,section,article,div){
-  animation:motion-view-rise var(--motion-gentle) var(--motion-ease) both;
+#main.motion-view-enter > nav.subnav .motion-tab.on::before{
+  content:"";
+  position:absolute;
+  inset:auto -1px -1px;
+  height:2px;
+  background:var(--brand);
+  border-radius:2px;
+  pointer-events:none;
+  transform-origin:left;
+  animation:motion-indicator var(--motion-standard) var(--motion-ease);
 }
-#main.motion-view-enter > :nth-child(2){animation-delay:35ms}
-#main.motion-view-enter > :nth-child(3){animation-delay:65ms}
-#main.motion-view-enter > :nth-child(4){animation-delay:85ms}
-#main.motion-view-enter .readiness-circle-ring{
-  animation:motion-ring-pop 480ms var(--motion-ease) both;
+@keyframes motion-menu{
+  from{opacity:.25;translate:0 -5px;scale:.99}
 }
-#main.motion-view-enter .readiness-circle-tile:nth-child(2) .readiness-circle-ring{animation-delay:45ms}
-#main.motion-view-enter .readiness-circle-tile:nth-child(3) .readiness-circle-ring{animation-delay:85ms}
-#main.motion-view-enter .readiness-circle-tile:nth-child(4) .readiness-circle-ring{animation-delay:125ms}
-#main.motion-view-enter .readiness-circle-tile:nth-child(5) .readiness-circle-ring{animation-delay:165ms}
-#main.motion-view-enter .readiness-circle-tile:nth-child(6) .readiness-circle-ring{animation-delay:205ms}
+#nav .rnd-nav-dropdown[open]>.rnd-nav-list,
+#main .subnav-dropdown[open]:not([data-restored])>.subnav-dropdown-menu{
+  transform-origin:top center;
+  animation:motion-menu 160ms var(--motion-ease);
+}
+
 /* Graphs retain the previous bar level during re-renders, then tween to their new levels. */
 #main [data-motion-chart].motion-chart-fill{
   transition:width var(--motion-chart) var(--motion-ease),height var(--motion-chart) var(--motion-ease) !important;
@@ -66,13 +75,17 @@
   transition-duration:var(--motion-standard);
   transition-timing-function:var(--motion-ease);
 }
-#nav .bt.on,.subnav .bt.on{box-shadow:0 3px 12px #07051a30}
-#nav .bt:hover:not(:disabled),.subnav .bt:hover:not(:disabled){transform:translateY(-1px)}
+#nav .bt,.subnav .bt{transition-duration:var(--motion-quick)}
+#nav .bt:active:not(:disabled),#main .subnav .bt:active:not(:disabled){
+  transform:none;filter:brightness(.94)
+}
 :is(.research-card,.market-ranking-row,.market-event,.live-preset-card,.live-improvement-card,.release-selection-option):hover{
   border-color:color-mix(in srgb,var(--brand) 55%,#ffffff24);
 }
 :is(.live-preset-card,.release-selection-option,.roster-origin-card):hover{background:color-mix(in srgb,var(--brand) 10%,var(--pn))}
-:is(.live-work-row,.readiness-circle-tile,.market-ranking-row):hover{transform:translateY(-2px)}
+@media(hover:hover) and (pointer:fine){
+  :is(.live-work-row,.readiness-circle-tile,.market-ranking-row):hover{transform:translateY(-1px)}
+}
 :is(.bt,.big,.roster-origin-card,.new-update-choice,.design-option):active:not(:disabled){transform:scale(.985)}
 #main :is(button,summary,input,select,textarea):focus-visible{
   outline:2px solid #b8a3ff;outline-offset:3px;
@@ -81,37 +94,41 @@
   transition:background-color var(--motion-standard),box-shadow var(--motion-standard),border-color var(--motion-standard);
 }
 #main :is(input,select,textarea):focus-visible{box-shadow:0 0 0 3px #9e80ff22}
-#md:not([hidden]){animation:motion-overlay-enter var(--motion-standard) ease-out both}
-#md:not([hidden])>div{animation:motion-dialog-enter 300ms var(--motion-ease) both}
+/* Closing never waits on a timer. Browsers with discrete display transitions
+   keep only the visual fade after the dialog is hidden and inert. */
+@keyframes motion-dialog{
+  from{opacity:.45;translate:0 10px;scale:.985}
+}
+#md{transition:opacity 150ms ease-out}
+#md[hidden]{opacity:0;pointer-events:none}
+#md:not([hidden])>div{
+  animation:motion-dialog var(--motion-standard) var(--motion-ease);
+}
+@supports (transition-behavior:allow-discrete){
+  #md[hidden]{transition:opacity 120ms ease-in,display 120ms allow-discrete}
+  @starting-style{#md:not([hidden]){opacity:0}}
+}
+
 /* Native details transitions: no replay on weekly rerenders. Unsupported browsers fall back to instant content. */
 #main details{interpolate-size:allow-keywords}
-#main details::details-content{
+#main details:not(.subnav-dropdown)::details-content{
   opacity:0;block-size:0;overflow:clip;
   transition:opacity var(--motion-standard) ease,block-size var(--motion-standard) var(--motion-ease),
     content-visibility var(--motion-standard) allow-discrete;
 }
-#main details[open]::details-content{opacity:1;block-size:auto}
+#main details[open]:not(.subnav-dropdown)::details-content{opacity:1;block-size:auto}
 #main details>summary{transition:color var(--motion-quick),background-color var(--motion-quick)}
 #main details>summary:hover{color:var(--tx)}
 #main .live-work-progress-card[open]>.live-work-progress-summary{background:#ffffff08}
-#main .live-status{animation:motion-status-pulse 2.6s ease-in-out 2}
-@media(max-width:620px){
-  :root{--motion-gentle:340ms;--motion-chart:530ms}
-  #main.motion-view-enter > :nth-child(n+3){animation-delay:30ms}
-}
+/* Suppress movement without clearing functional chart/menu transforms. */
 @media(prefers-reduced-motion:reduce){
-  #main.motion-view-enter *,#main.motion-view-enter>*,#md:not([hidden]),#md:not([hidden])>div,
-  #main [data-motion-chart],#main details[open]>*{animation:none!important;transition:none!important;transform:none!important}
+  html *,html *::before,html *::after,#main [data-motion-chart].motion-chart-fill{
+    animation:none!important;transition:none!important;scroll-behavior:auto!important
+  }
+  #main details::details-content{transition:none!important}
 }
-html[data-reduced-motion="true"] #main.motion-view-enter *,
-html[data-reduced-motion="true"] #main.motion-view-enter > *,
-html[data-reduced-motion="true"] #main [data-motion-chart],
-html[data-reduced-motion="true"] #md:not([hidden]),
-html[data-reduced-motion="true"] #md:not([hidden])>div,
-html[data-reduced-motion="true"] #main details[open]>*{
-  animation:none!important;transition:none!important;transform:none!important
-}
-
+html[data-reduced-motion="true"] #main details::details-content,
+html[data-reduced-motion="true"] #main [data-motion-chart].motion-chart-fill{transition:none!important}
 
 /* A snapshot crossfade makes light <-> dark feel continuous across cards,
    charts, dialogs and navigation, even when the UI rerenders its HTML.

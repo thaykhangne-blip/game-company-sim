@@ -6,7 +6,7 @@ import { R } from '../src/ui.js';
 import { liveOverview } from '../src/live-ui.js';
 import { marketRanking, marketTrends } from '../src/market-ui.js';
 import { motionViewKey, chartPercent, captureChartMotion,
-  animateChartMotion, markViewTransition } from '../src/motion.js';
+  animateChartMotion, markViewTransition, captureTabMotion, captureProgressMotion, animateProgressMotion } from '../src/motion.js';
 
 const bar = (id, axis, percent) => {
   const classes = new Set();
@@ -126,4 +126,62 @@ test('screen navigation animates once; regular rerenders and reduced-motion sett
   assert.equal(classes.has('motion-view-enter'),false, 'user setting disables navigation movement');
   assert.equal(fields.get('#main').innerHTML.includes('Release Planner'),true);
   assert.equal(state.ui.liveTab,'releases');
+});
+
+test('department tabs are separate destinations, while date, speed and filters are not', () => {
+  const ui = { departmentId:'finance', departmentTab:'live', financeRevenueView:'day' };
+  assert.equal(motionViewKey('department', ui), 'department:finance:live');
+  ui.financeRevenueView = 'year';
+  assert.equal(motionViewKey('department', ui), 'department:finance:live');
+  ui.departmentTab = 'analytics';
+  assert.equal(motionViewKey('department', ui), 'department:finance:analytics');
+  ui.departmentId = 'hr';
+  ui.departmentTab = 'staff';
+  assert.equal(motionViewKey('department', ui), 'department:hr:staff');
+});
+
+test('selection follows visible tabs without measuring on ticks, title switches or reduced motion', () => {
+  const properties = {}, classes = new Set();
+  let left = 10, width = 80, reads = 0;
+  const button = {
+    classList:classes, style:{ setProperty:(key,value) => properties[key] = value },
+    getBoundingClientRect:() => ({ left, top:20, width, right:left + width })
+  };
+  const nav = { querySelector:() => button, getBoundingClientRect:() => ({ left:0, top:10, width:320, right:320 }) };
+  const workspace = {
+    querySelector:() => { reads++; return nav; },
+    classList:{ add() {}, remove() {} },
+    setAttribute:(key,value) => properties[key] = value
+  };
+  const a = '1/department:hr:staff', b = '1/department:hr:cases';
+  assert.equal(captureTabMotion(workspace,a,a,false),null);
+  assert.equal(captureTabMotion(workspace,a,b,true),null);
+  assert.equal(captureTabMotion(workspace,a,'2/department:hr:cases',false),null);
+  assert.equal(captureTabMotion(workspace,a,'1/department:finance:live',false),null);
+  assert.equal(reads,0);
+  const from = captureTabMotion(workspace,b,a,false);
+  left = 130; width = 160;
+  markViewTransition(workspace,b,a,false,from);
+  assert.equal(properties['data-motion-direction'],'forward');
+  assert.equal(properties['--tab-offset'],'-120px');
+  assert.equal(properties['--tab-ratio'],'0.5');
+  assert.ok(classes.has('motion-tab'));
+  classes.clear();
+  const back = captureTabMotion(workspace,a,b,false);
+  left = -20;
+  markViewTransition(workspace,a,b,false,back);
+  assert.equal(properties['data-motion-direction'],'back');
+  assert.equal(classes.size,0);
+});
+
+test('only changed progress bars animate and the real width stays final without a layout read', () => {
+  const calls = [];
+  const fill = { style:{width:'22%'}, animate:frames => calls.push(frames) };
+  const workspace = { querySelectorAll:() => [{dataset:{progress:'qa'}, querySelector:() => fill}] };
+  const previous = captureProgressMotion(workspace);
+  animateProgressMotion(workspace,previous);
+  fill.style.width = '40%';
+  animateProgressMotion(workspace,previous);
+  assert.deepEqual(calls,[[{width:'22%'},{width:'40%'}]]);
+  assert.equal(fill.style.width,'40%');
 });
