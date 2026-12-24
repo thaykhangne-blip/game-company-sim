@@ -804,6 +804,7 @@ test('QA moves Events to scheduling and closes commission controls while keeping
   assert.deepEqual(phases(),[['features'],['roster','improvements','cosmetics','endgame','bugfix'],
     ['qa','banners','events','promotions','marketing']]);
   assert.match(screen('releases'),/aria-label="Post-production" aria-current="true"/);
+  assert.ok(screen('releases').includes('data-production-project="update-'+release.id+'" data-production-phase="2"'));
   assert.doesNotMatch(screen('releases'),/>Edit package/);
   assert.match(screen('events'),/Event calendar/);
   assert.doesNotMatch(screen('events'),/Commission event|commissionUpdate\(|live:new-updates/);
