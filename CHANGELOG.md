@@ -6,6 +6,10 @@ For the current game state and upcoming work, see the [README](README.md) and [R
 
 ## Unreleased
 
+- Switch workspace tabs with a moving selection line and short directional transitions. The toolbar stays put, and scrolling through a long tab bar keeps your place.
+- Follow account steps and pitch reviews with forward and back transitions. Chat opens as a drawer and stays steady when messages arrive.
+- Progress and financial figures settle faster. Reduce motion in Settings or on your device to skip the transitions.
+
 - Pitch meetings for new games and live updates let you review six department proposals, edit targets and turn the agreed terms into an editable CEO Brief.
 - Compare version proposals, review costs and revise the meeting before creating a project. The tutorial introduces meetings during studio creation and the first update.
 

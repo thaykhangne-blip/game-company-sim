@@ -90,6 +90,9 @@ try {
   await send('Target.activateTarget', { targetId: target.targetId });
   await send('Page.enable', {}, sessionId);
   await send('Runtime.enable', {}, sessionId);
+  const motionPreference = value => send('Emulation.setEmulatedMedia',
+    { features:[{ name:'prefers-reduced-motion', value }] },sessionId);
+  await motionPreference('no-preference');
   await send('Emulation.setFocusEmulationEnabled', { enabled: true }, sessionId);
   const evaluate = async expression => {
     const reply = await send('Runtime.evaluate',
@@ -117,6 +120,8 @@ try {
   await evaluate('document.querySelector("#account-root .account-entry-actions button:last-child").click()');
   assert.match(await evaluate('document.querySelector("#account-root [role=alert]")?.textContent'),
     /Guest saves stay in this browser/i);
+  assert.equal(await evaluate('getComputedStyle(document.querySelector(".account-entry-content")).animationName'),
+    'motion-surface','the guest form moves independently of the login background');
   await guide('beginGuest');
   const practiceControl=selector=>evaluate(`!!document.querySelector('.practice-window iframe')?.contentDocument.querySelector('${selector}')`);
   await key('Escape');
@@ -175,8 +180,11 @@ try {
   await key('Enter');
   await waitFor(() => evaluate('!!document.querySelector("#pitch-results:not([hidden])")'), 'meeting results');
   assert.equal(await evaluate('window.runtime.S.g'),null,'review happens before creation');
+  assert.equal(await evaluate('document.querySelector("#pitch-results").dataset.motionDirection'),'forward');
+  assert.equal(await evaluate('document.querySelector("#md").inert'),false,'the review remains interactive');
   assert.ok(await evaluate(`document.querySelector('#pitch-results').textContent.includes('$925,000')`));
   await evaluate(`document.querySelector('[data-pitch-action="revise"]').click()`);
+  assert.equal(await evaluate('document.querySelector("#pitch-room").dataset.motionDirection'),'back');
   assert.equal(await evaluate('document.querySelector("#gn").value'),'Browser Smoke RPG');
   await evaluate('document.querySelector("#md .modal-actions button").click()');
   await evaluate('document.querySelector("#md .modal-actions button").focus()');
@@ -186,6 +194,8 @@ try {
   assert.deepEqual(await evaluate('window.runtime.S.studio'),
     { name: 'Nova & Aster Studios', ceo: 'Jordan Vale' });
   assert.equal(await evaluate('window.runtime.S.g.n'), 'Browser Smoke RPG');
+  assert.ok(await evaluate('document.querySelector("#md").inert && document.querySelector("#md").hidden'),
+    'a fading dialog cannot intercept the next action');
   assert.equal(await evaluate('document.querySelector("#top .brand")?.textContent.includes("Nova & Aster Studios")'), true);
   assert.equal(await evaluate('document.querySelector("#top .brand")?.textContent.includes("CEO Jordan Vale")'), true);
   assert.equal(await evaluate('document.querySelector("#nav [aria-current=page]")?.textContent.includes("Launch-a-Game")'),
@@ -257,6 +267,16 @@ try {
   await evaluate('document.querySelector("#advisor-chat-fab").click()');
   assert.equal(await evaluate('!!document.querySelector(".subnav-dropdown[open]")'), false);
   assert.equal(await evaluate('document.querySelector("#advisor-chat-panel").hidden'), false);
+  assert.deepEqual(await evaluate(`(() => {
+    const name = selector => getComputedStyle(document.querySelector(selector)).animationName;
+    const entry = name('#advisor-chat-panel');
+    document.querySelector('.studio-chat-tab:not(.is-selected)').click();
+    const switched = name('#advisor-chat-thread');
+    const panel = name('#advisor-chat-panel');
+    document.querySelector('.studio-chat-tab.is-selected').click();
+    return [entry, switched, panel, name('#advisor-chat-thread'), name('#advisor-chat-panel')];
+  })()`), ['advisor-chat-open','motion-surface','none','none','none'],
+  'changing channels moves only the thread and refreshing it replays nothing');
   await key('Escape');
   assert.equal(await evaluate('document.querySelector("#advisor-chat-panel").hidden && ' +
     'document.activeElement.id === "advisor-chat-fab"'), true);
@@ -311,6 +331,39 @@ try {
   for (const viewport of [1600,390]) {
     await send('Emulation.setDeviceMetricsOverride',
       {width:viewport,height:900,deviceScaleFactor:1,mobile:viewport===390},sessionId);
+    for (const appearance of ['light','dark']) {
+      const motion=await evaluate(`(() => {
+        const main=document.querySelector('#main');
+        const name=(selector,pseudo)=>getComputedStyle(main.querySelector(selector),pseudo).animationName;
+        runtime.S.settings.appearance='${appearance}';
+        selectTrainingTab('recruitment');
+        selectTrainingTab('staff');
+        const entering=name('.department-workspace-content');
+        const direction=main.dataset.motionDirection;
+        const indicator=name('.department-workspace-subnav .on','::before');
+        const nav=name('.department-workspace-subnav');
+        selectTrainingTab('recruitment');
+        const back=main.dataset.motionDirection;
+        R({persist:false});
+        return { entering,direction,back,nav,indicator,refresh:name('.department-workspace-content'),
+          fits:document.documentElement.scrollWidth<=innerWidth+1 };
+      })()`);
+      assert.equal(motion.entering,'motion-surface');
+      assert.equal(motion.nav,'none');
+      assert.equal(motion.direction,'forward');
+      assert.equal(motion.back,'back');
+      assert.equal(motion.refresh,'none');
+      assert.ok(motion.fits);
+      if (viewport>1000) assert.equal(motion.indicator,'motion-indicator');
+    }
+    await motionPreference('reduce');
+    assert.deepEqual(await evaluate(`(() => {
+      selectTrainingTab('staff');
+      const main=document.querySelector('#main');
+      return [getComputedStyle(main.querySelector('.department-workspace-content')).animationName,
+        main.querySelector('.motion-tab')===null,main.dataset.motionDirection===undefined];
+    })()`),['none',true,true],'system reduced motion bypasses motion and selection travel');
+    await motionPreference('no-preference');
     await evaluate('window.selectTrainingTab("wellbeing")');
     const cards=await workModeSpacing();
     assert.equal(cards.length,6,'all six department work-mode cards render');
