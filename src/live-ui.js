@@ -273,13 +273,16 @@ function updatePhase(state,plan) {
   if (scopeLocked(plan)) return 2;
   return plan && isExecutiveAuthorized(state,plan) && checkpointReady(plan) ? 1 : 0;
 }
-function liveProjectDashboard(state,board=liveProjectReadiness(state),context=null) {
+function focusedProject(state) {
   const plans = (state.releasePlans || []).filter(plan => !['published', 'cancelled'].includes(plan.status));
-  const focused = plans.find(plan => plan.id === state.ui?.activeReleasePlanId);
-  const plan = focused || plans[0];
+  const plan = plans.find(plan => plan.id === state.ui?.activeReleasePlanId) || plans[0];
+  return { plans, plan, phase:updatePhase(state, plan) };
+}
+function liveProjectDashboard(state,board=liveProjectReadiness(state),context=null,project=focusedProject(state)) {
+  const { plans, plan, phase } = project;
   const version = plan ? previewReleaseVersion(state, plan.contentKeys || [], plan.updateKind, plan.versionBump) : null;
   if(!context && plans.length===1)context=livePlannerContext(state,plan,board);
-  const rings = ringGroups(board.tiles,updatePhase(state,plan),tile => {
+  const rings = ringGroups(board.tiles,phase,tile => {
     const needsAction = !!(tile.pending || tile.scopeMissing?.length);
     const label=LIVE_TABS.find(([key])=>key===tile.id)?.[1] || tile.label;
     const locked=!!context && (tile.id==='qa' && !tile.count ||
@@ -556,6 +559,9 @@ function liveScreen() {
   const attention = liveAttentionTabs(state,board);
   const rerunRequests = state.ph === 3 ? rerunDemandSignals(state).length : 0;
   const active = pendingReleasePlan(state);
+  const project = focusedProject(state);
+  const marker = state.ph === 3 ? ' data-production-project="update-' + esc(String(project.plan?.id ?? 'idle')) +
+    '" data-production-phase="' + project.phase + '"' : '';
   const single=active && board?.readinessById.size===1;
   const context=selected==='releases' && single ? {...livePlannerContext(state,active,board),featureQuote:board.featureQuote}:null;
   const nav = projectWorkspaceNav('live', selected, attention, { rerunRequests,
@@ -564,12 +570,13 @@ function liveScreen() {
     active.updateKind,active.versionBump) : currentGameVersion(state);
   const header = '<header class="workspace-header"><div><h2>Update ' + esc(version) + '</h2>' +
     '</div>' +
-    '<span class="workspace-phase">' + (state.ph === 3 ? active ? phaseLabels[updatePhase(state,active)] : 'Live' : 'Unlocks on launch') + '</span></header>';
+    '<span class="workspace-phase"' + marker + '>' +
+    (state.ph === 3 ? project.plan ? phaseLabels[project.phase] : 'Live' : 'Unlocks on launch') + '</span></header>';
   if (state.ph !== 3) return header + nav +
     '<section class="c empty-state"><h3>Live Operations opens at launch</h3>' +
     '<button type="button" class="bt on" onclick="selectDevelopmentTab(\'overview\')">Open Release Planner</button></section>';
   const body = selected === 'brief' ? executiveWorkspace(state) :
-    selected === 'releases' ? liveProjectDashboard(state,board,context) + releasePlannerScreen({dashboard:context}) :
+    selected === 'releases' ? liveProjectDashboard(state,board,context,project) + releasePlannerScreen({dashboard:context}) :
     selected === 'bugfix' ? bugFixingScreen(state) :
     selected === 'features' ? liveContentWorkspace(state, 'features') :
     selected === 'roster' ? liveRosterScreen() :

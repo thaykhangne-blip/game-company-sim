@@ -701,7 +701,7 @@ html[data-reduced-motion="true"] *::after{
   padding:4px 0;
   font-weight:680;
 }
-#main :is(.research-lab-branch-track,.role-capacity-ring,.readiness-circle-ring){
+#main :is(.research-lab-branch-track,.role-capacity-ring){
   transition:background var(--motion-chart) var(--motion-ease);
 }
 #main :is(.dashboard-drawer,.ceo-brief-expand)[open]{
