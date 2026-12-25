@@ -66,7 +66,7 @@ function results(state, view) {
   if (!rows.length) return '<p class="collection-empty">' + (view.query || view.status || view.kind ?
     'No banners match these filters.' : 'Your banners will appear here when they go live.') + '</p>';
   return '<p class="collection-count" role="status">' + shown.length + ' of ' + rows.length +
-    ' banners</p><div class="archive-grid">' + shown.map(row => card(state,row)).join('') +
+    (rows.length === 1 ? ' banner' : ' banners') + '</p><div class="archive-grid">' + shown.map(row => card(state,row)).join('') +
     '</div>' + (rows.length > shown.length ?
       '<button type="button" class="bt collection-more" data-gallery-key="more" onclick="releasedBannerAction(this)">Show ' +
       Math.min(pageSize,rows.length - shown.length) + ' more</button>' : '');

@@ -1573,6 +1573,56 @@ try {
       next:'Nova', focus:true, restored:'Celestial Hero' }, 'Banner Studio at ' + width + 'px · ' + JSON.stringify(poster));
   }
 
+  // Navigate through the actual R&D subtabs on both layouts, including a redraw mid-search.
+  for (const width of [1440, 390]) {
+    await send('Emulation.setDeviceMetricsOverride',
+      { width, height: width === 390 ? 844 : 900, deviceScaleFactor: 1, mobile: width === 390 }, sessionId);
+    const lab = await evaluate(`(() => {
+      const old = window.runtime.S, state = window.runtime.S = structuredClone(old);
+      try {
+        state.settings.appearance = innerWidth < 600 ? 'light' : 'dark';
+        state.items.push(...['Ember','Sol','Tide'].map((n,i) => ({ id:i+3, t:'4c', r:4, n, done:1 })));
+        state.bans.find(b => b.id === 5).pool = [1,3,4,5];
+        window.selectDepartment('development');
+        const open = tab => [...document.querySelectorAll('.department-workspace-subnav button')]
+          .find(button => button.textContent.includes(tab)).click();
+        open('Released roster');
+        const roster = document.querySelector('#released-roster');
+        const result = {
+          standalone: !roster.querySelector('[data-gallery-key="top"]') && !document.querySelector('.development-roster-list'),
+          characters: roster.querySelectorAll('.collection-card').length,
+          fitsRoster: roster.scrollWidth <= roster.clientWidth + 1
+        };
+        open('Released banners');
+        const archive = () => document.querySelector('#released-banners');
+        result.ids = [...archive().querySelectorAll('[data-released-banner]')].map(card => card.dataset.releasedBanner);
+        result.fitsArchive = archive().scrollWidth <= archive().clientWidth + 1 &&
+          document.documentElement.scrollWidth <= innerWidth + 2;
+        const input = archive().querySelector('input[type="search"]');
+        input.focus();
+        input.value = 'Ember';
+        input.dispatchEvent(new Event('input',{bubbles:true}));
+        input.setSelectionRange(2,2);
+        window.R({persist:false});
+        result.search = document.activeElement === archive().querySelector('input') &&
+          document.activeElement.value === 'Ember' && document.activeElement.selectionStart === 2;
+        result.cast = archive().querySelectorAll('.banner-companion').length;
+        result.matches = archive().querySelectorAll('.archive-banner').length;
+        open('Research');
+        result.research = !!document.querySelector('[data-department-subtab="research"]');
+        open('Released banners');
+        result.retained = archive().querySelector('input').value;
+        return result;
+      } finally {
+        window.runtime.S = old;
+        window.runtime.tab = old.ui.tab;
+        window.R({persist:false});
+      }
+    })()`);
+    assert.deepEqual(lab, { standalone:true, characters:4, fitsRoster:true, ids:['6','5'], fitsArchive:true,
+      search:true, cast:3, matches:1, research:true, retained:'Ember' }, 'R&D collections at ' + width + 'px · ' + JSON.stringify(lab));
+  }
+
   // The hero creator shows direct radio tags, not a dropdown or separate box.
   const tierPicker = await evaluate('(() => { const s = window.runtime.S;' +
     's.ph = 1; s.iid = Math.max(s.iid || 0, ...s.items.map(item => item.id || 0));' +
