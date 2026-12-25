@@ -10,8 +10,13 @@ function combo(a,b) {
   return {name:'Relay attack',bonus:4};
 }
 
+export function canLinkCharacters(a,b) {
+  return !!a && !!b && a.id!==b.id &&
+    (a.t==='5c' && (b.t==='5c' || b.t==='4c') || a.t==='4c' && b.t==='5c');
+}
+
 export function characterSynergy(a,b) {
-  if(!a || !b || a.id===b.id || !((a.t==='5c' && b.t==='4c') || (a.t==='4c' && b.t==='5c')))return null;
+  if(!canLinkCharacters(a,b))return null;
   if(a.synergyPartnerId!==b.id && b.synergyPartnerId!==a.id)return null;
   return combo(a,b);
 }
@@ -29,6 +34,13 @@ export function proposeCharacterSynergy(state,plan,entries) {
     support.item.synergyPartnerId=best(support.item,heroes.map(row=>row.item)).id;
     return;
   }
+  // Commission the second lead with a link back to the first. A partial
+  // budget can stop production after the first hero and their signature.
+  const leads=heroes.filter(row=>['limited','special'].includes(row.item.bannerTier));
+  if(!support && leads.length===2 && !leads[1].existing){
+    leads[1].item.synergyPartnerId=leads[0].item.id;
+    return;
+  }
   const fresh=heroes.find(row=>!row.existing);
   if(!fresh || (!support && plan.id%2!==0))return;
   const candidates=support?[support.item]:(state.items||[]).filter(item=>
@@ -42,15 +54,19 @@ export function synergyLabel(items,item) {
   const other=items.find(row=>row.id===item.synergyPartnerId) ??
     items.findLast(row=>row.synergyPartnerId===item.id);
   const link=characterSynergy(item,other);
-  return link?link.name+' with '+other.n+' · +'+link.bonus+'% banner interest together':'';
+  if(!link)return '';
+  const condition=item.t==='5c' && other.t==='5c'?' while their limited banners overlap':' together';
+  return link.name+' with '+other.n+' · +'+link.bonus+'% banner interest'+condition;
 }
 
 // Use only the strongest active link. No compounding, extra currency or
 // changes to the featured drop rate, rarity or pity rules.
-export function bannerSynergy(pool) {
+export function bannerSynergy(pool,otherLeads=[]) {
   const head=pool.find(item=>item.t==='5c');
   let best=null;
-  for(const item of pool){
+  // Only supports in this banner and leads of concurrent limited banners
+  // qualify. A partner from another banner never enters the pull pool.
+  for(const item of [...pool.filter(item=>item.t==='4c'),...otherLeads]){
     const link=characterSynergy(head,item);
     if(link && (!best || link.bonus>best.bonus))best={...link,partner:item};
   }

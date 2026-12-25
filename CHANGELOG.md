@@ -6,6 +6,8 @@ For the current game state and upcoming work, see the [README](README.md) and [R
 
 ## Unreleased
 
+- Pair two 5★ characters when creating or editing a commission. Both gain up to 8% banner interest while their limited banners overlap, including reruns. Only the strongest synergy applies to each banner.
+
 - Edit commissioned heroes and weapons from their roster card or profile during launch development and live updates. Preview artwork, signature changes and additional production costs before saving. Existing jobs keep their progress and QA history.
 
 - Pick weapon artwork from all four settings or Classic, regardless of game genre. The 64 new designs work with both rarities, standalone commissions, paired signatures and existing weapons.

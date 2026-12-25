@@ -1754,7 +1754,19 @@ try {
       window.mc(0);
       if (window.runtime.modalOpen) return {error:document.querySelector('#roster-commission-error')?.textContent};
       const items = state.items.map(item=>[item.t,item.portraitId||item.weaponArtId,item.signatureCharacterId||0]);
-      const [,hero,weapon] = state.items, cash = state.cash, edits = [];
+      const [,hero,weapon] = state.items, edits = [];
+      window.addItem('5c');
+      document.querySelector('#rn').value = 'Sky Partner';
+      document.querySelector('#rr').value = 'Damage';
+      document.querySelector('#r-banner-tier-limited').click();
+      const partner = document.querySelector('#r-synergy-partner');
+      partner.value = hero.id;
+      partner.dispatchEvent(new Event('change',{bubbles:true}));
+      if (!document.querySelector('#character-preview').textContent.includes('limited banners overlap'))
+        return {error:'Missing synergy preview'};
+      window.mc(0);
+      const second = state.items[3], cash = state.cash;
+      if (second?.synergyPartnerId !== hero.id) return {error:'Missing five-star partner'};
       state.framework = {elements:['Fire','Water'],roles:['Damage','Support'],types:['Sword','Bow'],functions:['Power','Energy']};
       state.releasePlans = [];
       for (const phase of [1,3]) {
@@ -1763,6 +1775,9 @@ try {
         window.editRosterCommission(hero.id);
         const form = () => document.querySelector('#commission-editor');
         if (!form()) return {error:'Editor missing', phase};
+        const choices = [...form().elements.namedItem('synergyPartnerId').options];
+        if (!choices.some(o => +o.value === second.id && !o.disabled) ||
+            choices.some(o => +o.value === hero.id || +o.value === weapon.id)) return {error:'Partner options',phase};
         const set = (key,value) => {
           const field = form().elements.namedItem(key);
           field.value = value;
@@ -1777,6 +1792,7 @@ try {
         window.mc(0);
         if (!window.runtime.modalOpen || !form().querySelector('.commission-change.bad')) return {error:'Duplicate name',phase};
         set('n','Courier ' + phase);
+        set('synergyPartnerId',second.id);
         set('role',phase === 1 ? 'Support' : 'Damage');
         set('element',phase === 1 ? 'Water' : 'Fire');
         set('type',phase === 1 ? 'Bow' : 'Sword');
@@ -1784,6 +1800,7 @@ try {
         const fits = form().scrollWidth <= form().clientWidth + 2;
         window.mc(0);
         if (window.runtime.modalOpen) return {error:form()?.textContent.slice(-160),phase};
+        if (hero.synergyPartnerId !== second.id) return {error:'Partner edit failed',phase};
         window.editRosterCommission(weapon.id);
         set('n','Starhook ' + phase);
         set('role',phase === 1 ? 'Energy' : 'Power');

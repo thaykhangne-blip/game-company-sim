@@ -2,6 +2,7 @@ import { runtime } from './state.js';
 import { $, esc, $f } from './utils.js';
 import { FEATURES, STYLES } from './config.js';
 import { CHARACTER_BANNER_TIERS } from './character-banner-tier.js';
+import { canLinkCharacters, synergyLabel } from './character-synergy.js';
 import { friendlyRosterFeature, ROSTER_DETAIL_OPTIONS } from './roster-language.js';
 import { portraitPicker, portraitSummary, bindPortraitPicker } from './portrait-picker.js';
 import { canEditCommission, commissionDraft, quoteCommissionEdit, applyCommissionEdit } from './roster-commission-edit.js';
@@ -70,6 +71,8 @@ export function editRosterCommission(id) {
       [result.cost || result.work ? '+' + $f(result.cost) + ' · +' + Number(result.work.toFixed(2)) + ' work points' :
         'No extra cost', ...result.changes.slice(1).map(c => 'Also updates ' + c.original.n +
           ' (' + c.revised.r + '★ · ' + c.revised.type + ')')].join(' · ') : result.reason;
+    if (result.ok && draft.synergyPartnerId)
+      message.textContent += ' · ' + synergyLabel(state.items,result.changes[0].revised);
     if (!result.ok && !runtime.modalOpen) queueMicrotask(() => message.scrollIntoView({block:'nearest'}));
   }
   function refresh(event) {
@@ -81,9 +84,10 @@ export function editRosterCommission(id) {
     show(quoteCommissionEdit(state,item,read()));
     form.querySelector('.portrait-picker summary').innerHTML = portraitSummary(state,preview());
     if (!event || event.target.name === 'r') {
-      const sameRarity = new Set(state.items.filter(i => i.r === draft.r).map(i => i.id));
+      const hero = {id:item.id,t:draft.r + 'c'};
+      const eligible = new Set(state.items.filter(i => canLinkCharacters(hero,i)).map(i => i.id));
       for (const option of form.elements.namedItem('synergyPartnerId')?.options || [])
-        option.disabled = sameRarity.has(Number(option.value));
+        option.disabled = option.value !== '' && !eligible.has(Number(option.value));
     }
   }
   function save() {

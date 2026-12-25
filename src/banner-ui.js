@@ -141,7 +141,20 @@ function bannerShowcase(state, view, selectedId) {
     arrow(1, 'right', 'Next') + '</div>' : '';
   const caption = (rerunForecast(state, banner) ? 'Rerun' : statusLabel[status]) + ' · W' + banner.s +
     (banner.w > 1 ? '–' + (banner.s + banner.w - 1) : '');
-  return characterPoster(state, banner, bannerPool(state, banner), { caption, controls });
+  const pool = bannerPool(state, banner);
+  const overlaps = view.current.map(({banner:other,kind}) => {
+    if (other === banner || kind !== 'limited') return '';
+    const start = Math.max(banner.s,other.s,view.startWeek);
+    const end = Math.min(banner.s + banner.w - 1,other.s + other.w - 1,view.endWeek);
+    if (end < start) return '';
+    const lead = featuredItem(kind,bannerPool(state,other));
+    const link = lead && bannerSynergy(pool,[lead]);
+    if (link?.partner !== lead || !lead) return '';
+    const weeks = 'W' + start + (start === end ? '' : '–' + end);
+    return '<div class="ok">' + esc(weeks + ' · ' + link.name + ' with ' + lead.n +
+      ' · +' + link.bonus + '% banner interest') + '</div>';
+  }).join('');
+  return characterPoster(state, banner, pool, { caption, controls }) + overlaps;
 }
 
 function showBannerFeature(id, button) {
@@ -494,10 +507,13 @@ function requestManagerBanners() {
   R();hud();
   return created.length>0;
 }
-function lineupNote(draft,pool) {
+function lineupNote(state,draft,pool) {
   if(draft.kind!=='limited')return '';
-  const link=bannerSynergy(pool);
-  return link?'<small class="ok">'+esc(link.name+' with '+link.partner.n+' · +'+link.bonus+'% banner interest')+'</small>':'';
+  const leads=state.items.filter(item=>item.t==='5c' && item.done && characterBannerTier(item)!=='standard');
+  const link=bannerSynergy(pool,leads);
+  if(!link)return '';
+  const condition=link.partner.t==='5c'?' if their limited banners overlap':'';
+  return '<small class="ok">'+esc(link.name+' with '+link.partner.n+' · +'+link.bonus+'% banner interest'+condition)+'</small>';
 }
 function featuredLineup(state, draft, pool, editing = false) {
   if (draft.kind === 'limited') return characterPoster(state, draft, pool, { editing });
@@ -523,7 +539,7 @@ function bannerDraftShelf(state, planning) {
       '" data-banner-draft-id="' + draft.id + '" draggable="' + !!planning.editable +
       '" ondragstart="startBannerDraftDrag(event,' + draft.id + ')" role="listitem">' +
       lineup + (draft.managerId ? '<small>Manager draft</small>' : '') +
-      (draft.kind === 'limited' && lineup ? '' : '<strong>' + esc(draft.name) + '</strong>') + lineupNote(draft,pool) +
+      (draft.kind === 'limited' && lineup ? '' : '<strong>' + esc(draft.name) + '</strong>') + lineupNote(state,draft,pool) +
       (draft.kind === 'weapon' ?
         '<div class="banner-draft-featured">' + bannerItemMarkup(state, featuredItem(draft.kind,pool)) + '</div>' : '') +
       '<small>' + esc(typeFor(draft.kind)?.name || draft.kind) +
@@ -748,7 +764,7 @@ function refreshBannerEditor(token) {
     (session.stageDraft ? 'Set the start week on the calendar.' : type.persistent ? 'Permanent banner from week ' + draft.s + '.' : 'Timed banner from week ' + draft.s + ' for ' + draft.w + ' week' + (draft.w === 1 ? '' : 's') + '.') +
     '</p><p class="' + (affordable ? 'ok' : 'bad') + '">' + (affordable ? (session.stageDraft ? 'Balance after scheduling: ' : 'Cash after save: ') + $f(projectCash(runtime.S) - cost) : 'Need ' + $f(cost - projectCash(runtime.S)) + ' more to save this banner.') +
     '</p>' +
-    lineupNote(draft,selected)+
+    lineupNote(session.state,draft,selected)+
     (type.id==='limited' ? '<p class="mu">Featured lineup · '+(featuredItem(type.id,selected) ? '1' : '0')+'/1 five-star · '+selected.filter(item=>item.t==='4c').length+'/3 four-stars</p>' : '') +
     (draft.rerun && session.stageDraft ? '<p class="mu">Rerun impact is checked when scheduled.</p>' :
     draft.rerun ? (rerun ?
