@@ -404,7 +404,7 @@ function rescheduleLaunchBanners(state, oldWeek, newWeek) {
   return changed;
 }
 
-export { BANNER_TYPES, limitedLineupValid, featuredReservedInVersion, bannerPlanningStatus, bannerState, bannerPool, availableBannerPool, activeBanners,
+export { BANNER_TYPES, kindOf as bannerKind, limitedLineupValid, featuredReservedInVersion, bannerPlanningStatus, bannerState, bannerPool, availableBannerPool, activeBanners,
   launchStandardBannerStatus, launchStandardBannerNeedsAttention, launchStandardBannerSummary,
   saveBanner, removeBanner, migrateBannerState, rescheduleLaunchBanners,
   bannerScheduleConflicts };

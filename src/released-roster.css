@@ -170,3 +170,30 @@
     transform:scale(1.045);
   }
 }
+
+/* Read-only R&D archive. Use the same toolbar, portraits and posters as the studio. */
+#released-banners .collection-toolbar{display:flex;flex-wrap:wrap}
+#released-banners .collection-toolbar select{flex:1 1 134px}
+#released-banners .collection-toolbar input{flex:4 1 260px}
+.archive-grid{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,390px),1fr));
+  gap:14px;margin-top:14px;align-items:start;
+}
+.archive-banner{
+  min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;
+  padding:12px;background:var(--ui-quiet);border:1px solid var(--ui-edge);
+  border-radius:16px;overflow-wrap:anywhere;scroll-margin-top:100px;
+}
+.archive-meta{
+  display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;
+  font-size:13px;color:var(--mu);
+}
+.archive-meta b{color:var(--tx);font-size:16px}
+.archive-identity h4{margin:4px 0 0;font-size:18px}
+.archive-identity .mu{font-size:12px}
+.archive-members,.archive-members details[open]{display:grid;gap:6px}
+.archive-members:empty{display:none}
+.archive-members summary{color:var(--brand);cursor:pointer;padding:6px 0}
+.archive-members > span,.archive-members details > span{
+  display:flex;align-items:center;gap:10px;font-size:14px;
+}

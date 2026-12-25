@@ -4,6 +4,9 @@ import { uiIcon } from './ui-icons.js';
 import { runtime } from './state.js';
 import { esc } from './utils.js';
 import { departmentSubtabs, HR_TABS, SOCIAL_TABS } from './navigation.js';
+import { releasedRosterIndex } from './released-roster.js';
+import { releasedCollection } from './released-roster-ui.js';
+import { releasedBanners } from './released-banners.js';
 import { departmentDashboard } from './department-dashboard.js';
 import { trainingScreen, researchScreen } from './training-ui.js';
 import { financeScreen, FINANCE_TABS } from './finance-ui.js';
@@ -17,6 +20,7 @@ const LABELS={
   'market-research':'Market Research','social-community':'Social & Community'
 };
 const sectionIcons={
+  'released-roster':'people', 'released-banners':'banners',
   metrics:'catalog', research:'research', recruitment:'hire', staff:'people', facilities:'building',
   teams:'departments', wellbeing:'heart', leave:'planner', managers:'office', policies:'qa', cases:'inbox',
   overview:'brief', resources:'catalog', live:'chart', analytics:'bars', ledger:'budget', annual:'planner',
@@ -24,7 +28,7 @@ const sectionIcons={
   media:'news', watch:'play', reviews:'chat', critics:'star'
 };
 const sectionName=(id,key) => key==='metrics' ? 'Overview' :
-  id==='development' ? 'Research' :
+  id==='development' ? {research:'Research','released-roster':'Released roster','released-banners':'Released banners'}[key] :
   id==='hr' ? HR_TABS.find(([tab])=>tab===key)?.[1] :
   id==='finance' ? (key==='overview' ? 'Finance Reports' : FINANCE_TABS.find(([tab])=>tab===key)?.[1]) :
   id==='market-research' ? MARKET_TABS.find(([tab])=>tab===key)?.[1] :
@@ -36,6 +40,8 @@ function departmentWorkspace(state=runtime.S) {
   const key=tabs.includes(state?.ui?.departmentTab)?state.ui.departmentTab:tabs[0];
   const panel=key==='metrics' ? departmentDashboard(state,true) :
     id==='development' && key==='research' ? researchScreen(true) :
+    key==='released-roster' ? releasedCollection(state,releasedRosterIndex(state),{ standalone:true }) :
+    key==='released-banners' ? releasedBanners(state) :
     id==='hr' ? trainingScreen(true) :
     id==='finance' ? financeScreen(true) :
     id==='market-research' ? marketScreen(true) :
