@@ -1577,7 +1577,7 @@ try {
   for (const width of [1440, 390]) {
     await send('Emulation.setDeviceMetricsOverride',
       { width, height: width === 390 ? 844 : 900, deviceScaleFactor: 1, mobile: width === 390 }, sessionId);
-    const lab = await evaluate(`(() => {
+    const lab = await evaluate(`(async () => {
       const old = window.runtime.S, state = window.runtime.S = structuredClone(old);
       try {
         state.settings.appearance = innerWidth < 600 ? 'light' : 'dark';
@@ -1593,8 +1593,48 @@ try {
           characters: roster.querySelectorAll('.collection-card').length,
           fitsRoster: roster.scrollWidth <= roster.clientWidth + 1
         };
+        const credits = state.cash;
+        const card = () => document.querySelector('#released-roster [data-gallery-key="member:1"]');
+        card().click();
+        const picker = () => document.querySelector('#md .portrait-picker');
+        const expand = () => new Promise(resolve => {
+          const node = picker();
+          node.addEventListener('toggle',resolve,{once:true});
+          node.querySelector('summary').click();
+        });
+        await expand();
+        const packs = [...picker().querySelectorAll('[data-portrait-pack]')].map(b => b.dataset.portraitPack);
+        result.packs = packs;
+        result.loaded = [];
+        for (const pack of packs.slice(1)) {
+          picker().querySelector('[data-portrait-pack="' + pack + '"]').click();
+          const tiles = picker().querySelectorAll('[data-portrait-id]');
+          tiles[5].click();
+          const preview = picker().querySelector('.portrait-feature .item-art');
+          const image = new Image();
+          image.src = getComputedStyle(preview,'::before').backgroundImage.slice(5,-2);
+          await image.decode();
+          if (image.src.endsWith('portraits-' + pack + '.webp') && image.naturalWidth >= 1000 &&
+              tiles.length === 16 && preview.offsetHeight >= 64) result.loaded.push(pack);
+        }
+        result.pickerFits = picker().scrollWidth <= picker().clientWidth + 1;
+        picker().querySelector('[data-portrait-action="cancel"]').click();
+        result.canceled = !state.items[0].portraitId;
+        const last = picker();
+        if (last.querySelector('.portrait-options'))
+          await new Promise(resolve => last.addEventListener('toggle',resolve,{once:true}));
+        await expand();
+        picker().querySelector('[data-portrait-pack="urban"]').click();
+        picker().querySelector('[data-portrait-id="urban:5"]').click();
+        picker().querySelector('[data-portrait-action="apply"]').click();
+        result.applied = state.items[0].portraitId === 'urban:5' && state.cash === credits &&
+          !!document.querySelector('#md .profile-art [data-art-pack="urban"]');
+        document.querySelector('#md .profile-close').click();
+        result.card = !!card().querySelector('[data-art-pack="urban"]');
         open('Released banners');
         const archive = () => document.querySelector('#released-banners');
+        const keyArt = archive().querySelector('.banner-key-art [data-art-pack="urban"]');
+        result.banner = !!keyArt && getComputedStyle(keyArt,'::before').backgroundImage.includes('portraits-urban.webp');
         result.ids = [...archive().querySelectorAll('[data-released-banner]')].map(card => card.dataset.releasedBanner);
         result.fitsArchive = archive().scrollWidth <= archive().clientWidth + 1 &&
           document.documentElement.scrollWidth <= innerWidth + 2;
@@ -1620,6 +1660,8 @@ try {
       }
     })()`);
     assert.deepEqual(lab, { standalone:true, characters:4, fitsRoster:true, ids:['6','5'], fitsArchive:true,
+      packs:['classic','fantasy','space','urban','dark-fantasy'], loaded:['fantasy','space','urban','dark-fantasy'],
+      pickerFits:true, canceled:true, applied:true, card:true, banner:true,
       search:true, cast:3, matches:1, research:true, retained:'Ember' }, 'R&D collections at ' + width + 'px · ' + JSON.stringify(lab));
   }
 
@@ -1653,6 +1695,21 @@ try {
   assert.equal(tierPicker.quoted, true);
   assert.equal(tierPicker.untouched, true, 'choosing a tag does not commission or spend anything');
 
+  const draftPortrait = await evaluate(`(async () => {
+    const picker = document.querySelector('#roster-draft .portrait-picker');
+    const before = window.runtime.S.cash;
+    await new Promise(resolve => {
+      picker.addEventListener('toggle',resolve,{once:true});
+      picker.querySelector('summary').click();
+    });
+    picker.querySelector('[data-portrait-pack="space"]').click();
+    picker.querySelector('[data-portrait-id="space:9"]').click();
+    picker.querySelector('[data-portrait-action="apply"]').click();
+    return !picker.open && before === window.runtime.S.cash &&
+      !!document.querySelector('#character-preview [data-art-pack="space"]');
+  })()`);
+  assert.equal(draftPortrait,true,'choosing a portrait updates the draft without charging the studio');
+
   // A commissioned hero's Reconfigure button must reuse the full creation
   // form, preselect its saved data, and safely update only its active stage.
   const editingHero = await evaluate(`(() => {
@@ -1671,7 +1728,7 @@ try {
     const opened = window.reconfigureRosterItem(item.id, 0);
     const modal = document.querySelector('#md .roster-creation-dialog');
     const draft = document.querySelector('#roster-draft');
-    return { created:true, opened, original, before,
+    return { created:true, opened, original, before, portraitId:item.portraitId,
       modalTitle:document.querySelector('#modal-title')?.textContent,
       modern:!!modal && !!draft && !document.querySelector('#roster-stage-config'),
       correctName:document.querySelector('#rn')?.value === item.n,
@@ -1686,6 +1743,7 @@ try {
   assert.equal(editingHero.created, true, JSON.stringify(editingHero));
   assert.equal(editingHero.opened, true, JSON.stringify(editingHero));
   assert.equal(editingHero.original.approved, true);
+  assert.equal(editingHero.portraitId,'space:9');
   assert.equal(editingHero.modern, true);
   assert.equal(editingHero.correctName, true);
   assert.equal(editingHero.correctRole, true);

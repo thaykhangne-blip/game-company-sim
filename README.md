@@ -46,6 +46,8 @@ In **Roster composition**, switch between **Characters** and **Weapons**. **Gaps
 
 After launch, open **R&D Lab → Released roster** or scroll down in **Roster** to browse the portrait collection. Search a name or signature partner, then filter by rarity, banner type, role, element or weapon type. **Smart** groups recent additions first. Select a portrait to open the profile and follow the link between a character and their signature weapon.
 
+Open **Character portrait** in the creator or on a character profile. Mix the 16 Classic portraits with 16 each from Fantasy, Space, Urban and Dark Fantasy in any game. Preview your pick, then choose **Use portrait**. **Automatic** restores the default look.
+
 **R&D Lab → Released banners** shows live and past runs for the selected game. Search for a banner, character or weapon and filter by status, banner type or reruns.
 
 In **Banner Studio**, choose a featured 5★ and three 4★ characters to preview the limited banner as you build it. Select a scheduled banner or use the arrows on the artwork to browse the lineups in view.

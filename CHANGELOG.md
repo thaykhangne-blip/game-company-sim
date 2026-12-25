@@ -6,6 +6,8 @@ For the current game state and upcoming work, see the [README](README.md) and [R
 
 ## Unreleased
 
+- Choose from 80 character portraits, including 64 new illustrations across Fantasy, Space, Urban and Dark Fantasy. Every game can use any set. Changes appear on profiles, roster cards and banners.
+
 - R&D Lab now has **Released roster** and **Released banners** tabs after launch. Browse each game’s character and weapon profiles, search past and live lineups, and check lifetime banner sales.
 
 - Limited character banners now feature illustrated 5★ leads alongside their three 4★ companions. Preview the lineup in the editor, compare scheduled banners and revisit past lineups in history.
