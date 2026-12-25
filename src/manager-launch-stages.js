@@ -1,5 +1,6 @@
 // Launch jobs already exist and their scope is locked. Only fill their open
 // design slots, using the same quotes and approval path as "Configure all".
+import { launchMarketingCost } from './launch-marketing.js';
 import { launchQuote } from './launch-features.js';
 import { STAGE_DESIGNS, DESIGN_PRIORITIES } from './design-catalog.js';
 import { GACHA_SETUP_COST, developmentCost } from './development-costs.js';
@@ -11,7 +12,8 @@ export function remainingLaunchBudget(state, approval) {
   const preview=state.ph===0;
   const investment=preview ? launchQuote(state).cost : approval?.approvedReport?.financial?.plannedInvestment;
   if ((!preview && approval?.status!=='approved') || !Number.isFinite(investment) || investment<0) return 0;
-  let remaining=approval.directives.budget-investment-(approval.retiredRosterCost||0);
+  const marketing=launchMarketingCost(approval.directives);
+  let remaining=approval.directives.budget-investment-marketing-(approval.retiredRosterCost||0);
   for (const event of state.updates || []) {
     if (!event.launchEvent) continue;
     const cost=event.researchSnapshot?.cost;
@@ -44,7 +46,8 @@ export function remainingLaunchBudget(state, approval) {
     }
   }
   // Optional design upgrades must leave enough cash for mandatory gacha setup.
-  const available=projectCash(state)-(preview ? investment : 0)-(state.gacha ? 0 : GACHA_SETUP_COST);
+  const reserved=Math.max(0,marketing-(state.marketingCampaign?.cost||0));
+  const available=projectCash(state)-reserved-(preview ? investment : 0)-(state.gacha ? 0 : GACHA_SETUP_COST);
   return Math.max(0,Math.min(remaining,available));
 }
 

@@ -41,6 +41,8 @@ function releaseResultMarkup(state, result) {
     ['Starting roster', String(startingRoster)],
     ['Launch banners', String(startingBanners)],
     ['Marketing', campaign?.name || '—'],
+    ...(state.watchChannel?.videos.some(video=>video.launch && video.premiered) ?
+      [['Launch livestream','Premiered on Watch']] : []),
     ['Launch QA', state?.qa ? 'Passed' : '—'],
     ['Research earned', '+' + round(release.researchPoints || 0) + ' RP']
   ] : [

@@ -7,6 +7,8 @@ import { developmentCost } from './development-costs.js';
 import { C, ASP, ASPECT_STAGES, MK, MON } from './config.js';
 import { runtime, wk } from './state.js';
 import { designImpact } from './design.js';
+import { bookBriefCampaign, launchMarketingCost, premiereLaunchLivestream } from './launch-marketing.js';
+import { scheduleLaunchLivestream } from './watch-model.js';
 import { initialLaunchRelease } from './releases.js';
 import { launchSocialReach } from './social-publicity.js';
 import { recordFinance } from './finance-model.js';
@@ -35,7 +37,7 @@ function currentStage(j){let end=0;for(const [index,stage] of j.stages.entries()
 function migrateStages(state=runtime.S){for(const [k,j] of Object.entries(state.jobs||{})){if(/^[ai]:/.test(k)&&!j.stages&&ASPECT_STAGES[k.slice(2)])state.jobs[k]={...j,...stagedJob(k.slice(2),j.need,j.lb,j.prog)};}}
 const need=()=>{const r={des:1,art:1,eng:1};ASP.forEach(a=>{if(runtime.S.inv[a[0]]>0)r[a[3]]=1});return r};
 const missing=()=>Object.keys(need()).filter(r=>roleCapacity(runtime.S,r)<=0);
-const planCost=()=>launchQuote(runtime.S).cost;
+const planCost=()=>launchQuote(runtime.S).cost+launchMarketingCost(runtime.S.executivePlanning?.launch?.directives);
 const invSet=()=>selectedLaunchFeatures(runtime.S).length>0;
 const pay=()=>{const effects=staffEffects(runtime.S);return staffPayroll(runtime.S)+
  weeklyBenefitsCost(runtime.S)+effects.facilityUpkeep+
@@ -63,7 +65,8 @@ function beginProd(){
     !validLaunchFeatures(state) || !invSet() || !isExecutiveAuthorized(state))return false;
  const {cost,areas}=launchQuote(state);
  const approval=state.executivePlanning?.launch;
- if(projectCash(state)<cost || (approval?.status==='approved' && cost>approval.directives.budget))return false;
+ const total=cost+launchMarketingCost(approval?.directives);
+ if(projectCash(state)<total || (approval?.status==='approved' && total>approval.directives.budget))return false;
  state.launchFeatures=selectedLaunchFeatures(state);
  state.cash-=cost;
  recordFinance(state,-cost,'expense','Game development','Launch features');
@@ -77,6 +80,7 @@ function beginProd(){
  configureManagerLaunchStages(state);
  news('🚧 Production started. Your team is building the game.');R();hud();return true;}
 function toPost(){if(runtime.S.ph!==1||!prodDone()||!launchRosterReady())return false;runtime.S.ph=2;runtime.S.jobs.qa={roles:[],need:30,prog:0,qualityManaged:true,lb:'QA and polish',stages:[{name:'QA and polish',role:'eng',need:30,baseNeed:30}]};
+ bookBriefCampaign(runtime.S);
  configureManagerLaunchStages(runtime.S);
  news('🎬 Post-production: new commissions are locked. Finish QA and schedule launch banners and prepared events.');R();hud();return true;}
 function setMk(i){const campaign=Number.isInteger(i)?MARKETING_CAMPAIGNS[i]:null;if(!campaign)return false;const result=commitMarketingCampaign(runtime.S,campaign.id);if(!result.ok)return false;news('📣 Launch campaign committed: '+campaign.name+'.');R();hud();return true}
@@ -93,6 +97,7 @@ function setLaunch() {
  rescheduleLaunchBanners(state,state.lw,week);
  const firstDate=!state.lw;
  state.lw=week;
+ scheduleLaunchLivestream(state);
  if(firstDate && state.qa)prepareManagerBanners(state);
  delete state.ui.lw;
  news('📅 Launch date set: week '+week+'.');
@@ -104,6 +109,7 @@ function launchGame({deferResults=false}={}){if(runtime.S.ph!==2||!runtime.S.g||
  runtime.S.mau=technologyAudience(runtime.S.mau,[],technology);
  runtime.S.sat=cl(runtime.S.sat+technologyImpact(technology).satisfaction);
  const release=initialLaunchRelease(runtime.S);
+ premiereLaunchLivestream(runtime.S,release);
  news('🚀 '+esc(runtime.S.g.n)+' is live!');post('just downloaded '+esc(runtime.S.g.n)+', let\'s go',1);
  if(deferResults){runtime.S.pendingResultId=release.id;return true}
  setSpeed(0);R();hud();

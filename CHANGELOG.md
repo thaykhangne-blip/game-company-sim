@@ -6,6 +6,8 @@ For the current game state and upcoming work, see the [README](README.md) and [R
 
 ## Unreleased
 
+- Pick a launch campaign and optional Watch livestream in the pitch meeting or CEO Brief. Campaigns book in post-production and the livestream premieres on release day.
+
 - Set or change the release week directly below the launch readiness rings in post-production. The rings and week selector replace the separate Launch preparation checklist.
 - Managers now commission launch events ordered in the CEO Brief when production begins. Existing events count toward the order, and you choose the dates in post-production.
 

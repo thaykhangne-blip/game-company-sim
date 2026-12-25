@@ -1,6 +1,8 @@
 import { synergyLabel } from './character-synergy.js';
 import { launchManagerPicks } from './launch-feature-ui.js';
 import { managerLaunchRosterStatus } from './department-automation.js';
+import { LIVESTREAM_COST } from './release-livestream.js';
+import { launchMarketingChoices, setLaunchMarketing } from './launch-marketing.js';
 import { launchEventOrder } from './manager-launch-events.js';
 import { projectCash } from './company-resources.js';
 import { uiIcon } from './ui-icons.js';
@@ -247,6 +249,15 @@ function launchRosterEstimate(state) {
     '4★ '+goal['4c']+' characters and '+goal['4w']+' weapons · '+money(cost)+
     ' remaining. '+note+'</p>';
 }
+function launchMarketingRows(directives) {
+  const {campaigns,streams}=launchMarketingChoices();
+  const choice=directives.launchMarketing;
+  const row=(id,label,options,value)=>'<tr data-proposal-target="'+id+'"><th scope="row">'+label+'</th><td>'+
+    inlineValue(esc(options[value]),selectField('ceo-launch-'+id,label,options,value))+'</td></tr>';
+  return row('campaign','Marketing campaign',campaigns,choice?.campaign||'later')+
+    row('livestream','Livestream',streams,choice?.livestream?'yes':'no')+
+    '<tr><th scope="row">Required for launch</th><td>Release QA · Standard banner</td></tr>';
+}
 function departmentUpdateProposalTable(state,plan,directives) {
   const targets=directives.targets;
   if(!plan) {
@@ -261,7 +272,7 @@ function departmentUpdateProposalTable(state,plan,directives) {
     return '<div class="ceo-proposal-table-scroll">'+
       '<table class="ceo-proposal-table" data-proposal-scope="launch">'+
       '<thead><tr><th scope="col">Content</th><th scope="col">Target</th>'+
-      '</tr></thead><tbody>'+rows+
+      '</tr></thead><tbody>'+rows+launchMarketingRows(directives)+
       '</tbody></table></div>'+launchManagerPicks(state)+launchRosterEstimate(state)+launchEventEstimate(state);
   }
   const hotfix=plan.updateKind==='hotfix';
@@ -406,6 +417,8 @@ function executiveReportView(report, { compact = false } = {}) {
       ' <b>' + count + '</b></span>').join('');
   const managerCount=report.management?.sections?.filter(section=>section.owner==='manager').length||0;
   const projectName=report.name;
+  const launch=report.directives.launchMarketing;
+  const {campaigns}=launchMarketingChoices();
   return '<section class="executive-report ceo-brief-report" data-executive-report="' +
     report.kind + '"><div class="workspace-header"><h4>Plan summary</h4>' +
     '<span class="research-status">' + (managerCount ?
@@ -424,8 +437,11 @@ function executiveReportView(report, { compact = false } = {}) {
       esc(WORKFORCE_POLICIES[report.directives.workforce]) + '</span></div>' +
       '<div class="ceo-brief-summary-line"><b>Content targets</b><div class="ceo-brief-scope-chips">' +
       (scopes || '<span class="mu">No targets yet</span>') + '</div></div>') +
+    (launch?'<div class="ceo-brief-summary-line"><b>Launch marketing</b><span>'+
+      esc(campaigns[launch.campaign])+(launch.livestream?' · Launch day livestream ('+money(LIVESTREAM_COST)+')':' · No livestream')+
+      '</span></div>':'')+
     (report.financial.withinBudget===false ?
-      '<p class="bad" role="status">The production cost exceeds your CEO budget.</p>' : '') +
+      '<p class="bad" role="status">The plan exceeds your CEO budget.</p>' : '') +
     (compact?'':
       (!report.management?.proposal && report.mode==='mixed' ? managerRecommendations(report) : '') +
       '<details class="ceo-brief-expand" data-detail-key="executive:forecast">' +
@@ -469,9 +485,12 @@ function approvalBlockers(state,plan,report) {
     if(report.financial.plannedInvestment===null)
       issues.push('Choose at least one feature in Release Planner.');
     else{
-      if(report.financial.plannedInvestment>report.financial.cash)
+      const total=report.financial.plannedInvestment+report.financial.marketingCost;
+      if(report.financial.marketingCost && total>Math.min(report.financial.cash,report.directives.budget))
+        issues.push('Features and launch marketing need '+money(total)+'. Review the budget or choose a smaller campaign.');
+      else if(total>report.financial.cash)
         issues.push('The selected features cost more than your available cash.');
-      if(report.financial.plannedInvestment>report.directives.budget)
+      else if(total>report.directives.budget)
         issues.push('Raise the CEO budget or remove some features.');
     }
   }
@@ -519,6 +538,7 @@ function executiveReviewControls(state, plan, report) {
       (plan?'update plan':'launch plan') + uiIcon('check') + '</button>' +
       (plan?'<button type="button" class="bt" onclick="selectLiveTab(\'releases\')">Open Release Planner</button>':'') +
       (proposal?'':'<small class="mu">'+(plan?'Approval unlocks production in Release Planner.':
+        report.directives.launchMarketing?'Campaigns book in post-production. Livestreams premiere on launch day.':
         'You pay when production starts in Release Planner.')+'</small>') +
       '</div>') +
     '</section>';
@@ -772,6 +792,9 @@ function readDirectives() {
     }
     if(Object.keys(goals).length)result.goals=goals;
     else delete result.goals;
+  } else {
+    const campaign=$('#ceo-launch-campaign'), stream=$('#ceo-launch-livestream');
+    if (campaign && stream) setLaunchMarketing(result,campaign.value,stream.value);
   }
   return result;
 }

@@ -39,7 +39,9 @@ function hostReleaseLivestream(state, release) {
   if (!state || !release?.version || !release?.name || !Array.isArray(state.posts) ||
       !finite(state.cash) || projectCash(state) < LIVESTREAM_COST) return null;
   const quote = livestreamQuote(state, true);
-  const message = '🔴 LIVE: ' + release.name + ' · Version ' + release.version +
+  const message = release.type==='launch' ?
+    '🔴 LIVE: '+release.name+' is out now! Meet the launch heroes on our developer livestream.' :
+    '🔴 LIVE: ' + release.name + ' · Version ' + release.version +
     ' is here! Join our developer livestream for a first look at the update and the new content.';
   const post = generatePost(state, message, 1, 'release',
     { system: true, engagement: true, reach: quote.viewers });

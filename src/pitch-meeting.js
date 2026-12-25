@@ -1,3 +1,4 @@
+import { launchMarketingChoices, setLaunchMarketing } from './launch-marketing.js';
 import { validStudioIdentity } from './studio-identity.js';
 import { projectCash } from './company-resources.js';
 import { DEPARTMENTS } from './organization-model.js';
@@ -46,6 +47,8 @@ export function pitchAgenda(state,mode,series='minor',week) {
     v.marketing='auto';
     v.livestream='auto';
   } else {
+    v.marketing='later';
+    v.livestream='no';
     v.characters=Math.max(3,v.characters);
     v.theme=state.g?.theme==='fantasy'?'space':'fantasy';
     v.mechanics=state.g?.mechanics==='action-rpg'?'turn-based-rpg':'action-rpg';
@@ -62,6 +65,7 @@ export function pitchAgenda(state,mode,series='minor',week) {
   }));
   const delivery=managementCoverage(state,'marketing').available?
     {...campaign,auto:'Manager decides'}:campaign;
+  const {campaigns,streams}=launchMarketingChoices();
   const areas=[];
   function offer(id,fields,say) {
     const dept=DEPARTMENTS.find(row=>row.id===id);
@@ -86,8 +90,11 @@ export function pitchAgenda(state,mode,series='minor',week) {
       (major?'. Include the shop offer and cosmetic.':'.') :
     (a.events?'Open with '+count(a.events,'event')+'.':'Focus on the standard banner, with no launch events.'));
   offer('marketing',[pick('strategy','Strategy',STRATEGIES),...(live?[
-    pick('marketing','Campaign',delivery),pick('livestream','Livestream',delivery)]:[])],
+    pick('marketing','Campaign',delivery),pick('livestream','Livestream',delivery)]:practice?[]:[
+    pick('marketing','Launch campaign',campaigns),pick('livestream','Livestream',streams)])],
     a=>STRATEGIES[a.strategy]+(live?' · Campaign: '+delivery[a.marketing]+' · Livestream: '+delivery[a.livestream]:
+      !practice?' · '+(a.marketing==='later'?'Choose campaign later':campaigns[a.marketing])+
+        (a.livestream==='yes'?' · Livestream on launch day':' · No livestream'):
       '. '+({balanced:'Introduce the world and its heroes together.',audience:'Build a community before launch.',
         gameplay:'Show the combat in action.',roster:'Lead with the launch cast.'}[a.strategy])));
   offer('qa',[pick('quality','Quality policy',QUALITY_POLICIES),...(live?[number('patches','Quality patches')]:[])],
@@ -149,7 +156,7 @@ export function preparePitch(state,agenda,details) {
       directives.goals||={};
       directives.goals[key]=Number(v[key]==='yes');
     }
-  }
+  } else if (!agenda.practice) setLaunchMarketing(directives,v.marketing,v.livestream);
   const saved=saveExecutiveDirectives(next,directives,plan?.id??null);
   if(!saved.ok)return saved;
   auth.pitch=agenda.areas.map(area=>({id:area.id,speaker:area.speaker,

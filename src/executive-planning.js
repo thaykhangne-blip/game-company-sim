@@ -1,3 +1,4 @@
+import { validLaunchMarketing, launchMarketingCost } from './launch-marketing.js';
 import { DEPARTMENTS } from './organization-model.js';
 import { projectCash } from './company-resources.js';
 import { featureSelectionQuote, packagedFeatures, liveFeatureLimit } from './live-feature-plan.js';
@@ -60,6 +61,7 @@ function validDirectives(d, launch=false) {
   return object(d) && validGoals(d.goals) && Object.hasOwn(STRATEGIES, d.strategy) &&
     Object.hasOwn(QUALITY_POLICIES, d.quality) &&
     Object.hasOwn(WORKFORCE_POLICIES, d.workforce) &&
+    (d.launchMarketing===undefined || launch && validLaunchMarketing(d.launchMarketing)) &&
     positive(d.budget) && d.budget <= MAX_BUDGET &&
     typeof d.notes === 'string' && d.notes.length <= 240 &&
     (d.rosterExtras===undefined ||
@@ -193,22 +195,25 @@ function manualPlanningReport(state, plan = null) {
   }
   const quote=launchQuote(state);
   const cost=quote.count ? quote.cost : null;
+  const marketingCost=launchMarketingCost(directives);
+  const total=cost+marketingCost;
   const scope=clone(directives);
   scope.targets={...scope.targets,features:quote.count,patches:0,improvements:0};
   if(management.proposal)
     management.proposal.entries=management.proposal.entries.filter(row=>launchTarget(row.key));
   const ready = !!state?.g && state.ph === 0 && cost !== null &&
-    gameConceptStatus(state).ready && validLaunchFeatures(state) && projectCash(state) >= cost &&
-    cost <= directives.budget;
+    gameConceptStatus(state).ready && validLaunchFeatures(state) && projectCash(state) >= total &&
+    total <= directives.budget;
   return { version: 1, mode, kind: 'launch', planId: null,
     name: state?.g?.n || 'Original game', createdWeek: week,
     targetWeek: state?.lw || null, proposedBy: 'ceo', management, directives: scope,
     workforce, financial: { cash: round(projectCash(state)), budget: directives.budget,
-      plannedInvestment: cost, workPoints:quote.work, withinBudget: cost === null ? null : cost <= directives.budget,
+      plannedInvestment: cost, marketingCost, workPoints:quote.work,
+      withinBudget: cost === null ? null : total <= directives.budget,
       weeklyPayroll: workforce.weeklyPayroll },
     sections: { features:[...selectedLaunchFeatures(state)], technology:[...(state.launchTechnology||[])], development: Object.entries(state?.inv || {}).map(([key, value]) =>
       ({ key, level: value })), bugFixIds: [],
-      marketing: [], qa: [], operations: [], hr: [], finance: [] },
+      marketing: scope.launchMarketing ? [scope.launchMarketing] : [], qa: [], operations: [], hr: [], finance: [] },
     approvals: { status: auth?.status || 'legacy', revision: auth?.revision || 0 },
     readyToApprove: ready && !!auth && !isExecutiveAuthorized(state),
     status: 'planning-preview' };
