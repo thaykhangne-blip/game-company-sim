@@ -6,6 +6,8 @@ For the current game state and upcoming work, see the [README](README.md) and [R
 
 ## Unreleased
 
+- Set up your studio and CEO first. Recruit a team or appoint managers before choosing **Create a game** in the CEO Office. The first meeting uses your current managers and remaining funds.
+
 - Pair two 5★ characters when creating or editing a commission. Both gain up to 8% banner interest while their limited banners overlap, including reruns. Only the strongest synergy applies to each banner.
 
 - Edit commissioned heroes and weapons from their roster card or profile during launch development and live updates. Preview artwork, signature changes and additional production costs before saving. Existing jobs keep their progress and QA history.

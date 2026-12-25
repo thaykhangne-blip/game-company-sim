@@ -1,3 +1,4 @@
+import { createStudio, openFirstPitch } from './helpers/studio-start.mjs';
 // Dependency-free Chrome DevTools Protocol smoke test. Requires a system
 // Chromium/Chrome and Node >= 22 (native WebSocket). Run: npm run test:browser
 // This tests the actual HTML/CSS/JS application, not a mocked DOM.
@@ -137,6 +138,9 @@ try {
     return {x:rect.left+rect.width/2,y:rect.top+rect.height/2,textY:label.top+label.height/2,
       radius:parseFloat(style.borderTopLeftRadius),hover:button.matches(':hover')};
   })()`;
+  // Measure hover after the entry animation has settled, even on a slow startup.
+  await evaluate(`Promise.all(document.querySelector('.account-entry-panel').getAnimations()
+    .map(animation=>animation.finished)).then(()=>true)`);
   const guest=await evaluate(guestGeometry);
   await send('Input.dispatchMouseEvent',{type:'mouseMoved',x:guest.x,y:guest.y},sessionId);
   await delay(200);
@@ -248,7 +252,7 @@ try {
   assert.equal(await evaluate('document.activeElement.classList.contains("big")'), true);
   await key('Enter');
   try {
-    await waitFor(() => evaluate('!!document.querySelector("#gn")'), 'new-game dialog', 2500);
+    await waitFor(() => evaluate('!!document.querySelector("#studio-name")'), 'studio dialog', 2500);
   } catch (error) {
     throw new Error(error.message + '; keyboard trace: ' +
       JSON.stringify(await evaluate('window.__keyboardTrace')));
@@ -261,23 +265,12 @@ try {
   assert.deepEqual(modalFooter,{position:'static',paddingTop:'0px',
     borderTop:'0px',background:'rgba(0, 0, 0, 0)'},
     'modal buttons belong directly on the panel with no separate footer surface');
-  const identityFields = await evaluate('({ company: !!document.querySelector("#studio-name"),' +
-    ' ceo: !!document.querySelector("#ceo-name"), game: !!document.querySelector("#gn"),' +
-    ' companyLimit: document.querySelector("#studio-name")?.maxLength,' +
-    ' ceoLimit: document.querySelector("#ceo-name")?.maxLength })');
-  assert.deepEqual(identityFields, { company: true, ceo: true, game: true, companyLimit: 40, ceoLimit: 60 });
-  await evaluate('document.querySelector("#studio-name").value = "Nova & Aster Studios";' +
-    'document.querySelector("#ceo-name").value = "";' +
-    'document.querySelector("#gn").value = "Browser Smoke RPG"; window.mc(0)');
-  assert.equal(await evaluate('window.runtime.S.g === null'), true,
-    'blank CEO cannot silently create the game');
-  assert.match(await evaluate('document.querySelector("#studio-create-error")?.textContent'),
-    /company name, CEO name and game title/);
+  await createStudio(evaluate,key);
+  await openFirstPitch(evaluate,key);
   await evaluate(`document.querySelector('[data-pitch="development"] [data-pitch-action="edit"]').click();
     document.querySelector('#pitch-pack').value='manual';
     document.querySelector('[data-pitch-action="save"]').click()`);
-  await evaluate('document.querySelector("#ceo-name").value = "Jordan Vale";' +
-    'document.querySelector("#md .modal-actions button").focus()');
+  await evaluate('document.querySelector("#md .modal-actions button").focus()');
   await key('Enter');
   await waitFor(() => evaluate('!!document.querySelector("#pitch-results:not([hidden])")'), 'meeting results');
   assert.equal(await evaluate('window.runtime.S.g'),null,'review happens before creation');

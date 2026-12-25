@@ -19,7 +19,8 @@ import { ceoOfficeScreen, refreshGameOverview } from './ceo-office-ui.js';
 import { departmentWorkspace } from './department-workspace.js';
 import { executiveWorkspace, toggleCEOProposal } from './executive-directives-ui.js';
 import { authorizationFor, isExecutiveAuthorized, needsExecutiveApproval, requestExecutiveRevision } from './executive-planning.js';
-import { normalizeStudioField, validStudioIdentity, COMPANY_NAME_LIMIT, CEO_NAME_LIMIT } from './studio-identity.js';
+import { initialFinance } from './finance-model.js';
+import { normalizeStudioField, validStudioIdentity, hasStudio, COMPANY_NAME_LIMIT, CEO_NAME_LIMIT } from './studio-identity.js';
 import { C, ASP, ASPECT_STAGES, GACHA_STAGES, ROLE, RD, MK, RO, PHASES, MON, GENRES, LOGOS, COLS } from './config.js';
 import { runtime, wk } from './state.js';
 import { metricTiles, metricButton, refreshMetricPanel } from './game-metrics.js';
@@ -130,19 +131,51 @@ function mc(index) {
   if (!runtime.modalOpen) presentPendingSalesReports();
 }
 function mclose(){setModalVisible(false)}
-function setup(second=false) {
-  if (second ? !canExpand(runtime.S) : runtime.S.g || runtime.S.ph !== 0) return;
-  if (second) setSpeed(0);
+function setupStudio() {
+  const state = runtime.S;
   const form = '<div class="studio-create-form">' +
-    (second ? '<p class="mu">Studio funds · <b>'+$f(runtime.S.cash)+'</b> shared with '+esc(runtime.S.g.n)+'</p>' :
-      '<p class="mu">Starting funds: <b>' + $f(C.cash) + '</b></p>') +
-    '<div class="studio-create-fields">' + (second ? '' :
+    '<p class="mu">Starting funds · <b>' + $f(C.cash) + '</b></p>' +
+    '<div class="studio-create-fields">' +
       '<label class="studio-create-field" for="studio-name"><span>Company name</span>' +
         '<input id="studio-name" type="text" maxlength="' + COMPANY_NAME_LIMIT +
           '" value="Aurora Games" autocomplete="organization" required></label>' +
       '<label class="studio-create-field" for="ceo-name"><span>CEO name</span>' +
         '<input id="ceo-name" type="text" maxlength="' + CEO_NAME_LIMIT +
-          '" value="Alex Morgan" autocomplete="name" required></label>') +
+          '" value="Alex Morgan" autocomplete="name" required></label>' +
+    '</div><p id="studio-create-error" class="bad studio-create-error" role="alert"></p></div>';
+  function create() {
+    if (runtime.S !== state || runtime.MB[0] !== create || hasStudio(state) || state.ph !== 0) return;
+    const studio = {
+      name:normalizeStudioField($('#studio-name')?.value,COMPANY_NAME_LIMIT),
+      ceo:normalizeStudioField($('#ceo-name')?.value,CEO_NAME_LIMIT)
+    };
+    if (!validStudioIdentity(studio)) {
+      $('#studio-create-error').textContent = 'Enter a company name and CEO name.';
+      queueMicrotask(() => $(studio.name ? '#ceo-name' : '#studio-name')?.focus?.());
+      return false;
+    }
+    // Fund the company once, including old empty saves with a different starting balance.
+    state.studio = studio;
+    state.cash = C.cash;
+    state.finance = initialFinance(state);
+    state.ui = {...state.ui,tab:'ceo',ceoTab:'overview'};
+    runtime.tab = 'ceo';
+    runtime.MB = [];
+    R(); hud();
+    $('#create-first-game')?.focus?.({preventScroll:true});
+  }
+  modal('Create your studio',form,[['Create studio',create],['Cancel',() => { runtime.MB = []; }]],'studio-create-dialog');
+  $('#studio-name')?.focus?.();
+}
+
+function setup(second=false) {
+  if (second ? !canExpand(runtime.S) : runtime.S.g || runtime.S.ph !== 0) return;
+  if (!second && !hasStudio(runtime.S)) return setupStudio();
+  if (second) setSpeed(0);
+  const form = '<div class="studio-create-form">' +
+    '<p class="mu">Studio funds · <b>' + $f(runtime.S.cash) + '</b>' +
+      (second ? ' shared with ' + esc(runtime.S.g.n) : '') + '</p>' +
+    '<div class="studio-create-fields">' +
       '<label class="studio-create-field studio-create-field-full" for="gn"><span>Game title</span>' +
         '<input id="gn" type="text" maxlength="22" value="' + (second ? '' : 'Starfall Chronicles') + '" required></label>' +
     '</div>' +
@@ -164,28 +197,22 @@ function setup(second=false) {
     
   '</div>';
   openPitchMeeting({
-    title:second?'Start a second game':'Create your studio & game',form,mode:second?'second':'first',
+    title:second?'Start a second game':'Create a game',form,mode:second?'second':'first',
     read() {
-      const studio=second?runtime.S.studio:{
-        name:normalizeStudioField($('#studio-name')?.value,COMPANY_NAME_LIMIT),
-        ceo:normalizeStudioField($('#ceo-name')?.value,CEO_NAME_LIMIT)
-      };
       const gameName=normalizeStudioField(($('#gn')?.value||'').replace(/[<>&"]/g,''),22);
-      if(!gameName || (!second && !validStudioIdentity(studio))) {
-        const error=$('#studio-create-error');
-        if(error)error.textContent=second?'Enter a game title.':'Enter a company name, CEO name and game title before starting.';
-        const id=second?'#gn':!studio.name?'#studio-name':!studio.ceo?'#ceo-name':'#gn';
-        queueMicrotask(()=>$(id)?.focus?.());
+      if(!gameName) {
+        $('#studio-create-error').textContent='Enter a game title.';
+        queueMicrotask(()=>$('#gn')?.focus?.());
         return false;
       }
       const error=$('#studio-create-error');
       if(error)error.textContent='';
-      return {studio,game:{n:gameName,logo:$('input[name=lg]:checked').value,col:$('input[name=cl]:checked').value},
+      return {game:{n:gameName,logo:$('input[name=lg]:checked').value,col:$('input[name=cl]:checked').value},
         hire:second && !!$('#hire-launch-crew')?.checked,assign:second && !!$('#assign-game-team')?.checked};
     },
     finish({details}) {
       if(second)resetSchedulePage(runtime.S);
-      else news('🎮 '+details.studio.name+', led by '+details.studio.ceo+', begins work on '+details.game.n+'.');
+      else news('🎮 '+runtime.S.studio.name+', led by '+runtime.S.studio.ceo+', begins work on '+details.game.n+'.');
       runtime.tab='dev';
       R();hud();
       if(details.assign)window.openGameTeams();
@@ -428,7 +455,20 @@ function pauseTarget(state,decision) {
   return target;
 }
 let mountedGame, mountedPace;
-function hud(){const g=runtime.S.g;if(!g){updateCashFeedback(runtime.S,null);$('#top').innerHTML='';$('#hint').innerHTML='';if (typeof window !== 'undefined') window.updateAccountIndicator?.();return}
+function hud(){
+ const g=runtime.S.g;
+ if (!g) {
+   const {studio,cash}=runtime.S;
+   $('#top').innerHTML=hasStudio(runtime.S) ?
+     '<div class="brand"><i>'+uiIcon('office')+'</i><span class="brand-copy"><strong>'+esc(studio.name)+
+     '</strong><small>CEO '+esc(studio.ceo)+'</small></span></div>'+
+     '<div class="st" data-stat="cash" id="cash-stat"><span>Cash</span><b id="cash-amount">'+$f(cash)+'</b></div>'+
+     '<button type="button" class="bt account-hud-button" id="account-indicator" onclick="openAccountPanel()">Account</button>' : '';
+   updateCashFeedback(runtime.S,null);
+   $('#hint').innerHTML='';
+   if (typeof window !== 'undefined') window.updateAccountIndicator?.();
+   return;
+ }
  const shared = [['💰','Cash',$f(runtime.S.cash)],['📅','Date','Week '+wk()+', day '+(runtime.S.d%7+1)],
    ['🔬','Research',n(runtime.S.research?.points||0)+' RP']];
  const selected = [['🚧','Phase',PHASES[runtime.S.ph]],...metricTiles(runtime.S)];
@@ -1379,8 +1419,8 @@ function R({ persist = true } = {}) {
   $('#wrap').style.gridTemplateColumns = 'minmax(0,1fr)';
   $('#wrap').style.gridTemplateRows = 'minmax(0,1fr)';
   const navigation = $('#nav');
-  navigation.hidden = !runtime.S.g;
-  if (!runtime.S.g) {
+  navigation.hidden = !hasStudio(runtime.S);
+  if (navigation.hidden) {
     navigation.innerHTML = '';
     // Keep backup imports accessible without displaying the game workspace tabs.
     const pregameHR=runtime.tab==='department' && runtime.S.ui?.departmentId==='hr' &&
@@ -1399,7 +1439,7 @@ function R({ persist = true } = {}) {
   }
   // Don't unmount the menu under a tap when the running simulation repaints.
   if (!runtime.speed || previousScrollView!==scrollView || !navigation.querySelector?.('.rnd-nav-dropdown[open]')) {
-    const alerts=projectAlerts(runtime.S);
+    const alerts=runtime.S.g ? projectAlerts(runtime.S) : {};
     navigation.innerHTML=departmentNavigationBar(runtime.S,alerts);
   }
   $('#main').innerHTML = recoveryNotice + V[runtime.tab]();

@@ -1,4 +1,5 @@
 import { resetSchedulePage } from './schedule-calendar.js';
+import { hasStudio } from './studio-identity.js';
 import { LAUNCH_TABS, LIVE_TABS, isLaunchAspect, launchDestination } from './project-workspace-nav.js';
 import { runtime } from './state.js';
 import { pulseTopLoading } from './top-loading.js';
@@ -33,6 +34,7 @@ const DEPARTMENT_SUBTABS = Object.freeze({
 });
 function departmentSubtabs(state,id){
   const tabs=DEPARTMENT_SUBTABS[id];
+  if (id==='hr' && !state?.g && hasStudio(state)) return tabs.filter(tab=>tab!=='metrics');
   if (id==='finance' && !state?.otherGame) return tabs.filter(tab=>tab!=='resources');
   return id==='development' && state?.ph!==3 ? ['metrics'] : tabs;
 }
@@ -57,7 +59,7 @@ const observedNavigation = new WeakMap();
 // Per-title, in-memory only. Imported saves can already be on Settings.
 const beforeSettings = new WeakMap();
 export function tabBeforeSettings(state) {
-  return beforeSettings.get(state.ui) || (state.g?'ceo':'dev');
+  return beforeSettings.get(state.ui) || (hasStudio(state)?'ceo':'dev');
 }
 let renderNavigation = () => {};
 
@@ -156,6 +158,8 @@ function normalizeNavigation(state = runtime.S, targetRuntime = runtime) {
   state.ui.tab = destination.tab;
   if (destination.departmentId) state.ui.departmentId=destination.departmentId;
   if (!DEPARTMENT_WORKSPACES.includes(state.ui.departmentId)) state.ui.departmentId = 'development';
+  if (!state.g && hasStudio(state) && state.ui.tab!=='settings' &&
+      !(state.ui.tab==='department' && state.ui.departmentId==='hr')) state.ui.tab='ceo';
   if (destination.departmentTab) state.ui.departmentTab=destination.departmentTab;
   if (state.ui.tab==='department' &&
       !departmentSubtabs(state,state.ui.departmentId).includes(state.ui.departmentTab)) {

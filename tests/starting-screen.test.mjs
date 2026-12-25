@@ -67,7 +67,16 @@ test('creating a game reveals workspace tabs and selects Development', t => {
   runtime.tab = 'market'; runtime.S.ui.tab = 'market';
   R();
   setup();
-  assert.match(elements.get('#md').innerHTML, /Pitch meeting · Create your studio &amp; game/);
+  assert.doesNotMatch(elements.get('#md').innerHTML, /Pitch meeting|Game title|Department pitches/);
+  mc(0);
+  assert.equal(runtime.tab,'ceo');
+  assert.equal(runtime.S.g,null);
+  assert.equal(runtime.modalOpen,false);
+  assert.match(elements.get('#main').innerHTML,/Create a game.*Recruit staff/);
+  assert.match(elements.get('#nav').innerHTML,/CEO Office.*Human Resources.*Settings/);
+  assert.doesNotMatch(elements.get('#nav').innerHTML,/Launch-a-Game|Live Operations/);
+  setup();
+  assert.match(elements.get('#md').innerHTML,/Pitch meeting · Create a game/);
   mc(0);
   assert.equal(runtime.S.g,null);
   mc(0);
@@ -89,7 +98,7 @@ test('creating a game reveals workspace tabs and selects Development', t => {
 
 test('resetting a game returns to splash and hides every workspace tab', t => {
   const { elements } = app(t);
-  R();setup();mc(0);mc(0);
+  R();setup();mc(0);setup();mc(0);mc(0);
   confirmResetGame();
   assert.match(elements.get('#md').innerHTML, /Reset this game/);
   mc(1);

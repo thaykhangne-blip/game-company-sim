@@ -79,7 +79,7 @@ function settingsScreen() {
   const original=!cloud && recoveryStatus() && hasStoredSnapshot();
   return '<header class="workspace-header"><div><h2>' + uiIcon('settings') + 'Settings</h2></div>' +
     '<button type="button" class="bt" onclick="selectTab(\''+tabBeforeSettings(state)+'\')">'+
-    (state.g?'Back to game':'Back to title')+'</button></header>' +
+    (state.g?'Back to game':state.studio?'Back to studio':'Back to title')+'</button></header>' +
     '<section class="c workspace-panel settings-account"><div class="settings-account-layout">'+
     '<div><h3>Account</h3><p class="mu">'+(cloud
       ?'Signed in as <strong>'+esc(account?.name||'Player')+'</strong> · '+esc(account?.email||'')+

@@ -129,6 +129,16 @@ export function refreshOfficeSales(state) {
 }
 
 function departmentNavigationBar(state, alerts = {}) {
+  if (!state.g) {
+    const tab = (key,icon,label,action) => {
+      const active = state.ui.tab === key;
+      return '<button type="button" class="bt' + (active?' on':'') + '" onclick="' + action +
+        '"' + (active?' aria-current="page"':'') + '>' + uiIcon(icon) + label + '</button>';
+    };
+    return tab('ceo','office','CEO Office',"selectTab('ceo')") +
+      tab('department','people','Human Resources',"selectDepartment('hr')") +
+      tab('settings','settings','Settings',"selectTab('settings')");
+  }
   const { watchAttention = false } = alerts;
   const games = state.otherGame ? [state,otherTitle(state)].sort((a,b)=>a.gameId-b.gameId) : [state];
   const destination = currentDestination(state);

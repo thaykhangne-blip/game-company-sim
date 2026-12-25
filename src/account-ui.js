@@ -1,3 +1,4 @@
+import { hasStudio } from './studio-identity.js';
 import { practiceFrame, runPractice } from './practice.js';
 // Account UI and mode switching, kept outside the simulation state.
 // Guest uses the existing IndexedDB recovery pipeline. Signed-in accounts
@@ -303,7 +304,7 @@ async function guestForImport() {
     try {await useGuestSave();}
     finally {runtime.storageMode='account-choice';runtime.accountMode='entry';}
   }
-  return ['guest','entry'].includes(runtime.accountMode) && runtime.S?.g ?
+  return ['guest','entry'].includes(runtime.accountMode) && hasStudio(runtime.S) ?
     JSON.stringify(runtime.S) : null;
 }
 export async function accountSubmit(event) {
@@ -363,7 +364,7 @@ async function enterCloudSession(session, snapshot=null, revision=session.remote
     normalizeNavigation();
     R();hud();renderAccountPanel();
     if(!snapshot)void savePersisted({force:true});
-    if(!runtime.S.g)setup();
+    if(!hasStudio(runtime.S))setup();
     else presentPendingSalesReports();
     return true;
   } finally { finishLoadingScreen(); }
@@ -395,7 +396,7 @@ export async function accountStartTutorial(button,chapter=null) {
   // Release the account controls before using the normal guest entry path.
   if(guest && ready) {
     const opened=await accountContinueGuest();
-    if(opened && !runtime.S.g && !runtime.saveProtection && !runtime.saveValidationError)setup();
+    if(opened && !hasStudio(runtime.S) && !runtime.saveProtection && !runtime.saveValidationError)setup();
     return opened;
   }
   if(button?.isConnected)button.focus();

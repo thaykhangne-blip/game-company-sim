@@ -50,15 +50,15 @@ function economicState(state) {
     research: state.research, rs: state.rs, items: state.items });
 }
 
-test('staff and facilities need a created game; pregame actions do not hire or charge', t => {
+test('staff and facilities need a created studio; pregame actions do not hire or charge', t => {
   const { state } = fixture(t, { game: false });
   const before = economicState(state);
-  assert.match(staffScreen(), /Create a game to manage staff/);
-  assert.match(facilitiesScreen(), /Create a game to manage staff/);
+  assert.match(staffScreen(), /Create a studio to manage staff/);
+  assert.match(facilitiesScreen(), /Create a studio to manage staff/);
   for (const action of [() => refreshRecruitment(), () => recruitStaff(1), () => startStaffTraining(1),
     () => confirmDismissStaff(1), () => confirmCancelStaffTraining(1), () => upgradeStaffFacility('office')]) {
     assert.equal(action(), false);
-    assert.match(state.ui.staffError, /Create a game/);
+    assert.match(state.ui.staffError, /Create a studio/);
   }
   assert.deepEqual(economicState(state), before);
   assert.equal(runtime.modalOpen, false);

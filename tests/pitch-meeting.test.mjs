@@ -12,7 +12,9 @@ import { migrateExecutivePlanning, validExecutivePlanningState } from '../src/ex
 import { migrateStaffState } from '../src/studio-staff.js';
 import { migrateOrganizationState } from '../src/organization-model.js';
 import { migrateEmployeeWellbeing } from '../src/employee-wellbeing.js';
-import { appointManager } from '../src/department-managers.js';
+import { appointManager, hireManagerCandidate } from '../src/department-managers.js';
+import { selectTrainingTab, HR_TABS } from '../src/navigation.js';
+import { refreshRecruitment, recruitStaff } from '../src/staff-ui.js';
 import { parseGameSave } from '../src/storage.js';
 import { splitSave, assembleSave } from '../src/cloud-sections.js';
 import { crewCost, startSecondGame } from '../src/game-portfolio.js';
@@ -41,9 +43,45 @@ function manager(s) {
   return employee;
 }
 
+test('a saved studio keeps early hires, spending and manager pitches through cancellation and game creation',t=>{
+  const {s,fields}=fixture(t,true);
+  setup();mc(0);
+  assert.equal(s.g,null);
+  const startingCash=s.cash;
+  selectTrainingTab('recruitment');
+  assert.equal(refreshRecruitment(),true);
+  assert.equal(recruitStaff(s.staff.candidates.find(c=>c.role==='eng').id),true);
+  const lead=hireManagerCandidate(s,'development',s.staff.candidates.find(c=>c.role==='des').id);
+  assert.ok(lead.ok,lead.error);
+  for(const [tab] of HR_TABS) {
+    selectTrainingTab(tab);
+    assert.equal(s.ui.departmentTab,tab);
+    assert.match(fields.get('#main').innerHTML,/Create a game/);
+  }
+  assert.ok(s.cash<startingCash-lead.fee);
+  const restored=runtime.S=saved(assembleSave(splitSave(s)));
+  assert.equal(restored.g,null);
+  assert.equal(restored.cash,s.cash);
+  assert.equal(restored.staff.employees.length,2);
+  const before=structuredClone(restored);
+  setup();mc(0);mc(1);
+  assert.deepEqual(restored,before);
+  setup();mc(0);mc(0);
+  assert.equal(restored.g.n,title.n);
+  assert.deepEqual(restored.studio,before.studio);
+  assert.equal(restored.cash,before.cash);
+  assert.deepEqual(restored.finance,before.finance);
+  assert.deepEqual(restored.staff.employees,before.staff.employees);
+  assert.equal(restored.organization.managerIds.development,lead.employee.id);
+  const brief=saved(restored).executivePlanning.launch;
+  assert.equal(brief.pitch.find(p=>p.id==='development').speaker,lead.employee.name);
+  assert.equal(brief.directives.budget,pitchAgenda(before,'first').values.budget);
+});
+
 test('founders can edit department terms, return from results and save a single launch brief',t=>{
   const {s,fields,result}=fixture(t,true);
   fields.get('#studio-name').value='Nova Studios';
+  setup();mc(0);
   setup();
   const before=structuredClone(s);
   assert.equal(fields.get('#md').innerHTML.match(/data-pitch="/g).length,6);

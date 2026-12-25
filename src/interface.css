@@ -288,7 +288,7 @@ body.account-gateway #workspace-toolbar,#workspace-toolbar:has(>#nav[hidden]){di
 .pitch-row p,.pitch-report p{margin:4px 0 0;font-size:13px;line-height:1.5}
 .pitch-controls{display:flex;gap:6px}
 #md .pitch-controls .bt{min-height:36px;padding:6px 11px;font-size:13px;margin:0}
-#md .pitch-controls .bt[aria-pressed=true],#md .pitch-dialog .modal-actions button:first-child{
+#md .pitch-controls .bt[aria-pressed=true],#md :is(.pitch-dialog,.studio-create-dialog) .modal-actions button:first-child{
   background:var(--brand);border-color:var(--brand);color:white
 }
 #md .pitch-dialog .bt:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}

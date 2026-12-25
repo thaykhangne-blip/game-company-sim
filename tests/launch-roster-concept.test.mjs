@@ -91,14 +91,15 @@ test('fresh games require a pre-production theme and RPG mechanics before produc
   assert.equal(state.g.mechanics, 'turn-based-rpg');
 });
 
-test('new game creator separately collects studio leadership and game identity, not genre or monetization', t => {
+test('only the game pitch collects the title, with genre and monetization omitted', t => {
   const { state, fields } = gameFixture(t, 0);
   state.g = null;
+  state.studio = {name:"Aurora",ceo:"Morgan"};
   setup();
   const dialog = fields.get('#md').innerHTML;
-  assert.match(dialog, /Pitch meeting · Create your studio &amp; game/);
-  assert.match(dialog, /Company name/);
-  assert.match(dialog, /CEO name/);
+  assert.match(dialog, /Pitch meeting · Create a game/);
+  assert.doesNotMatch(dialog, /Company name/);
+  assert.doesNotMatch(dialog, /CEO name/);
   assert.match(dialog, /Game title/);
   assert.doesNotMatch(dialog, /<select id="gg"|Genre <select|Monetization model/);
 });

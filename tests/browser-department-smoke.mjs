@@ -1,3 +1,4 @@
+import { createStudio, openFirstPitch } from './helpers/studio-start.mjs';
 // Dependency-free Chrome DevTools Protocol smoke test. Requires a system
 // Chromium/Chrome and Node >= 22 (native WebSocket). Run: npm run test:browser
 // This tests the actual HTML/CSS/JS application, not a mocked DOM.
@@ -149,23 +150,13 @@ try {
   assert.equal(await evaluate('document.activeElement.classList.contains("big")'), true);
   await key('Enter');
   try {
-    await waitFor(() => evaluate('!!document.querySelector("#gn")'), 'new-game dialog', 2500);
+    await waitFor(() => evaluate('!!document.querySelector("#studio-name")'), 'studio dialog', 2500);
   } catch (error) {
     throw new Error(error.message + '; keyboard trace: ' +
       JSON.stringify(await evaluate('window.__keyboardTrace')));
   }
-  const identityFields = await evaluate('({ company: !!document.querySelector("#studio-name"),' +
-    ' ceo: !!document.querySelector("#ceo-name"), game: !!document.querySelector("#gn"),' +
-    ' companyLimit: document.querySelector("#studio-name")?.maxLength,' +
-    ' ceoLimit: document.querySelector("#ceo-name")?.maxLength })');
-  assert.deepEqual(identityFields, { company: true, ceo: true, game: true, companyLimit: 40, ceoLimit: 60 });
-  await evaluate('document.querySelector("#studio-name").value = "Nova & Aster Studios";' +
-    'document.querySelector("#ceo-name").value = "";' +
-    'document.querySelector("#gn").value = "Browser Smoke RPG"; window.mc(0)');
-  assert.equal(await evaluate('window.runtime.S.g === null'), true,
-    'blank CEO cannot silently create the game');
-  assert.match(await evaluate('document.querySelector("#studio-create-error")?.textContent'),
-    /company name, CEO name and game title/);
+  await createStudio(evaluate,key);
+  await openFirstPitch(evaluate,key);
   assert.equal(await evaluate(`(() => {
     const dialog=document.querySelector('.pitch-dialog');
     if(dialog.scrollWidth>dialog.clientWidth+2 || dialog.querySelectorAll('[data-pitch]').length!==6)return false;
@@ -175,8 +166,7 @@ try {
     dialog.querySelector('[data-pitch-action="save"]').click();
     return dialog.querySelectorAll('[data-agreed=true]').length===2;
   })()`),true,'Department decisions are independent');
-  await evaluate('document.querySelector("#ceo-name").value = "Jordan Vale";' +
-    'document.querySelector("#md .modal-actions button").focus()');
+  await evaluate('document.querySelector("#md .modal-actions button").focus()');
   await key('Enter');
   await waitFor(() => evaluate('!!document.querySelector("#pitch-results:not([hidden])")'), 'meeting results');
   assert.equal(await evaluate('window.runtime.S.g'),null,'review happens before creation');

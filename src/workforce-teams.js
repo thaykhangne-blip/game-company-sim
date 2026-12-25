@@ -1,3 +1,4 @@
+import { hasStudio } from './studio-identity.js';
 import { internshipSeats, projectCash, projectSeats } from './company-resources.js';
 // Functional team rotations, paid internships and bounded overflow contractors.
 // Kept independent from the production engine and compatible with old saves.
@@ -117,7 +118,7 @@ function outsourcedCapacity(state,role,week=weekOf(state)){
   return contract?.week===week ? contract.capacity?.[role]||0 : 0;
 }
 function hireIntern(state,role) {
-  if(!state?.g||!TEAM_ROLES.includes(role))return {ok:false,error:'Choose an available internship function.'};
+  if(!hasStudio(state)||!TEAM_ROLES.includes(role))return {ok:false,error:'Choose an available internship function.'};
   migrateWorkforce(state);
   if(!validWorkforce(state))return {ok:false,error:'Team records need recovery.'};
   const w=state.workforce;
