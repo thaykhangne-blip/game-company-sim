@@ -1,3 +1,4 @@
+import { portraitPicker } from './portrait-picker.js';
 import { esc } from './utils.js';
 import { itemArt } from './gacha-art.js';
 import { frameworkIconLabel } from './roster-framework-icons.js';
@@ -38,6 +39,7 @@ export function releasedProfile(state,entry,index,quality,production) {
     '<div class="profile-spec"><strong>'+esc([tier,character?'Character':'Weapon',version].filter(Boolean).join(' · '))+'</strong>'+
     '<dl>'+stats.map(([label,value])=>'<div><dt>'+label+'</dt><dd>'+esc(value ?? '—')+'</dd></div>').join('')+
     '</dl>'+linkedEquipment(state,entry)+'</div></div>'+
+    portraitPicker(state,item)+
     (item.characterOrigin==='variant'?'<p class="mu">Alternate version of '+esc(item.baseCharacterName||'a released character')+'</p>':'')+
     (synergy?'<p class="profile-synergy">'+esc(synergy)+'</p>':'')+
     (item.lore?'<p class="profile-story">'+esc(item.lore)+'</p>':'')+

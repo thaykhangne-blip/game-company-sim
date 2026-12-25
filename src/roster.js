@@ -1,6 +1,7 @@
 import { releasedRosterIndex } from './released-roster.js';
 import { releasedProfile } from './released-profile.js';
-import { itemArt } from './gacha-art.js';
+import { bindPortraitPicker, portraitPicker } from './portrait-picker.js';
+import { validPortrait, itemArt } from './gacha-art.js';
 import { postProduction } from './production-phase.js';
 import { synergyLabel } from './character-synergy.js';
 import { configureManagerLaunchStages, managerLaunchRosterStatus } from './department-automation.js';
@@ -15,7 +16,7 @@ import { guidedStudio } from './tutorial-model.js';
 import { MAX_FRAMEWORK_ENTRIES, validFrameworkEntries, normalizeFrameworkEntries, frameworkEntryOptions } from './roster-framework-entries.js';
 import { ICON_FIELDS, defaultFrameworkIcon, frameworkIcon, frameworkIconLabel, buildFrameworkIconMap, applyLegacyFrameworkIcons } from './roster-framework-icons.js';
 import { canDevelopLive, requiredResearch, RESEARCH, researchStatus } from './research.js';
-import { rosterCreator, detailOptions, extraLabel, bindRosterCreator, refreshCreatorPreview, creatorQuote } from './character-creator.js';
+import { rosterCreator, draftPortrait, detailOptions, extraLabel, bindRosterCreator, refreshCreatorPreview, creatorQuote } from './character-creator.js';
 import { rosterProfilePlan } from './roster-profile-balance.js';
 import { rosterRandom, rosterIdentity } from './manager-roster-blueprint.js';
 import { managerHeadFor } from './organization-model.js';
@@ -936,6 +937,11 @@ function addItem(type, editing = null, gapFields = null) {
     modal('Create ' + RO[type][0], body, [[weapon?'Create weapon':'Create hero', session.submit],
       ['Cancel', () => { if (rosterDraftSession === session) rosterDraftSession = null; }]],
       'design-dialog config-dialog roster-creation-dialog roster-creator '+(weapon?'weapon-dialog':'character-dialog'));
+    if (!weapon) bindPortraitPicker($('#roster-draft'),session.state,() => draftPortrait(session),choice => {
+      if (!activeRosterDraft(type,session.token)) return;
+      session.portraitId = choice;
+      refreshCreatorPreview(session);
+    });
     bindRosterCreator($('#roster-draft'), () => applyRosterPick(type,session.token),
       () => { if (activeRosterDraft(type,session.token)) refreshRandomizedRoster(type); });
     rosterQuote(type);
@@ -1134,6 +1140,9 @@ function commission(t) {
       ...(baseCharacter ? { baseCharacterId: baseCharacter.id, baseCharacterName: baseCharacter.n } : {}) } : {}),
     ...(planned ? { need: planned.job.need } : {}), productionCost: ownCost
   };
+  if (!weapon && rosterDraftSession?.state === state && rosterDraftSession.type === t &&
+      $('#roster-draft')?.dataset?.rosterSession === rosterDraftSession.token && validPortrait(rosterDraftSession.portraitId))
+    item.portraitId = rosterDraftSession.portraitId;
   const companion = paired ? {
     id: nextId + 1, t: paired.t, r: RO[paired.t][1], e: state.framework?.icons?.types?.[item.type] ? frameworkIcon(state.framework,'types',item.type) : '⚔️',
     n: paired.name, pw: 0, done: 0, element: undefined, role: paired.role,
@@ -1173,6 +1182,21 @@ function commission(t) {
   return true;
 }
 
+// Changing the artwork is cosmetic, including for manager-created heroes.
+// Keep the original profile open and use the normal save/render path.
+function bindProfilePortrait(item) {
+  if (!item.t.endsWith('c')) return;
+  const state = runtime.S, game = state.g;
+  bindPortraitPicker($('#md'),state,() => item,choice => {
+    if (!runtime.modalOpen || runtime.S !== state || state.g !== game || !state.items.includes(item)) return;
+    if (choice === null) delete item.portraitId;
+    else if (validPortrait(choice)) item.portraitId = choice;
+    else return;
+    R();
+    rosterDetails(item.id);
+  });
+}
+
 function rosterDetails(id,sourceCard) {
   const item = runtime.S.items.find(entry => entry.id === id);
   if (!item) return;
@@ -1209,6 +1233,7 @@ function rosterDetails(id,sourceCard) {
     };
     const body = releasedProfile(runtime.S,released,collection,rosterQualityPanel(item),overview+history);
     modal(esc(item.n),body,[['Close',close]],'design-dialog config-dialog collection-dialog');
+    bindProfilePortrait(item);
     const dialog = document.querySelector('#md .collection-dialog');
     if (dialog) {
       dialog.dataset.sourceId = String(source);
@@ -1238,6 +1263,7 @@ function rosterDetails(id,sourceCard) {
     '<p><span>Visual style</span><b>' + esc(item.style || 'Unspecified') + '</b></p></div></div>' +
     (item.characterOrigin === 'variant' ? '<p class="roster-variant-lineage">✦ Alternate version of ' +
       esc(item.baseCharacterName || 'a released hero') + '</p>' : '') +
+    portraitPicker(runtime.S,item) +
     '<p class="roster-concept">' + esc(item.lore || 'No story written yet.') + '</p>' +
     (synergyLabel(runtime.S.items,item)?'<p class="roster-signature-tag">'+esc(synergyLabel(runtime.S.items,item))+'</p>':'')+
     (item.t?.endsWith('c') && signatureWeaponForCharacter(runtime.S,item.id) ?
@@ -1250,6 +1276,7 @@ function rosterDetails(id,sourceCard) {
     rosterQualityPanel(item) + '</fieldset>' +
     history + '</div>';
   modal(esc(item.n), body, [['Close', () => {}]], 'design-dialog config-dialog');
+  bindProfilePortrait(item);
 }
 
 function delItem(t) {
