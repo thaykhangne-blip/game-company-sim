@@ -124,10 +124,10 @@ function readinessSnapshot(state, pending = pendingDesignTabs(state), launchAtte
   const standard = launchStandardBannerStatus(state);
   const launchBannerRequired = phase === 2;
   const bannerValue = launchBannerRequired ? {
-    percent: standard.ready ? 100 : 0,
+    percent: fraction(1+standard.limited+standard.weapon-standard.remaining,1+standard.limited+standard.weapon),
     status: launchStandardBannerSummary(standard),
     alert: launchStandardBannerNeedsAttention(state),
-    warningMessage: 'Standard launch banner required'
+    warningMessage: standard.count?'Schedule the remaining Limited banners':'Standard launch banner required'
   } : {
     percent: phase === 3 && banners.length ? 100 : 0,
     status: phase < 2 ? 'Unlocks in post-production' :

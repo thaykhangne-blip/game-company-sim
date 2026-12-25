@@ -50,7 +50,7 @@ function defaultDirectives(state, kind = 'launch', plan = null) {
   const majorSeries = plan?.updateKind === 'major' && plan?.versionBump === 'major';
   return { strategy: 'balanced', quality: 'balanced', workforce: 'sustainable',
     budget: defaultBudget(state), notes: '',
-    ...(kind==='live'?{rosterExtras:{characters4:false,weapons4:false}}:{}),
+    ...(kind==='live'?{rosterExtras:{characters4:false,weapons4:false}}:{launchBanners:{limited:0,weapon:0}}),
     targets: kind === 'launch' ?
       { features: 0, patches: 0, characters: 3, weapons: 3, events: 0, improvements: 0 } :
       hotfix ? { features: 0, patches: 1, characters: 0, weapons: 0, events: 0, improvements: 0 } :
@@ -61,6 +61,8 @@ function validDirectives(d, launch=false) {
   return object(d) && validGoals(d.goals) && Object.hasOwn(STRATEGIES, d.strategy) &&
     Object.hasOwn(QUALITY_POLICIES, d.quality) &&
     Object.hasOwn(WORKFORCE_POLICIES, d.workforce) &&
+    (d.launchBanners===undefined || launch && object(d.launchBanners) &&
+      ['limited','weapon'].every(key=>integer(d.launchBanners[key]) && d.launchBanners[key]<=2)) &&
     (d.launchMarketing===undefined || launch && validLaunchMarketing(d.launchMarketing)) &&
     positive(d.budget) && d.budget <= MAX_BUDGET &&
     typeof d.notes === 'string' && d.notes.length <= 240 &&
@@ -202,13 +204,14 @@ function manualPlanningReport(state, plan = null) {
   if(management.proposal)
     management.proposal.entries=management.proposal.entries.filter(row=>launchTarget(row.key));
   const ready = !!state?.g && state.ph === 0 && cost !== null &&
+    !(directives.launchBanners?.weapon>directives.targets.weapons) &&
     gameConceptStatus(state).ready && validLaunchFeatures(state) && projectCash(state) >= total &&
     total <= directives.budget;
   return { version: 1, mode, kind: 'launch', planId: null,
     name: state?.g?.n || 'Original game', createdWeek: week,
     targetWeek: state?.lw || null, proposedBy: 'ceo', management, directives: scope,
     workforce, financial: { cash: round(projectCash(state)), budget: directives.budget,
-      plannedInvestment: cost, marketingCost, workPoints:quote.work,
+      plannedInvestment: cost, marketingCost, workPoints:quote.work, launchPoints:quote.points,
       withinBudget: cost === null ? null : total <= directives.budget,
       weeklyPayroll: workforce.weeklyPayroll },
     sections: { features:[...selectedLaunchFeatures(state)], technology:[...(state.launchTechnology||[])], development: Object.entries(state?.inv || {}).map(([key, value]) =>
@@ -399,6 +402,8 @@ function approveExecutivePlan(state, planId = null) {
     return { ok: false, error: 'This proposal is locked by its production phase.' };
   const report = manualPlanningReport(state, plan);
   if (!plan) {
+    if (auth.directives.launchBanners?.weapon>auth.directives.targets.weapons)
+      return {ok:false,error:'Include one 5★ weapon for each Limited weapon banner.'};
     if (!report.readyToApprove)
       return { ok: false, error: 'Choose a game concept and launch features within the CEO budget and available cash.' };
   } else {

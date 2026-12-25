@@ -4,6 +4,7 @@ import { FEATURES, STYLES } from './config.js';
 import { $, $f, esc } from './utils.js';
 import { frameworkIcon, combatProfileLabel, weaponProfileLabel } from './roster-framework-icons.js';
 import { characterFit, weaponFit, weaponAudience, signatureFunction, rosterProfilePlan } from './roster-profile-balance.js';
+import { launchRosterTier } from './launch-roster.js';
 import { CHARACTER_BANNER_TIERS } from './character-banner-tier.js';
 import { canLinkCharacters, synergyLabel } from './character-synergy.js';
 import { ROSTER_DETAIL_OPTIONS, friendlyRosterFeature } from './roster-language.js';
@@ -102,7 +103,7 @@ function rosterCreator(session,{origin,entry,signature,production,reroll}) {
   const weapon=type.endsWith('w');
   const kind=weapon?'weapon':'character';
   const story=weapon?'Weapon legend':'Backstory';
-  const tier = type==='5c' && state.ph===3 ? 'limited' : 'standard';
+  const tier = type==='5c' && state.ph===3 ? 'limited' : launchRosterTier(state,type);
   const tierKey=weapon?'r-weapon-tier':'r-banner-tier';
   const partners = weapon ? [] : state.items.filter(item=>canLinkCharacters({id:state.iid+1,t:type},item));
   const synergy = partners.length ? '<label><span class="creator-label">Synergy partner</span>' +

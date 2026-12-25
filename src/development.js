@@ -70,8 +70,8 @@ function beginProd(){
  state.launchFeatures=selectedLaunchFeatures(state);
  state.cash-=cost;
  recordFinance(state,-cost,'expense','Game development','Launch features');
- for(const {key,name,need} of areas){
-   if(need>0)state.jobs['a:'+key]={...stagedJob(key,need,name),qualityManaged:true};
+ for(const {key,name,need,quality} of areas){
+   if(need>0)state.jobs['a:'+key]={...stagedJob(key,need,name),launchQuality:quality,qualityManaged:true};
    else state.q[key]=0;
  }
  runtime.S.ph=1;recordManagementDecision(runtime.S, { kind: 'launch-production',

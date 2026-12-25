@@ -23,12 +23,12 @@ function launchBriefSections(state) {
       '<summary><b>Game concept</b> · Locked</summary>'+
       '<p>'+esc(gameThemeLabel(state.g))+' · '+esc(gameMechanicsLabel(state.g))+'</p></details>';
   }
-  const {count,cost,work}=launchQuote(state);
+  const {count,cost,work,points}=launchQuote(state);
   return '<section class="c workspace-panel launch-concept" data-launch-concept><h3>'+uiIcon('launch')+'Game concept</h3>'+
     conceptGroup('World theme',GAME_THEMES,state.g.theme,'setGameTheme','theme')+
     conceptGroup('Core RPG mechanics',RPG_TYPES,state.g.mechanics,'setGameMechanics','mechanics')+
     '<div class="launch-brief-features"><strong>'+count+(count===1?' feature':' features')+'</strong>'+
-    '<span>'+$f(cost)+' · '+work+' WP</span>'+
+    '<span>'+$f(cost)+' · '+work+' WP · '+points.toFixed(1)+' starting quality pts</span>'+
     (!count && !guidedStudio(state) ?
       '<button type="button" class="bt on" onclick="selectDevelopmentTab(\'features\')">'+uiIcon('catalog')+'Choose features</button>' :
       '<button type="button" class="bt" onclick="selectDevelopmentTab(\'releases\')">'+uiIcon('planner')+'Open Release Planner</button>')+'</div>'+

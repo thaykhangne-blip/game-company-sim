@@ -1,3 +1,4 @@
+import { launchMarketingCost } from './launch-marketing.js';
 import { launchFeatureProposal } from './manager-launch-features.js';
 import { projectCash } from './company-resources.js';
 import { areaButton, catalogArea } from './feature-area-ui.js';
@@ -27,7 +28,8 @@ function launchArea(area,tile) {
   }
   const next=area.next;
   return '<div class="launch-feature-options" role="group" aria-label="'+esc(area.name)+'">'+featureList(area)+'</div>'+
-    '<div class="launch-feature-foot"><span>'+(next?'Next +'+$f(next.cost)+' · +'+next.work+' WP':'All selected')+
+    '<div class="launch-feature-foot"><span data-launch-quality="'+area.key+'">Live Improvements · <b>'+
+      area.quality.toFixed(1)+'/5</b>'+(next?' · Next +'+next.points.toFixed(1)+' pts · +'+$f(next.cost)+' · +'+next.work+' WP':' · All selected')+
     '</span>'+inlineAdvisor('investment',area.key)+'</div>';
 }
 function launchGroups(state,areas) {
@@ -57,20 +59,24 @@ export function launchManagerPicks(state) {
     '<button class="bt" type="button" onclick="useLaunchFeatureProposal()">Add manager picks</button></div>';
 }
 function featureCatalog(state) {
-  const {areas,count,cost,work}=launchQuote(state);
+  const {areas,count,cost,work,points}=launchQuote(state);
   const groups=launchGroups(state,areas);
   if(state.ph!==0)return '<section class="c live-feature-catalog"><div class="workspace-header"><h3>Feature catalog</h3>'+
     '<button class="bt" onclick="selectDevelopmentTab(\'overview\')">Release Planner</button></div>'+groups+'</section>';
   const auth=state.executivePlanning?.launch;
-  const limit=auth && auth.status!=='legacy'?Math.min(auth.directives.budget,projectCash(state)):projectCash(state);
+  const available=projectCash(state);
+  const budget=auth && auth.status!=='legacy'?Math.min(auth.directives.budget,available):available;
+  const limit=Math.max(0,budget-launchMarketingCost(auth?.directives));
   return '<section class="c launch-catalog-header live-feature-catalog"><div class="workspace-header"><h3>Feature catalog</h3>'+
     '<div class="workspace-actions"><button class="bt" onclick="selectDevelopmentTab(\'overview\')">Release Planner</button></div></div>'+
     '<div class="launch-quote" role="status" aria-live="polite"><span>Selected <b>'+count+'</b></span>'+
     '<span>Production cost <b'+(cost>limit?' class="bad"':'')+'>'+$f(cost)+'</b></span>'+
     '<span>Workload <b>'+work+' WP</b></span>'+
+    '<span>Live Improvements <b>'+points.toFixed(1)+' / '+(areas.length*5)+'</b></span>'+
     '<span title="One starting specialist produces 4 work points per week">Person-weeks <b>'+work/C.pts+'</b></span></div>'+
-    (cost>limit?'<p class="bad" role="alert">'+(limit===projectCash(state)?'Available funds':'CEO budget')+
+    (cost>limit?'<p class="bad" role="alert">'+(budget===available?'Available funds':'CEO budget')+
       ' exceeded by '+$f(cost-limit)+'.</p>':'')+
+    '<p class="mu">Each extra feature in the same category adds fewer points and takes more time and money.</p>'+
     launchManagerPicks(state)+groups+'</section>';
 }
 function launchFeatureBreakdown(state,quote=launchQuote(state)) {
@@ -78,7 +84,7 @@ function launchFeatureBreakdown(state,quote=launchQuote(state)) {
   if(!quote.count)return '';
   const rows=quote.areas.filter(area=>area.selected.length).map(area=>{
     const job=state.jobs?.['a:'+area.key];
-    const status=state.ph===0?$f(area.cost)+' · '+area.need+' WP':
+    const status=state.ph===0?$f(area.cost)+' · '+area.need+' WP · '+area.quality.toFixed(1)+'/5':
       job?Math.floor(job.prog)+' / '+Math.ceil(job.need)+' WP':'Complete';
     const choose=state.ph===0?"chooseFeatureArea('"+area.key+"');":"";
     return '<button type="button" class="launch-scope-row" onclick="'+choose+'selectDevelopmentTab(\''+
