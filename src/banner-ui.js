@@ -1,3 +1,4 @@
+import { characterPoster } from './banner-art.js';
 import { itemArt } from './gacha-art.js';
 import { managerBannerOptions, prepareManagerBanners } from './manager-banners.js';
 import { bannerSynergy } from './character-synergy.js';
@@ -72,6 +73,8 @@ function bannerCard(banner, planning) {
   const locked = !planning.editable ? 'Banner editing is not available right now.' :
     status === 'active' && !type.persistent ? 'This banner is live. Its lineup and schedule are locked.' :
       status === 'ended' ? 'This banner has ended. Its history is locked.' : '';
+  const poster = type.id === 'limited' && pool.every(item => !item.releasePending) ?
+    characterPoster(state, { ...banner, name: '' }, pool, { caption: 'Featured character' }) : '';
   const quality = pool.length === 1 ? rosterImpact(pool[0]) : null;
   const revenue = Number.isFinite(banner.dailyRevenue) ? banner.dailyRevenue : 0;
   const revenueLabel = status === 'ended' ? 'Last recorded daily revenue' : 'Banner revenue today';
@@ -84,11 +87,11 @@ function bannerCard(banner, planning) {
     '<div class="banner-card-metrics"><span>Pool <b>' + pool.length + ' member' + (pool.length === 1 ? '' : 's') + '</b></span><span>5★ rate <b>' +
     esc(banner.rate ?? state.gacha?.rate ?? .8) + '%</b></span><span>' + revenueLabel + ' <b>' + $f(revenue) + '</b></span>' +
     '<span>Lifetime sales <b>' + $f(lifetime) + '</b></span></div>' +
-    '<div class="banner-pool-chips">' + (pool.length ? pool.map(item => '<span>' + itemArt(state,item) + esc(item.e || (item.t[1] === 'w' ? '⚔️' : '✦')) + ' ' +
+    (poster || '<div class="banner-pool-chips">' + (pool.length ? pool.map(item => '<span>' + itemArt(state,item) + esc(item.e || (item.t[1] === 'w' ? '⚔️' : '✦')) + ' ' +
       bannerItemMarkup(state, item) + (item.t[1] === 'c' ? ' ' + characterBannerTierBadge(item) : '') +
       ' <small>' + item.r + '★ · ' + (item.t[1] === 'w' ? 'weapon' : 'character') +
       (item.releasePending ? ' · awaiting publication' : '') + '</small></span>').join('') :
-      '<p class="mu">No finished characters or weapons in this banner.</p>') + '</div>' +
+      '<p class="mu">No finished characters or weapons in this banner.</p>') + '</div>') +
     (rerun ? '<p class="mu banner-rerun-impact"><b>↻ ' + esc(rerun.label) + '</b> · ' +
       rerun.gapWeeks + ' weeks since last run · Sales ' + signed(rerunSalesPercent(rerun)) +
       '% · Satisfaction ' + signed(rerun.satisfaction) + ' on start</p>' : '') +
@@ -110,6 +113,45 @@ function bannerTimelineView(state, mode = bannerCalendarScope(state)) {
   const plan = bannerCalendarPlan(state, mode);
   const page = schedulePage(state, 'banners:' + mode, plan);
   return { ...bannerTimeline(state, page.week, mode, plan), page };
+}
+
+// A transient selection, scoped to the actual banner object. Reused numeric
+// IDs in a different title or loaded save must not select another lineup.
+const featuredBanners = new WeakSet();
+function bannerShowcase(state, view, selectedId) {
+  const entries = view.current.filter(({ kind, outsideVersion, banner }) =>
+    kind === 'limited' && !outsideVersion && banner.s <= view.endWeek && banner.s + banner.w > view.startWeek &&
+    featuredItem(kind, bannerPool(state, banner)));
+  if (!entries.length) return '';
+  if (selectedId !== undefined) {
+    const selected = entries.find(({ banner }) => banner.id === selectedId);
+    if (!selected) return '';
+    for (const { banner } of view.current) featuredBanners.delete(banner);
+    featuredBanners.add(selected.banner);
+  }
+  const index = Math.max(0, entries.findIndex(({ banner }) => featuredBanners.has(banner)));
+  const { banner, status } = entries[index];
+  const arrow = (step, direction, label) => {
+    const next = entries[(index + step + entries.length) % entries.length].banner;
+    return '<button type="button" aria-label="' + label + ' banner" onclick="showBannerFeature(' +
+      next.id + ',this)">' + uiIcon(direction) + '</button>';
+  };
+  const controls = entries.length > 1 ? '<div class="banner-browse">' +
+    arrow(-1, 'left', 'Previous') + '<span>' + (index + 1) + ' / ' + entries.length + '</span>' +
+    arrow(1, 'right', 'Next') + '</div>' : '';
+  const caption = (rerunForecast(state, banner) ? 'Rerun' : statusLabel[status]) + ' · W' + banner.s +
+    (banner.w > 1 ? '–' + (banner.s + banner.w - 1) : '');
+  return characterPoster(state, banner, bannerPool(state, banner), { caption, controls });
+}
+
+function showBannerFeature(id, button) {
+  const outlet = document.getElementById?.('banner-showcase');
+  if (!outlet) return;
+  const poster = bannerShowcase(runtime.S, bannerTimelineView(runtime.S), id);
+  if (!poster) return;
+  const direction = button?.getAttribute('aria-label');
+  outlet.innerHTML = poster;
+  if (direction) outlet.querySelector('[aria-label="' + direction + '"]')?.focus({ preventScroll: true });
 }
 
 function bannerCalendarGrid(state, view = bannerTimelineView(state)) {
@@ -163,7 +205,10 @@ function bannerCalendarGrid(state, view = bannerTimelineView(state)) {
         const { banner, status } = entry;
         const pool = bannerPool(state, banner);
         const portraitCount = type.id === 'limited' ? 4 : 3;
-        const itemIcons = pool.slice(0, portraitCount).map(item => itemArt(state, item, {
+        const mini = type.id === 'limited' ? characterPoster(state, banner, pool, { compact: true }) : '';
+        const selectable = mini && !entry.outsideVersion;
+        const tierItem = (mini && featuredItem(type.id, pool)) || pool.find(item => item.t?.[1] === 'c');
+        const itemIcons = mini ? '' : pool.slice(0, portraitCount).map(item => itemArt(state, item, {
           title:(bannerItemName(state, item) || 'Roster member') +
             (item.t?.[1] === 'c' ? ' · ' + characterBannerTierLabel(item) : '')
         })).join('');
@@ -185,7 +230,8 @@ function bannerCalendarGrid(state, view = bannerTimelineView(state)) {
           (entry.span === 1 ? ' is-narrow' : '') +
           '" style="grid-column:' + entry.startColumn + ' / span ' + entry.span +
           '" data-banner-timeline-id="' + banner.id +
-          '" tabindex="-1" aria-label="' + esc(typeName + (featuredName ? ', ' + featuredName : '') + ', ' + statusLabel[status] + ', ' +
+          (selectable ? '" tabindex="0" onkeydown="if(event.target===this &amp;&amp; [\'Enter\',\' \'].includes(event.key)){event.preventDefault();focusBannerCalendar(' + banner.id + ')}' : '" tabindex="-1') +
+          '" aria-label="' + esc(typeName + (featuredName ? ', ' + featuredName : '') + ', ' + statusLabel[status] + ', ' +
             range + ', 5-star rate ' + (banner.rate ?? state.gacha?.rate ?? .8) + '%, ' + $f(banner.dailyRevenue || 0) + ' daily revenue') +
           '" onclick="focusBannerCalendar(' + banner.id + ')">' +
           '<span class="banner-timeline-copy"><span class="banner-timeline-status">' +
@@ -198,9 +244,8 @@ function bannerCalendarGrid(state, view = bannerTimelineView(state)) {
           (featuredName ? '<span class="banner-timeline-featured" title="' + esc(featuredName) +
             '">' + bannerItemMarkup(state, featured) + '</span>' : '') +
           '<small>' + esc(range) + '</small>' +
-          (pool.find(item => item.t?.[1] === 'c') ?
-            '<span class="banner-timeline-tier">' + characterBannerTierBadge(pool.find(item => item.t?.[1] === 'c')) + '</span>' : '') +
-          '</span>' +
+          (tierItem ? '<span class="banner-timeline-tier">' + characterBannerTierBadge(tierItem) + '</span>' : '') +
+          '</span>' + mini +
           (itemIcons ? '<span class="banner-timeline-portraits" aria-hidden="true">' + itemIcons +
             (pool.length > portraitCount ? '<em>+' + (pool.length - portraitCount) + '</em>' : '') + '</span>' : '') +
           '<span class="banner-timeline-card-actions">' +
@@ -210,7 +255,9 @@ function bannerCalendarGrid(state, view = bannerTimelineView(state)) {
             banner.id + ')" title="Return banner to unscheduled queue and refund its setup cost">Remove</button>' : '') +
           '</span></div>';
       }).join('') + '</div>').join('');
-  return '<div class="banner-timeline-controls">' +
+  const showcase = bannerShowcase(state, view);
+  return (showcase ? '<div id="banner-showcase" aria-live="polite">' + showcase + '</div>' : '') +
+    '<div class="banner-timeline-controls">' +
     '<div><b>Weeks ' + view.startWeek + '–' + view.endWeek + '</b>' +
     '<small>' + visible + ' active or planned banner' + (visible === 1 ? '' : 's') +
     '</small></div>' +
@@ -296,6 +343,7 @@ function focusBannerCalendar(id) {
       !bannerTimelineView(runtime.S).current.some(item => item.banner.id === id)) return false;
   const target = document.querySelector?.('[data-banner-timeline-id="' + id + '"]');
   if (!target) return false;
+  showBannerFeature(id);
   target.focus?.({ preventScroll: true });
   target.scrollIntoView?.({
     behavior: runtime.S.settings?.reducedMotion ? 'auto' : 'smooth', block: 'nearest'
@@ -451,16 +499,13 @@ function lineupNote(draft,pool) {
   const link=bannerSynergy(pool);
   return link?'<small class="ok">'+esc(link.name+' with '+link.partner.n+' · +'+link.bonus+'% banner interest')+'</small>':'';
 }
-// The editor can contain only four-stars while a headliner is still
-// being chosen. Keep that slot empty instead of promoting the first pick.
-function featuredLineup(state, kind, pool) {
-  if (kind !== 'limited' && kind !== 'weapon') return '';
-  const four = pool.filter(item => item.t === '4c');
-  const slots = [featuredItem(kind, pool)];
-  if (kind === 'limited') slots.push(four[0], four[1], four[2]);
-  return '<div class="banner-art-lineup" aria-hidden="true">' + slots.map((item,index) =>
-    item ? itemArt(state,item,{title:bannerItemName(state,item)}) :
-      '<span class="banner-art-slot">' + (index ? '4★' : '5★') + '</span>').join('') + '</div>';
+function featuredLineup(state, draft, pool, editing = false) {
+  if (draft.kind === 'limited') return characterPoster(state, draft, pool, { editing });
+  if (draft.kind !== 'weapon') return '';
+  const weapon = featuredItem('weapon', pool);
+  return '<div class="banner-art-lineup" aria-hidden="true">' +
+    (weapon ? itemArt(state,weapon,{ title:bannerItemName(state,weapon) }) :
+      '<span class="banner-art-slot">5★</span>') + '</div>';
 }
 
 function bannerDraftShelf(state, planning) {
@@ -473,12 +518,13 @@ function bannerDraftShelf(state, planning) {
       '<button type="button" class="bt" onclick="requestManagerBanners()">Prepare manager drafts</button>':'')+
     (drafts.length ? '<div class="banner-draft-list" role="list">' + drafts.map(draft => {
       const pool = bannerPool(state,draft);
+      const lineup = featuredLineup(state,draft,pool);
       return '<article class="banner-draft-card' + (draft.id === chosen ? ' is-selected' : '') +
       '" data-banner-draft-id="' + draft.id + '" draggable="' + !!planning.editable +
       '" ondragstart="startBannerDraftDrag(event,' + draft.id + ')" role="listitem">' +
-      featuredLineup(state,draft.kind,pool) +
-      (draft.managerId?'<small>Manager draft</small>':'')+'<strong>' + esc(draft.name) + '</strong>' + lineupNote(draft,pool) +
-      (['limited','weapon'].includes(draft.kind) ?
+      lineup + (draft.managerId ? '<small>Manager draft</small>' : '') +
+      (draft.kind === 'limited' && lineup ? '' : '<strong>' + esc(draft.name) + '</strong>') + lineupNote(draft,pool) +
+      (draft.kind === 'weapon' ?
         '<div class="banner-draft-featured">' + bannerItemMarkup(state, featuredItem(draft.kind,pool)) + '</div>' : '') +
       '<small>' + esc(typeFor(draft.kind)?.name || draft.kind) +
       ' · ' + (draft.w ? draft.w + ' weeks' : 'Permanent') + ' · ' + draft.pool.length +
@@ -692,7 +738,7 @@ function refreshBannerEditor(token) {
   const cost = session.banner || session.draftBeingEdited ? 0 : C.bannerCost, affordable = cost === 0 || projectCash(runtime.S) >= cost;
   const preview = editorInput(session, 'banner-editor-art');
   const selected = type.id === 'limited' || type.id === 'weapon' ? bannerPool(session.state,draft) : [];
-  if (preview) preview.innerHTML = featuredLineup(session.state,type.id,selected);
+  if (preview) preview.innerHTML = featuredLineup(session.state,draft,selected,true);
   const quote = editorInput(session, 'banner-editor-quote');
   const rerun = draft.rerun && draft.pool.length > 0 ?
     rerunForecast(session.state, { ...draft, s: session.stageDraft ? draft.s + 52 : draft.s, item: draft.pool[0] }, session.banner?.id) : null;
@@ -856,7 +902,7 @@ function deleteBanner(id) {
 
 export { requestManagerBanners, bannerScreen, bannerCalendarScreen, moveBannerCalendar, resetBannerCalendar,
   autoChooseLimitedFourStars, toggleLimitedFourStar,
-  jumpToNextBanner, focusBannerCalendar, releaseBannerChecklist, linkReleaseBanner,
+  jumpToNextBanner, focusBannerCalendar, showBannerFeature, releaseBannerChecklist, linkReleaseBanner,
   openBannerEditor, openBannerDraftEditor, refreshBannerEditor, saveBannerEditor, deleteBanner,
   selectBannerDraft, editBannerDraft, placeBannerDraft, startBannerDraftDrag, allowBannerDraftDrop,
   dropBannerDraft, removeBannerDraft };

@@ -1,0 +1,138 @@
+/* A single poster layout adapts to the editor, calendar, draft shelf and history. */
+.banner-poster{
+  container:poster / inline-size;width:100%;min-width:0;isolation:isolate;
+  overflow:hidden;box-sizing:border-box;border-radius:15px;border:1px solid #c79f67;
+  background:#181532;color:#fff9ed;text-align:left;
+}
+#banner-editor-art .banner-poster,#banner-showcase{margin:4px 0 12px}
+.banner-draft-list:has(.banner-poster){grid-template-columns:repeat(auto-fill,minmax(min(100%,326px),1fr))}
+.banner-draft-card .banner-poster{pointer-events:none}
+.banner-scene{
+  position:relative;isolation:isolate;display:grid;align-items:center;
+  grid-template-columns:minmax(0,1fr) clamp(176px,35cqw,310px) minmax(0,1fr);
+  background:
+    radial-gradient(ellipse at 25% 116%,#d5874361,transparent 49%),
+    radial-gradient(ellipse at 85% 0%,#9253dc6b,transparent 54%),
+    linear-gradient(115deg,#151429,#352953 46%,#16142e 90%);
+}
+.banner-scene::before,.banner-scene::after{
+  content:"";position:absolute;pointer-events:none;z-index:-1;
+}
+.banner-scene::before{
+  inset:0;opacity:.65;
+  background:
+    radial-gradient(circle at 28% 72%,#fff4c2 0 .8px,transparent 1.6px) 0 0 / 93px 91px,
+    radial-gradient(circle at 32% 29%,#fff 0 .6px,transparent 1.3px) 0 0 / 141px 49px,
+    repeating-linear-gradient(126deg,transparent 0 64px,#ffc97421 65px,transparent 66px 181px);
+}
+.banner-scene::after{
+  inset:7px;border:1px solid #ffe3a538;border-radius:9px;
+}
+.banner-key-art{display:block;position:relative;aspect-ratio:1;min-width:0}
+.banner-key-art > .item-art{
+  position:absolute;inset:0;width:100%;height:100%;padding:0;
+  border-radius:0;background:none;box-shadow:none;
+}
+/* Same 4×4 character order and inset as the released roster sheet. */
+.banner-key-art > .item-art.art-hero::before{
+  background-image:url("./art/banner-heroes.webp");box-shadow:none;
+}
+.banner-scene > .banner-key-art{
+  grid-area:1 / 2;align-self:center;width:100%;
+  mask-image:linear-gradient(90deg,transparent,#000 19%,#000 81%,transparent);
+}
+.banner-billing{
+  grid-area:1 / 1;display:flex;flex-direction:column;align-items:flex-start;
+  min-width:0;padding:18px 0 18px clamp(18px,3cqw,60px);gap:6px;
+  text-shadow:0 2px 6px #0b0924;overflow-wrap:anywhere;
+}
+.banner-edition{
+  color:#ffe4a9;text-transform:uppercase;letter-spacing:.16em;
+  font-size:clamp(10px,1.12cqw,13px);font-weight:750;line-height:1.35;
+}
+.banner-edition::before{content:"✦";margin-right:.5em}
+.banner-event-title{
+  font:italic 600 clamp(17px,2.6cqw,36px)/1.12 Georgia,serif;color:#fff6e3;
+}
+.banner-event-title:empty{display:none}
+.banner-stars{color:#ffcf68;letter-spacing:.085em;line-height:1;white-space:nowrap}
+.banner-billing .banner-stars{margin-top:5px;font-size:clamp(15px,2.2cqw,24px)}
+.banner-billing .banner-draft-featured{
+  font-size:clamp(21px,3.6cqw,52px);font-weight:800;line-height:1.05;
+  letter-spacing:-.032em;color:#fff;
+}
+.banner-cast{
+  grid-area:1 / 3;display:grid;justify-content:center;
+  grid-template-columns:repeat(3,minmax(0,108px));gap:clamp(4px,.7cqw,15px);
+  padding:14px clamp(14px,2cqw,42px) 14px 0;
+}
+.banner-companion{
+  min-width:0;text-align:center;display:flex;flex-direction:column;gap:5px;align-items:center;
+}
+.banner-companion .item-art,.banner-companion .banner-art-slot{--art-size:clamp(36px,8.4cqw,92px)}
+.banner-companion .item-art{
+  border-radius:42% 42% 17% 17%;box-shadow:0 3px 12px #0e092b88,0 0 14px #b688fc40;
+}
+.banner-companion .banner-stars{font-size:clamp(10px,1.34cqw,16px);color:#e2bcff;letter-spacing:.02em}
+.banner-companion-name{
+  max-width:100%;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;
+  overflow:hidden;overflow-wrap:anywhere;color:white;font-size:clamp(11px,1.25cqw,15px);
+  font-weight:650;line-height:1.18;text-shadow:0 1px 3px #0a0721;
+}
+.banner-poster .banner-companion .banner-art-slot{border-color:#d8b5ff;background:#cc97ff22;color:#eadaff}
+.banner-key-art .banner-art-slot{
+  position:absolute;inset:17%;width:66%;height:66%;
+  font-size:clamp(24px,4.4cqw,50px);color:#ffe6a4;
+}
+.banner-browse{display:flex;gap:6px;align-items:center;font-size:12px;margin-top:4px;white-space:nowrap}
+.banner-browse button{
+  display:grid;place-items:center;padding:0;width:34px;height:34px;
+  border:1px solid #ffe0b675;background:#170f2a96;color:#fff;border-radius:50%;cursor:pointer;
+}
+.banner-browse button:hover,.banner-browse button:focus-visible{background:#76558e;outline:2px solid #fff2cb}
+@container poster (width < 580px){
+  .banner-scene{grid-template-columns:minmax(0,1fr) 48%}
+  .banner-scene > .banner-key-art{
+    mask-image:linear-gradient(90deg,transparent,#000 24%),linear-gradient(0deg,transparent,#000 14%);
+    mask-composite:intersect;
+  }
+  .banner-billing{gap:4px;padding:14px 0 12px 14px}
+  .banner-edition{letter-spacing:.08em}
+  .banner-cast{
+    grid-area:2 / 1 / 3 / -1;gap:7px;padding:9px 12px 14px;
+    background:linear-gradient(transparent,#0b092780);border-top:1px solid #f2d6ff29;
+  }
+  .banner-companion .item-art,.banner-companion .banner-art-slot{--art-size:clamp(37px,17cqw,68px)}
+  .banner-companion{gap:3px}
+  .banner-browse{gap:4px;font-size:11px}
+}
+@container poster (width < 245px){
+  .banner-browse button{width:27px;height:27px}
+  .banner-billing .banner-stars{font-size:12px}
+  .banner-billing .banner-draft-featured{font-size:17px}
+}
+
+/* Calendar banners share the same art. Leave room for the actual week and actions. */
+.banner-timeline-block:has(.banner-mini){
+  container:placement / inline-size;
+  background:linear-gradient(112deg,var(--pn2),color-mix(in srgb,#c086ff 22%,var(--pn2)));
+  border-color:color-mix(in srgb,#e49e3e 70%,var(--pn2));
+}
+.banner-timeline-block[tabindex="0"]{cursor:pointer}
+.banner-mini{
+  display:flex;align-items:center;grid-area:1 / 2;justify-content:flex-end;
+  padding-right:2px;isolation:isolate;
+}
+.banner-mini .banner-key-art{
+  width:min(22cqw,96px);border-radius:10px;overflow:hidden;
+  box-shadow:0 0 0 1px #ffd185,0 0 12px #eaa53d36;
+}
+.banner-mini > .item-art{
+  --art-size:min(10cqw,45px);margin-left:calc(-.16 * var(--art-size));z-index:1;
+}
+@container placement (width < 230px){
+  .banner-timeline-block .banner-timeline-copy{grid-column:1 / -1}
+  .banner-mini{grid-area:2 / 1 / 3 / -1;justify-content:center;padding:2px 0}
+  .banner-mini .banner-key-art{width:min(42cqw,62px)}
+  .banner-mini > .item-art{--art-size:min(20cqw,29px)}
+}
