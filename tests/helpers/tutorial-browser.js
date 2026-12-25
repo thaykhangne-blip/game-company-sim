@@ -168,9 +168,14 @@ export async function advance() {
     check(action('ready').textContent==='Return to game' && action('replay'),'Wrong completion controls in Settings');
     if(run===4) {
       const studio=frame.contentWindow.runtime.S;
+      const balance=studio.cash;
+      const team=JSON.stringify(studio.staff.employees);
       action('follow').click();
       check(frame.contentWindow.runtime.S===studio && studio.firstGameGuide.chapter===1 &&
-        studio.studio.name==='Practice only','Next chapter discarded practice choices');
+        studio.studio.name==='Practice only' && !studio.g && studio.cash===balance &&
+        studio.staff.employees.length===7 && JSON.stringify(studio.staff.employees)===team &&
+        studio.organization.managerIds.hr && studio.organization.managerIds.finance,
+        'Next chapter discarded practice choices');
       action('skip').click();
       action('leave').click();
     } else if(run===8) {

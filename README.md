@@ -14,9 +14,11 @@ In **Departments**, search for a tool such as **Managers**, **Research** or **An
 
 Select **Play as guest** or sign in. Above the game options, choose **Play tutorial** for a full walkthrough or **Choose a chapter** to practice one part. You can also open **Tutorials** from the guest title screen.
 
+In practice, name your studio and CEO, recruit five specialists, then hire HR and Finance managers. Return to **CEO Office → Create a game**. Name your game and review the workload and spending proposals from your new managers before creating the CEO Brief.
+
 Practice runs at 5× or 15× and leaves guest and cloud saves untouched. Press **Esc** or **Exit tutorial** to leave early. On completion, you can replay, go back to the guest menu or account screen, or enter the game. **Continue as guest** opens local progress. **Ready to play** checks for the latest cloud save. New players can create a studio. If practice fails to load, restart it from the same chapter.
 
-Guests and signed-in players can use **Settings → Replay tutorial** for the full walkthrough or **Choose a chapter** for Studio & concept, Hiring, Production, Launch, First update or Release. Each chapter starts with the earlier work prepared. Replay that chapter or continue with your practice choices. Finishing or leaving practice returns you to the same game and tab with the clock paused. Unsaved work stays in place.
+Guests and signed-in players can use **Settings → Replay tutorial** for the full walkthrough or **Choose a chapter** for Studio & hiring, First pitch, Production, Launch, First update or Release. Each chapter starts with the earlier work prepared. Replay that chapter or continue with your practice choices. Finishing or leaving practice returns you to the same game and tab with the clock paused. Unsaved work stays in place.
 
 ### Starting a studio
 

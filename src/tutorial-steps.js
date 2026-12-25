@@ -1,6 +1,6 @@
 // Follow the live controls and infer the next action from practice state.
 // Revisiting a hint must never repeat a purchase.
-import { nextRecruit, queuedHeroes, guideChapter, guideChapters, validChapter, TUTORIAL_PACE } from './tutorial-model.js';
+import { nextRecruit, nextManager, starterManagers, queuedHeroes, guideChapter, guideChapters, validChapter, TUTORIAL_PACE } from './tutorial-model.js';
 import { pendingDecision } from './pending-decision.js';
 import { pendingDesignTabs } from './navigation.js';
 import { launchRosterStatus } from './launch-roster.js';
@@ -35,6 +35,7 @@ function department(s,id,tab) {
   if (s.ui.departmentTab === tab) return null;
   const [title,text] = {
     recruitment:['Open Recruitment','Pay a hiring fee now and a salary each week.'],
+    managers:['Open Managers','Appoint two department heads to present proposals at your first pitch.'],
     cases:['Open HR Cases'],
     research:['Open Research','Each unlock raises the cost of the next one.']
   }[tab];
@@ -55,9 +56,28 @@ function modalStep(s, view) {
   if (get('#md #studio-name')) return prompt('#md > div','Create a practice studio',
     'Choose a company and CEO name to open your office.',
     {editor:true,allow:'.studio-create-form, .modal-actions button:first-child'});
-  if (get('#md .studio-create-form')) return prompt('#md > div','Pitch your first game',
-    'Choose a game title and review the pitches. You’ll choose the concept next.',
-    {editor:true,allow:'.studio-create-form, .modal-actions button:first-child'});
+  const departmentId = get('#md [data-manager-editor]')?.dataset.managerEditor;
+  const manager=starterManagers.find(entry=>entry.id===departmentId);
+  if (manager) {
+    const {title,proposal}=manager;
+    const head=s.organization?.managerIds?.[departmentId];
+    if (head) {
+      const name=s.staff.employees.find(employee=>employee.id===head).name;
+      return confirm('Close the manager panel',name+' will propose the '+proposal+' at your first meeting.');
+    }
+    return prompt('#md .manager-appointment-row:has(#manager-hire-'+departmentId+')',
+      (departmentId==='hr'?'Hire an ':'Hire a ')+title+' manager','Choose a candidate and hire them to lead '+title+'.');
+  }
+  if (get('#md #gn')) {
+    if (!view.page) return inputStep('#gn','Name your first game','Keep the suggested title or enter your own.');
+    for (const {id,title,proposal} of starterManagers) {
+      const row='#pitch-list [data-pitch="'+id+'"]';
+      if (get(row+'[data-agreed="false"]')) return prompt(row,'Review the '+title+' pitch',
+        'Check the '+proposal+' and choose OK.',
+        {allow:'[data-pitch-action="ok"]'});
+    }
+    return confirm('Review all six pitches','You lead the other four departments. Choose OK all & review to see the meeting results.');
+  }
   if (get('#md #framework-package')) return prompt('#md > div','Build your combat framework',
     'Edit a preset or choose Original framework. Fill all four lists, then save.',
     {editor:true,allow:'.config-form, .modal-actions button:first-child'});
@@ -100,6 +120,26 @@ function modalStep(s, view) {
   return confirm('Review and confirm');
 }
 
+function studio(s) {
+  const hire = nextRecruit(s);
+  if (hire) {
+    if (s.ui.tab==='ceo') return prompt(action("selectTrainingTab('recruitment')"),'Recruit staff',
+      'Hire five specialists before pitching your game. Each hire costs cash now and a salary every week.');
+    const route = department(s,'hr','recruitment');
+    if (route) return route;
+    const person = hire.candidate;
+    if (!person) return prompt(action('refreshRecruitment()'),'Find candidates','New candidates appear each week.');
+    return prompt(action('recruitStaff('+person.id+')'),'Hire '+(/^[aeiou]/.test(hire.title)?'an ':'a ')+hire.title,
+      person.name+' · Skill '+person.skill+' · $'+person.salary.toLocaleString('en-US')+'/week\n'+hire.reason);
+  }
+  const manager=nextManager(s);
+  if (manager) return department(s,'hr','managers') ||
+    prompt(action("selectManagerDepartment('"+manager.id+"')"),'Appoint a manager for '+manager.title,
+      'This manager will propose the '+manager.proposal+'.');
+  if (s.ui.tab!=='ceo') return prompt(nav('ceo'),'Return to CEO Office','Your team is ready for the first pitch.');
+  return prompt('#create-first-game','Create a game','Open the pitch meeting with your new managers.');
+}
+
 function planning(s) {
   const guide = s.firstGameGuide;
   const intro = [
@@ -122,15 +162,6 @@ function planning(s) {
       return prompt('[data-live-area="gameplay"]','Open Gameplay');
     return project(s,'features') || prompt('[data-feature-area="gameplay"] .launch-feature-options',
       'Pick a gameplay feature','The starter package fills out all six areas. Review the cost before production.');
-  }
-  const hire = nextRecruit(s);
-  if (hire) {
-    const route = department(s,'hr','recruitment');
-    if (route) return route;
-    const person = hire.candidate;
-    if (!person) return prompt(action('refreshRecruitment()'),'Find candidates','New candidates appear each week.');
-    return prompt(action('recruitStaff('+person.id+')'),'Hire '+(/^[aeiou]/.test(hire.title)?'an ':'a ')+hire.title,
-      person.name+' · Skill '+person.skill+' · $'+person.salary.toLocaleString('en-US')+'/week\n'+hire.reason);
   }
   return project(s,'overview') || prompt(action('openLaunchExecutiveReview()'),'Review the launch budget');
 }
@@ -303,10 +334,9 @@ export function tutorialStep(s,view) {
   // Let the player acknowledge the real launch and release reports first.
   if (validChapter(chapter) && (guideChapter(s)>chapter || s.releasePlans?.[0]?.status==='published'))
     return {finish:true,chapterDone:true,title:guideChapters[chapter]+' complete'};
-  if (!s.g && s.studio) return resolveTarget(prompt('#create-first-game','Create a game',
-    'You can hire before the first pitch. In practice, start with the pitch and hire your team next.'));
+  if (!s.g && s.studio) return resolveTarget(studio(s));
   if (!s.g) return resolveTarget(prompt('#splash .big','Start practice',
-    chapter===0?'Create a studio, choose a setting and combat style, then pick a gameplay feature.' :
+    chapter===0?'Create a studio, recruit five specialists and hire two managers.' :
       'Follow the highlights to launch a game and ship its first update. You can exit practice at any time.'));
   const decision = pendingDecision(s);
   const step = interruption(s,decision) || [planning,production,launch,firstUpdate][s.ph](s,decision);
