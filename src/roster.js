@@ -4,7 +4,7 @@ import { releasedProfile } from './released-profile.js';
 import { bindPortraitPicker, portraitPicker } from './portrait-picker.js';
 import { validPortrait, validWeaponArt, itemArt } from './gacha-art.js';
 import { postProduction } from './production-phase.js';
-import { synergyLabel } from './character-synergy.js';
+import { canLinkCharacters, synergyLabel } from './character-synergy.js';
 import { configureManagerLaunchStages, managerLaunchRosterStatus } from './department-automation.js';
 import { projectCash } from './company-resources.js';
 import { RO, ELEMENTS, ICONS, PACKAGES, FRAME_FIELDS, STYLES, FEATURES } from './config.js';
@@ -1070,6 +1070,8 @@ function commission(t) {
   const variantSelected = !weapon && !!$('#r-character-origin-variant')?.checked;
   const baseCharacterId = variantSelected ? Number($('#r-variant-base')?.value) : null;
   const baseCharacter = variantSelected ? releasedBaseCharacters(state).find(item => item.id === baseCharacterId) : null;
+  const partner = !weapon && $('#r-synergy-partner')?.value;
+  const synergyPartnerId = partner ? Number(partner) : null;
   const element = weapon ? undefined : $('#re')?.value;
   const role = $('#rr')?.value, type = $('#rt')?.value, style = $('#rs')?.value;
   const lore = $('#rl')?.value.trim() || '';
@@ -1101,6 +1103,8 @@ function commission(t) {
     error = 'Choose Standard or Limited for this weapon.';
   } else if (variantSelected && !baseCharacter) {
     error = 'Choose a character that has already been released.';
+  } else if (synergyPartnerId !== null && !canLinkCharacters({id:nextId,t},state.items.find(i=>i.id===synergyPartnerId))) {
+    error = 'Choose a valid synergy partner from this roster.';
   } else if (!name || name.length > 40 || lore.length > 300 ||
       state.items.some(item => item.n.toLowerCase() === name.toLowerCase())) {
     error = 'Enter a unique name of up to 40 characters and keep concept notes within 300 characters.';
@@ -1143,6 +1147,7 @@ function commission(t) {
     ...(hasSignature ? { signatureCharacterId: signatureId } : {}),
     ...(weapon ? { weaponTier } : {}),
     ...(!weapon ? { characterOrigin: variantSelected ? 'variant' : 'original', bannerTier,
+      ...(synergyPartnerId ? { synergyPartnerId } : {}),
       ...(baseCharacter ? { baseCharacterId: baseCharacter.id, baseCharacterName: baseCharacter.n } : {}) } : {}),
     ...(planned ? { need: planned.job.need } : {}), productionCost: ownCost
   };

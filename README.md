@@ -46,6 +46,8 @@ In **Roster composition**, switch between **Characters** and **Weapons**. **Gaps
 
 During launch development or a live update, choose **Roster → Edit commission** on a character or weapon, including one commissioned by a manager. Change the name, artwork, role or function, weapon type, banner type and notes. Heroes can also change element, synergy partner and variant origin. Check the preview for linked signatures, costs and work before **Save changes**.
 
+Choose **Synergy partner** when creating or editing a hero. A 5★ and 4★ pair earns a bonus on the same limited banner. Two 5★ leads each gain 4–8% interest while their separate limited banners overlap, including reruns. Each banner uses its strongest active link. Pull pools, rates and pity stay the same.
+
 Rarity, production detail and special touches can change while work is underway. Increases cost extra. Cuts leave prior spending and completed work intact. Finished profiles remain editable until post-production or publication. Use **Reconfigure stage** for production methods and priorities.
 
 After launch, open **R&D Lab → Released roster** or scroll down in **Roster** to browse the portrait collection. Search a name or signature partner, then filter by rarity, banner type, role, element or weapon type. **Smart** groups recent additions first. Select a portrait to open the profile and follow the link between a character and their signature weapon.

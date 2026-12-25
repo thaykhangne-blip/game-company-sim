@@ -894,6 +894,21 @@ test('third eligible update proposes a four-star in the brief, permits veto and 
   s.items.push({id:110,t:'4c',done:1});
   assert.equal(createUpdatePlan(s,'Fourth cycle','major','minor',23).plan.executive.directives.rosterExtras.characters4,false);
 });
+test('the second limited lead links to the first in the proposal, commission and save',t=>{
+  const {state,plan}=project(t);
+  const directives=plan.executive.directives;
+  const targets={...directives.targets,characters:2,weapons:2};
+  assert.ok(saveExecutiveDirectives(state,{...directives,targets,rosterExtras:{characters4:false,weapons4:false}},plan.id).ok);
+  const [first,second]=managerRosterBlueprint(state,plan).entries.map(row=>row.item).filter(item=>item.t==='5c');
+  assert.equal(first.synergyPartnerId,undefined);
+  assert.equal(second.synergyPartnerId,first.id);
+  assert.match(executiveWorkspace(state),/limited banners overlap/);
+  assert.ok(approveExecutivePlan(state,plan.id).ok);
+  assert.equal(state.items.find(item=>item.id===second.id).synergyPartnerId,first.id);
+  assert.ok(load(JSON.stringify(state)),runtime.lastLoadError?.message);
+  assert.equal(runtime.S.items.find(item=>item.id===second.id).synergyPartnerId,first.id);
+});
+
 test('an approved four-star links to this update’s five-star in the preview, commission and save',t=>{
   const {state:s,plan:p}=project(t);
   s.framework.roles=['Damage','Support'];

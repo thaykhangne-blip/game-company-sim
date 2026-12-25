@@ -9,6 +9,7 @@ import { currentRosterStage, rosterJobKey } from './roster-production.js';
 import { validSignatureWeapons } from './signature-weapons.js';
 import { limitedRosterStatus, MAX_LIMITED_PAIRS } from './release-roster-policy.js';
 import { validCharacterBannerTier } from './character-banner-tier.js';
+import { canLinkCharacters } from './character-synergy.js';
 
 const error = reason => ({ok:false, reason});
 const isWeapon = item => item.t[1] === 'w';
@@ -150,9 +151,9 @@ export function quoteCommissionEdit(state, item, draft) {
   }
   if (!weapon && (item.r !== next.r || item.synergyPartnerId !== next.synergyPartnerId)) {
     const partner = state.items.find(i => i.id === next.synergyPartnerId);
-    if ((next.synergyPartnerId != null && (!partner?.t.endsWith('c') || partner.r === next.r)) ||
-        state.items.some(i => i.synergyPartnerId === next.id && i.r === next.r))
-      return error('Synergy requires one 4★ and one 5★ hero.');
+    if ((next.synergyPartnerId != null && !canLinkCharacters(next,partner)) ||
+        state.items.some(i => i.synergyPartnerId === next.id && !canLinkCharacters(next,i)))
+      return error('Synergy requires two different heroes with at least one 5★.');
   }
   if (next.t !== item.t || next.type !== item.type || limited(next) !== limited(item) ||
       next.signatureCharacterId !== item.signatureCharacterId) {

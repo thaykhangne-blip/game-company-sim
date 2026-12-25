@@ -193,17 +193,21 @@ function snapshotBanners(state) {
   const running = activeBanners(state).slice(0, 16);
   const featuredAvailable = running.some(banner => ['limited', 'weapon'].includes(banner.kind) &&
     (!banner.releasePlanId || state.releasePlans?.some(plan =>
-      plan.id === banner.releasePlanId && plan.status === 'published')) &&
-    availableBannerPool(state, banner).some(item => item.releasePending !== true));
-  return running.flatMap(banner => {
+      plan.id === banner.releasePlanId && plan.status === 'published')));
+  const lineups = running.flatMap(banner => {
     const rules = { cost: gacha.cost, rate: finite(banner.rate) ? banner.rate : gacha.rate, mid: gacha.mid,
       pity: gacha.pity, featured: gacha.featured, carry: gacha.carry !== false,
       featuredGuarantee: gacha.featuredGuarantee === true, access: gacha.access };
     if (!validRules(rules)) return [];
     if (banner.releasePlanId && !state.releasePlans?.some(plan => plan.id === banner.releasePlanId && plan.status === 'published')) return [];
-    const pool = availableBannerPool(state, banner).filter(item => item.releasePending !== true);
+    const pool = availableBannerPool(state, banner);
     if (!pool.length) return [];
     const kind = KINDS.includes(banner.kind) ? banner.kind : pool[0].t[1] === 'w' ? 'weapon' : 'limited';
+    return [{banner,kind,pool,rules}];
+  });
+  const leads = lineups.filter(({kind}) => kind === 'limited')
+    .map(({pool}) => pool.find(item => item.t === '5c')).filter(Boolean);
+  return lineups.map(({banner,kind,pool,rules}) => {
     const selected = new Set(pool.map(item => item.id));
     const offPool = ['limited', 'weapon'].includes(kind) ? (Array.isArray(state.items) ? state.items : []).filter(item =>
       item && (item.done === true || item.done === 1) && item.releasePending !== true &&
@@ -222,12 +226,13 @@ function snapshotBanners(state) {
     // A rerun still has an opening weekend, tempered by rerunForecast.
     const novelty = bannerOpeningDemand(kind, daysLive);
     const rerun = rerunForecast(state, banner);
-    return [{ id: banner.id, name: String(banner.name || pool[0].n || 'Banner'), kind, rules,
+    const bonus = kind === 'limited' ? bannerSynergy(pool,leads)?.bonus || 0 : 0;
+    return { id: banner.id, name: String(banner.name || pool[0].n || 'Banner'), kind, rules,
       rerunMultiplier: rerun?.salesMultiplier ?? 1,
       pool: pool.map(entry), offPool: offPool.map(entry),
-      attraction: kindWeight * novelty * (kind==='limited'?1+(bannerSynergy(pool)?.bonus||0)/100:1) * (rerun?.salesMultiplier ?? 1) *
+      attraction: kindWeight * novelty * (1 + bonus/100) * (rerun?.salesMultiplier ?? 1) *
         (.5 + pool.reduce((sum, item) => sum + clamp(finite(item.pw) ? item.pw : 50, 0, 100), 0) / pool.length / 100) *
-        pool.reduce((sum, item) => sum + rosterImpact(item).multiplier, 0) / pool.length }];
+        pool.reduce((sum, item) => sum + rosterImpact(item).multiplier, 0) / pool.length };
   });
 }
 

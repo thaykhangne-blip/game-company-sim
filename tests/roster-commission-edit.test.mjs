@@ -40,6 +40,23 @@ function reject(state,item,changes,pattern) {
   assert.deepEqual(state,before);
 }
 for (const phase of [1,3]) {
+  test('phase ' + phase + ' links two five-stars, persists one link and protects incoming links',t => {
+    const {state,add} = setup(t,phase);
+    const hero = add('5c','Mina'), second = add('5c','Sora',{role:'Support'});
+    const support = add('4c','Rain'), weapon = add('5w','Echo',{signatureCharacterId:hero.id});
+    const cash = state.cash;
+    reject(state,hero,{synergyPartnerId:hero.id},/Synergy/);
+    reject(state,hero,{synergyPartnerId:weapon.id},/Synergy/);
+    reject(state,hero,{synergyPartnerId:9999},/Synergy/);
+    assert.equal(edit(state,hero,{synergyPartnerId:second.id}).ok,true);
+    assert.equal(second.synergyPartnerId,undefined);
+    assert.match(rosterCard(second),/Coordinated strike with Mina/);
+    assert.equal(state.cash,cash);
+    assert.equal(parseGameSave(JSON.stringify(state)).items[0].synergyPartnerId,second.id);
+    assert.equal(edit(state,hero,{r:4}).ok,true);
+    reject(state,hero,{synergyPartnerId:support.id},/Synergy/);
+    reject(state,second,{r:4},/Synergy/);
+  });
   test('phase ' + phase + ' edits a commissioned hero and its weapon in place and survives save migration',t => {
     const {state,add} = setup(t,phase);
     const hero = add('5c','Mina',{managerProfileVersion:3});
@@ -186,8 +203,10 @@ test('variants, synergy, matching rarity, signature assignment and banner pools 
   assert.equal(edit(state,hero,{baseCharacterId:base.id,synergyPartnerId:base.id}).ok,true);
   assert.equal(hero.baseCharacterName,'Original');
   assert.equal(hero.synergyPartnerId,base.id);
-  reject(state,hero,{r:5},/Synergy/);
-  assert.equal(edit(state,hero,{r:5,synergyPartnerId:null,baseCharacterId:null}).ok,true);
+  assert.equal(edit(state,hero,{r:5}).ok,true);
+  assert.equal(hero.synergyPartnerId,base.id);
+  assert.equal(edit(state,hero,{synergyPartnerId:null,baseCharacterId:null}).ok,true);
+  assert.ok(!('synergyPartnerId' in hero));
   assert.equal(hero.characterOrigin,'original');
   assert.ok(!('baseCharacterName' in hero));
   assert.equal(weapon.t,'5w');

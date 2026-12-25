@@ -5,6 +5,7 @@ import { $, $f, esc } from './utils.js';
 import { frameworkIcon, combatProfileLabel, weaponProfileLabel } from './roster-framework-icons.js';
 import { characterFit, weaponFit, weaponAudience, signatureFunction, rosterProfilePlan } from './roster-profile-balance.js';
 import { CHARACTER_BANNER_TIERS } from './character-banner-tier.js';
+import { canLinkCharacters, synergyLabel } from './character-synergy.js';
 import { ROSTER_DETAIL_OPTIONS, friendlyRosterFeature } from './roster-language.js';
 import { quoteRosterScope } from './roster-commission-plan.js';
 
@@ -103,6 +104,11 @@ function rosterCreator(session,{origin,entry,signature,production,reroll}) {
   const story=weapon?'Weapon legend':'Backstory';
   const tier = type==='5c' && state.ph===3 ? 'limited' : 'standard';
   const tierKey=weapon?'r-weapon-tier':'r-banner-tier';
+  const partners = weapon ? [] : state.items.filter(item=>canLinkCharacters({id:state.iid+1,t:type},item));
+  const synergy = partners.length ? '<label><span class="creator-label">Synergy partner</span>' +
+    '<select id="r-synergy-partner"><option value="">None</option>' +
+    partners.map(item=>'<option value="'+item.id+'">'+item.r+'★ · '+esc(item.n)+'</option>').join('') +
+    '</select></label>' : '';
   const tierOptions = (weapon?weaponTiers:CHARACTER_BANNER_TIERS).map(({id,label,description}) =>
     '<label class="roster-tier-option is-' + id + '" title="' + esc(description) +
     '"><input id="'+tierKey+'-' + id + '" type="radio" name="'+tierKey+'" value="' +
@@ -124,6 +130,7 @@ function rosterCreator(session,{origin,entry,signature,production,reroll}) {
     tierOptions + '</div></div></div>' +
     (weapon ? signature : '') + portraitPicker(state,{ id:state.iid + 1, t:type, type:suggestion.profile.type }) +
     (weapon?[...suggestion.fields].reverse():suggestion.fields).map(field=>combatChoices(session,field,reroll)).join('') +
+    synergy +
     '<div class="creator-pair"><div><div class="creator-label"><label for="rs">Visual style</label>' +
     reroll('style','visual style') + '</div><select id="rs">' + STYLES.map(style=>'<option'+(session.style===style?' selected':'')+'>'+esc(style)+'</option>').join('') + '</select></div>' +
     '<div><div class="creator-label"><label for="rc">Detail level</label>' +
@@ -252,6 +259,8 @@ function refreshCreatorPreview(session) {
   const fit = weapon?weaponFit(suggestion,profile):characterFit(suggestion,profile);
   const previous = suggestion.recent[0];
   const preview = draftPortrait(session);
+  const partnerId = !weapon && Number($('#r-synergy-partner')?.value);
+  const synergy = partnerId && synergyLabel(state.items,{...preview,...profile,synergyPartnerId:partnerId});
   const heroSummary = !weapon && $('#roster-draft [data-art-kind="character"] summary');
   if (heroSummary) heroSummary.innerHTML = portraitSummary(state,preview);
   const weaponSummary = $('#roster-draft [data-art-kind="weapon"] summary');
@@ -260,6 +269,7 @@ function refreshCreatorPreview(session) {
   panel.innerHTML = '<div class="creator-identity">'+itemArt(state,preview,{icon})+'<div><strong>'+
     esc($('#rn').value.trim() || (weapon?'Unnamed weapon':'Unnamed character'))+'</strong><small>'+
     esc([profile.role,profile.element,profile.type].filter(Boolean).join(' · '))+'</small></div></div>'+
+    (synergy?'<div class="creator-fit">'+esc(synergy)+'</div>':'')+
     coverageChart(suggestion,profile)+(weapon?equipPreview(suggestion,profile):'')+(applied&&!fit.overlap?'':'<div class="creator-fit'+(fit.overlap?' overlap':'')+
     '" role="status">'+esc(fit.message)+'</div>')+
     (previous?'<small class="creator-last">Last banner · '+
