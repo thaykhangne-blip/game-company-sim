@@ -35,7 +35,7 @@
 }
 /* Same 4×4 character order and inset as the released roster sheet. */
 .banner-key-art > .item-art.art-hero::before{
-  background-image:url("./art/banner-heroes.webp");box-shadow:none;
+  background-image:var(--character-sheet,url("./art/banner-heroes.webp"));box-shadow:none;
 }
 .banner-scene > .banner-key-art{
   grid-area:1 / 2;align-self:center;width:100%;

@@ -31,17 +31,36 @@ function portraitIndex(state, item) {
   return (index % 16 + Math.floor(index / 16) % 16 * 7 + game % 16 * 5) % 16;
 }
 
+// Cosmetic keys only. Resolve imports against known local sheets before using
+// them in markup. A game's setting never limits which pack can be selected.
+export const portraitPacks = [{ id:'classic', name:'Classic' }, ...GAME_THEMES];
+export const portraitsPerPack = 16;
+const portraitIds = new Set(portraitPacks.flatMap(pack =>
+  Array.from({length:portraitsPerPack}, (_,i) => pack.id + ':' + i)));
+export const validPortrait = key => portraitIds.has(key);
+
+export function characterPortrait(state,item) {
+  if (validPortrait(item.portraitId)) return item.portraitId;
+  if (positive(item.baseCharacterId)) {
+    const base = state?.items?.find(hero => hero.id === item.baseCharacterId);
+    if (validPortrait(base?.portraitId)) return base.portraitId;
+  }
+  return 'classic:' + portraitIndex(state,item);
+}
+
 export function itemArt(state, item, { icon, title } = {}) {
   if (!item || !['4c','5c','4w','5w'].includes(item.t)) return '';
   const weapon = item.t.endsWith('w');
+  const [pack,index] = weapon ? [] : characterPortrait(state,item).split(':');
+  const sheet = !weapon && pack !== 'classic' ? ' data-art-pack="' + pack + '"' : '';
   const frame = weapon ? equipment.get(String(item.type || '').trim().toLowerCase()) ?? 5 :
-    portraitIndex(state, item);
+    Number(index);
   const size = weapon ? 3 : 4;
   // Inset the source rectangle slightly to avoid neighboring pixels at
   // fractional device scales. Coordinates are numeric, never player input.
   const pos = i => ((i + .015) / (size - .97) * 100).toFixed(4) + '%';
   return '<i class="item-art ' + (weapon ? 'art-weapon' : 'art-hero') + ' art-r' + item.t[0] +
-    '" aria-hidden="true"' + (title ? ' title="' + esc(title) + '"' : '') +
+    '"' + sheet + ' aria-hidden="true"' + (title ? ' title="' + esc(title) + '"' : '') +
     ' style="--art-x:' + pos(frame % size) + ';--art-y:' + pos(Math.floor(frame / size)) + '">' +
     (icon ? '<span class="art-glyph">' + esc(icon) + '</span>' : '') + '</i>';
 }

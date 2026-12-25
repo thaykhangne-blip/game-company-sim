@@ -54,7 +54,7 @@
   background-color:#28263c;background-position:var(--art-x) var(--art-y);
   background-repeat:no-repeat;box-shadow:inset 0 0 0 1px #22203e33;
 }
-.item-art.art-hero::before{background-image:url("./art/heroes.webp");background-size:412.3711%}
+.item-art.art-hero::before{background-image:var(--character-sheet,url("./art/heroes.webp"));background-size:412.3711%}
 .item-art.art-weapon::before{background-image:url("./art/armory.webp");background-size:309.2784%}
 .item-art .art-glyph{
   position:absolute;right:-4px;bottom:-4px;display:grid;place-items:center;
@@ -104,3 +104,9 @@
   .banner-art-lineup{--slot-size:34px;gap:5px}
   .banner-pool-option .item-art{--art-size:32px}
 }
+
+/* Theme sets are shared by the roster, character profiles and banner key art. */
+.item-art[data-art-pack="fantasy"]{--character-sheet:url("./art/portraits-fantasy.webp")}
+.item-art[data-art-pack="space"]{--character-sheet:url("./art/portraits-space.webp")}
+.item-art[data-art-pack="urban"]{--character-sheet:url("./art/portraits-urban.webp")}
+.item-art[data-art-pack="dark-fantasy"]{--character-sheet:url("./art/portraits-dark-fantasy.webp")}
