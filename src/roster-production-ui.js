@@ -1,3 +1,4 @@
+import { canEditCommission } from './roster-commission-edit.js';
 import { itemArt } from './gacha-art.js';
 import { synergyLabel } from './character-synergy.js';
 import { projectCash } from './company-resources.js';
@@ -257,7 +258,10 @@ function rosterCard(item) {
     (item.done ? '<div class="design-effects">' + effectChips(impact) + '</div>' : '') +
     (active?.qualityTest?.status === 'rework' ? stageQualityFeedback(runtime.S.jobs[rosterJobKey(item.id)], progress.index) : '') +
     (item.releasePending ? '<p class="mu">Add this finished member to an update before featuring them in a banner.</p><button class="bt" onclick="selectLiveTab(\'releases\')">Plan release</button>' : '') +
-    '<div class="roster-card-actions">' + (active && canConfigureRoster(runtime.S, item.id, progress.index) ?
+    '<div class="roster-card-actions">' +
+      (canEditCommission(runtime.S,item) ? '<button class="bt" type="button" data-edit-commission="' + item.id +
+        '" onclick="editRosterCommission(' + item.id + ')">Edit commission</button>' : '') +
+      (active && canConfigureRoster(runtime.S, item.id, progress.index) ?
       '<button class="bt ' + (active.approved ? '' : 'on') + '" onclick="' +
       (active.approved ? 'reconfigureRosterItem(' : 'configureRosterStage(') +
       item.id + ',' + progress.index + ')">' +

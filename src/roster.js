@@ -1,3 +1,4 @@
+import { canEditCommission } from './roster-commission-edit.js';
 import { releasedRosterIndex } from './released-roster.js';
 import { releasedProfile } from './released-profile.js';
 import { bindPortraitPicker, portraitPicker } from './portrait-picker.js';
@@ -853,7 +854,7 @@ function addItem(type, editing = null, gapFields = null) {
     '<fieldset class="config-frame roster-origin-selection"><legend>Character type</legend>' +
     '<p class="mu">' + (item.characterOrigin === 'variant' ?
       'Variant of ' + esc(item.baseCharacterName || 'a released character') :
-      'Original character') + ' · Locked after commission.</p></fieldset>' :
+      'Original character') + '</p></fieldset>' :
     !releasedCharacters.length ? '' :
     '<div class="creator-origin"><div role="radiogroup" aria-label="Character type">' +
     '<label><input id="r-character-origin-original" type="radio" name="r-character-origin" value="original" checked ' +
@@ -957,8 +958,7 @@ function addItem(type, editing = null, gapFields = null) {
     '<div class="roster-creation-intro"><span class="roster-creation-kicker">' +
       'ROSTER RECONFIGURATION · '+type[0]+'★</span><h3>Reconfigure '+(weapon?'weapon':'character')+'</h3></div>'+
     originSection +
-    '<p class="config-caption roster-edit-notice">Already commissioned · Identity, appearance and scope are read-only. ' +
-    'Only the current unfinished production step can be reconfigured.</p>' +
+    '<p class="config-caption roster-edit-notice">This changes the current stage. Use Edit commission to change the roster profile.</p>' +
     '<fieldset class="config-frame"><legend><span class="config-step">1</span> Identity</legend><div class="config-fields">' +
     field('name', weapon ? 'Weapon name' : 'Hero name',
       '<input id="rn" maxlength="40" value="' + esc(item.n) +
@@ -1265,7 +1265,10 @@ function rosterDetails(id,sourceCard) {
     }
     return;
   }
-  const body = '<div class="config-form"><fieldset class="config-frame"><legend><span class="config-step">1</span> Identity and combat profile</legend>' +
+  const body = '<div class="config-form">' +
+    (canEditCommission(runtime.S,item) ? '<button type="button" class="bt" onclick="editRosterCommission(' +
+      item.id + ')">Edit commission</button>' : '') +
+    '<fieldset class="config-frame"><legend><span class="config-step">1</span> Identity and combat profile</legend>' +
     '<div class="roster-detail-identity">' + itemArt(runtime.S,item) +
     '<div class="roster-detail-grid"><p><span>Type</span><b>' + esc(RO[item.t]?.[0] || 'Roster item') + '</b></p>' +
     (item.t?.[1] === 'c' ? '<p><span>Banner classification</span>' + characterBannerTierBadge(item) + '</p>' : '') +

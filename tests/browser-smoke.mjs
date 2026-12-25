@@ -1728,7 +1728,7 @@ try {
       state.iid = 0;
       state.framework = {elements:['Fire'],roles:['Damage'],types:['Sword'],functions:['Power']};
       const setArt = async (kind,pack,index) => {
-        const picker = document.querySelector('#roster-draft .portrait-picker[data-art-kind="' + kind + '"]');
+        const picker = document.querySelector('#md .portrait-picker[data-art-kind="' + kind + '"]');
         await new Promise(resolve => {
           picker.addEventListener('toggle',resolve,{once:true});
           picker.querySelector('summary').click();
@@ -1753,7 +1753,47 @@ try {
       await setArt('weapon','dark-fantasy',3);
       window.mc(0);
       if (window.runtime.modalOpen) return {error:document.querySelector('#roster-commission-error')?.textContent};
-      return {preview, items:state.items.map(item=>[item.t,item.portraitId||item.weaponArtId,item.signatureCharacterId||0])};
+      const items = state.items.map(item=>[item.t,item.portraitId||item.weaponArtId,item.signatureCharacterId||0]);
+      const [,hero,weapon] = state.items, cash = state.cash, edits = [];
+      state.framework = {elements:['Fire','Water'],roles:['Damage','Support'],types:['Sword','Bow'],functions:['Power','Energy']};
+      state.releasePlans = [];
+      for (const phase of [1,3]) {
+        state.ph = phase;
+        const before = JSON.stringify(state.items);
+        window.editRosterCommission(hero.id);
+        const form = () => document.querySelector('#commission-editor');
+        if (!form()) return {error:'Editor missing', phase};
+        const set = (key,value) => {
+          const field = form().elements.namedItem(key);
+          field.value = value;
+          field.dispatchEvent(new Event('input',{bubbles:true}));
+        };
+        set('n','Discarded');
+        await setArt('character','space',3);
+        window.mc(1);
+        if (JSON.stringify(state.items) !== before) return {error:'Cancel changed the roster',phase};
+        window.editRosterCommission(hero.id);
+        set('n',weapon.n);
+        window.mc(0);
+        if (!window.runtime.modalOpen || !form().querySelector('.commission-change.bad')) return {error:'Duplicate name',phase};
+        set('n','Courier ' + phase);
+        set('role',phase === 1 ? 'Support' : 'Damage');
+        set('element',phase === 1 ? 'Water' : 'Fire');
+        set('type',phase === 1 ? 'Bow' : 'Sword');
+        await setArt('character','urban',phase);
+        const fits = form().scrollWidth <= form().clientWidth + 2;
+        window.mc(0);
+        if (window.runtime.modalOpen) return {error:form()?.textContent.slice(-160),phase};
+        window.editRosterCommission(weapon.id);
+        set('n','Starhook ' + phase);
+        set('role',phase === 1 ? 'Energy' : 'Power');
+        await setArt('weapon','space',phase);
+        window.mc(0);
+        if (window.runtime.modalOpen) return {error:form()?.textContent.slice(-160),phase};
+        edits.push([hero.n,hero.role,hero.element,hero.portraitId,weapon.n,weapon.type,weapon.role,weapon.weaponArtId,
+          weapon.signatureCharacterId === hero.id,state.cash === cash,fits]);
+      }
+      return {preview,items,edits};
     } finally {
       if (window.runtime.modalOpen) window.mclose();
       window.runtime.S = old;
@@ -1761,8 +1801,10 @@ try {
       window.R({persist:false});
     }
   })()`);
-  assert.deepEqual(equipment,{preview:true,items:[['4w','urban:10',0],['5c','fantasy:5',0],['5w','dark-fantasy:3',2]]},
-    'Weapon artwork on individual and paired commissions · ' + JSON.stringify(equipment));
+  assert.deepEqual(equipment,{preview:true,items:[['4w','urban:10',0],['5c','fantasy:5',0],['5w','dark-fantasy:3',2]],
+    edits:[['Courier 1','Support','Water','urban:1','Starhook 1','Bow','Energy','space:1',true,true,true],
+      ['Courier 3','Damage','Fire','urban:3','Starhook 3','Sword','Power','space:3',true,true,true]]},
+    'Launch and live commission editing, artwork and signatures · ' + JSON.stringify(equipment));
 
   // The hero creator shows direct radio tags, not a dropdown or separate box.
   const tierPicker = await evaluate('(() => { const s = window.runtime.S;' +
