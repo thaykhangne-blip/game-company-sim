@@ -66,8 +66,8 @@ test('the six launch categories quote all 24 choices and charge only the approve
       assert.equal(state.cash,before);
     }
   }
-  assert.equal(total,1080000);
-  assert.equal(work,600);
+  assert.equal(total,1260000);
+  assert.equal(work,720);
   assert.equal(approveExecutivePlan(state).ok,true);
   assert.ok(validExecutivePlanningState(state));
   assert.equal(load(JSON.stringify(state)),true);
@@ -96,14 +96,14 @@ test('one Features ring counts actual choices and weights production by work, in
   assert.equal(ring().pending,2);
   assert.equal(ring().percent,0);
   state.jobs['a:story'].prog=15;
-  assert.equal(ring().percent,25);
+  assert.equal(ring().percent,23);
   state.q.gameplay=1.5;
   delete state.jobs['a:gameplay'];
-  assert.equal(ring().percent,58);
+  assert.equal(ring().percent,54);
   assert.equal(ring().pending,1);
   assert.doesNotMatch(featureCatalog(state),/toggleLaunchFeature/);
   delete state.jobs['a:story'];
-  state.q.story=3;
+  state.q.story=2.8;
   assert.equal(ring().percent,100);
 });
 
@@ -143,12 +143,12 @@ test('the original 18 choices keep their price and workload across save and relo
   assert.equal(approveExecutivePlan(state).ok,true);
   assert.equal(load(JSON.stringify(state)),true);
   const quote=launchQuote(runtime.S);
-  assert.deepEqual([quote.count,quote.cost,quote.work],[18,720000,420]);
+  assert.deepEqual([quote.count,quote.cost,quote.work],[18,750000,468]);
   assert.equal(runtime.S.executivePlanning.launch.status,'approved');
   assert.equal(beginProd(),true);
   assert.equal(load(JSON.stringify(runtime.S)),true);
-  assert.equal(runtime.S.jobs['a:audio'].need,40);
-  assert.equal(runtime.S.jobs['a:comm'].need,100);
+  assert.equal(runtime.S.jobs['a:audio'].need,44);
+  assert.equal(runtime.S.jobs['a:comm'].need,120);
 });
 
 test('a fourth investment still needs four named choices in the matching area',t=>{
@@ -160,4 +160,58 @@ test('a fourth investment still needs four named choices in the matching area',t
     const invalid={...state,inv:{...state.inv,[key]:4}};
     assert.equal(load(JSON.stringify(invalid)),false);
   }
+});
+
+test('each feature adds less live quality at a higher marginal cost and workload, for every area',t=>{
+  const state=fresh(t);
+  for(const {key,options} of launchQuote(state).areas){
+    const selected=[];
+    assert.ok(setLaunchSelection(state,selected));
+    let lastCost=0,lastWork=0,lastGain=Infinity;
+    for (const {id} of options){
+      const before=launchQuote(state),next=before.areas.find(a=>a.key===key).next;
+      assert.ok(next.points>0 && next.points<lastGain);
+      assert.ok(next.cost>lastCost && next.work>lastWork);
+      selected.push(id);
+      assert.ok(setLaunchSelection(state,selected));
+      const after=launchQuote(state);
+      assert.equal(after.cost-before.cost,next.cost);
+      assert.equal(after.work-before.work,next.work);
+      assert.equal(Number((after.points-before.points).toFixed(1)),next.points);
+      lastGain=next.points;lastCost=next.cost;lastWork=next.work;
+    }
+    assert.equal(launchQuote(state).points,4.5);
+  }
+  assert.match(featureCatalog(state),/Live Improvements/);
+});
+
+test('new production banks the quoted points for live Improvements and old paid jobs retain their quality',async t=>{
+  const {work}=await import('../src/simulation.js');
+  const state=fresh(t);
+  assert.ok(setLaunchSelection(state,['journal','prologue','portraits','battle-effects']));
+  const quote=launchQuote(state);
+  assert.ok(approveExecutivePlan(state).ok);
+  assert.equal(state.executivePlanning.launch.approvedReport.financial.launchPoints,quote.points);
+  assert.ok(beginProd());
+  delete state.jobs['a:art'].launchQuality;
+  for(const job of Object.values(state.jobs))for(const stage of job.stages)stage.approved=true;
+  assert.ok(load(JSON.stringify(state)),runtime.lastLoadError?.message);
+  for(let n=0;n<45 && Object.keys(runtime.S.jobs).length;n++)work();
+  assert.equal(runtime.S.q.story,2.8);
+  assert.equal(runtime.S.q.art,3);
+});
+
+test('previously approved feature budgets keep their original cost and work until edited',t=>{
+  const state=fresh(t);
+  assert.ok(setLaunchSelection(state,['tutorial','loadouts','bosses','dodge-counter']));
+  assert.ok(approveExecutivePlan(state).ok);
+  const financial=state.executivePlanning.launch.approvedReport.financial;
+  delete financial.launchPoints;
+  financial.plannedInvestment=180000;
+  financial.workPoints=100;
+  assert.ok(load(JSON.stringify(state)));
+  const quote=launchQuote(runtime.S);
+  assert.deepEqual([quote.cost,quote.work,quote.points],[180000,100,5]);
+  assert.ok(beginProd());
+  assert.equal(runtime.S.jobs['a:gameplay'].launchQuality,5);
 });

@@ -1,3 +1,4 @@
+import { launchBannerOrder } from './launch-roster.js';
 import { projectCash } from './company-resources.js';
 import { C, ASP, RO } from './config.js';
 import { recordFinance } from './finance-model.js';
@@ -121,8 +122,16 @@ function launchStandardBannerStatus(state) {
     return expected.length > 0 && new Set(expected).size === expected.length &&
       pool.length === expected.length;
   });
-  return { ready: matching.length >= 1, count: matching.length, required: 1,
-    launchWeek, remaining: matching.length ? 0 : 1 };
+  const order=launchBannerOrder(state);
+  const scheduled=kind=>launchWeek?bannersOf(state).filter(banner=>
+    kindOf(state,banner)===kind && banner.s>=launchWeek && bannerState(state,banner)==='scheduled' &&
+    availableBannerPool(state,banner).length===poolIds(banner).length).length:0;
+  const limited=order?.limited||0, weapon=order?.weapon||0;
+  const characters=limited?Math.min(limited,scheduled('limited')):0;
+  const weapons=weapon?Math.min(weapon,scheduled('weapon')):0;
+  const remaining=(matching.length?0:1)+limited-characters+weapon-weapons;
+  return { ready:remaining===0, count:matching.length, required:1, launchWeek, remaining,
+    limited,weapon,characters,weapons };
 }
 function launchStandardBannerNeedsAttention(state) {
   return !!state?.g && state.ph === 2 && !launchStandardBannerStatus(state).ready;
@@ -130,7 +139,9 @@ function launchStandardBannerNeedsAttention(state) {
 function launchStandardBannerSummary(status) {
   return 'Standard banner ' + Math.min(status.count, status.required) + '/' + status.required +
     (status.launchWeek ? ' · Launch week ' + status.launchWeek : ' · Set launch week first') +
-    ' · Limited optional';
+    (status.limited?' · Limited characters '+status.characters+'/'+status.limited:'')+
+    (status.weapon?' · Limited weapons '+status.weapons+'/'+status.weapon:'')+
+    (!status.limited && !status.weapon?' · Limited optional':'');
 }
 
 function activeBanners(state) {

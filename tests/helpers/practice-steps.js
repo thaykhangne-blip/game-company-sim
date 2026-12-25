@@ -1,5 +1,6 @@
 // Loaded by the browser test in the practice document, with its own simulation.
 // Use real controls and simulation ticks so stale selectors fail this test.
+import { INV } from '../../src/config.js';
 import { launchQuote } from '../../src/launch-features.js';
 import { aspectQualityLoss } from '../../src/update-timing.js';
 import { runtime } from '../../src/state.js';
@@ -68,7 +69,7 @@ async function completeTutorial() {
   const loss=aspectQualityLoss(completed.releases[1].polishScore);
   check(loss>0 && completed.releases[1].aspectQualityLoss===loss,'Missing first update quality change');
   const areas=launchQuote(completed).areas;
-  check(areas.length===6 && areas.every(area=>area.quality>=3),'Incomplete starter package');
+  check(areas.length===6 && areas.every(area=>area.selected.length>=2 && area.quality>=INV[2][3]),'Incomplete starter package');
   check(areas.every(({key,quality})=>completed.q[key]>=quality-loss-1e-8 &&
     completed.q[key]<=5-loss+1e-8),'Incorrect post-update quality');
   const era=completed.liveAnalytics.eras.find(row=>row.key==='plan:'+completed.releasePlans[0].id);

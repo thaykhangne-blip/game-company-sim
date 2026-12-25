@@ -15,7 +15,9 @@ function postProductionAttention(state) {
   return {
     qa: !state.qa ? 'Final launch QA must pass before launch' : '',
     roster: launchRosterNeedsAttention(state) ? 'Launch roster incomplete: ' + launchRosterSummary(roster) : '',
-    banners: launchStandardBannerNeedsAttention(state) ? 'Standard launch banner required: ' + launchStandardBannerSummary(standard) : '',
+    banners: launchStandardBannerNeedsAttention(state) ?
+      (standard.count?'Schedule the remaining Limited banners · ':'Standard launch banner required: ') +
+      launchStandardBannerSummary(standard) : '',
     events: unscheduled.length ? unscheduled.length + ' commissioned launch event' +
       (unscheduled.length === 1 ? ' needs' : 's need') + ' a calendar date' : '',
     marketing: state.mk == null ? 'Choose a launch campaign in Launch-a-Game → Marketing' : '',

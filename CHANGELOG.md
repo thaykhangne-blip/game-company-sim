@@ -6,6 +6,9 @@ For the current game state and upcoming work, see the [README](README.md) and [R
 
 ## Unreleased
 
+- Choose how many Limited character and weapon banners to launch with. Managers prepare eligible headliners and draft the lineups after QA. Place the drafts on the calendar to pay and schedule them.
+- Launch features now contribute to starting quality in Live Improvements with diminishing returns per category. Later picks cost more and take longer. Existing approved launches keep their quotes.
+
 - Pick a launch campaign and optional Watch livestream in the pitch meeting or CEO Brief. Campaigns book in post-production and the livestream premieres on release day.
 
 - Set or change the release week directly below the launch readiness rings in post-production. The rings and week selector replace the separate Launch preparation checklist.

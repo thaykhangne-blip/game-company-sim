@@ -138,6 +138,7 @@ function validProduction(production) {
 
 function validJob(job, key) {
   if (!record(job) || !nonnegative(job.need) || !nonnegative(job.prog)) return false;
+  if (job.launchQuality!==undefined && (!key.startsWith('a:') || !nonnegative(job.launchQuality) || job.launchQuality>5)) return false;
   if (!optional(job.releaseManaged, flag) || !optional(job.releaseReady, flag) ||
       !optional(job.researchSnapshot, validResearchProductionSnapshot)) return false;
   // An empty shared queue was valid before characters had individual pipelines.

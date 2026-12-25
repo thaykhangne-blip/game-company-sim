@@ -97,7 +97,7 @@ test('technology packages can be revised and charge only the approved production
   assert.equal(state.executivePlanning.launch.status,'revision');
   assert.equal(beginProd(),false);
   assert.ok(choose('night').ok);
-  assert.equal(launchQuote(state).areas.find(area=>area.key==='tech').next.work,20);
+  assert.equal(launchQuote(state).areas.find(area=>area.key==='tech').next.work,24);
   const base=launchQuote({...state,launchTechnology:[]});
   const quote=launchQuote(state);
   assert.equal(quote.work,base.work+6+8+7+24+4+5);
@@ -308,11 +308,11 @@ test('legacy audio allocations move during planning, while paid production keeps
   runtime.S=state;
   assert.ok(beginProd());
   const paid=state.cash;
-  assert.equal(state.jobs['a:audio'].need,47);
+  assert.equal(state.jobs['a:audio'].need,51);
   assert.ok(load(JSON.stringify(state)));
   assert.equal(runtime.S.cash,paid);
-  assert.equal(runtime.S.jobs['a:audio'].need,47);
+  assert.equal(runtime.S.jobs['a:audio'].need,51);
   assert.equal(runtime.S.inv.audio,2);
   assert.equal(runtime.S.jobs['a:comm'],undefined);
-  assert.equal(launchQuote(runtime.S).work,47);
+  assert.equal(launchQuote(runtime.S).work,51);
 });

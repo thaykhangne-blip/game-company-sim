@@ -608,22 +608,26 @@ function bannerScreen() {
     (state.ph === 2 ? "selectDevelopmentTab('overview')" : "selectLiveTab('releases')") + '">' +
     (state.ph === 2 ? 'Set launch date in Release Planner' : 'Open Release Planner') + '</button></div>';
   const launchGate = standard ? '<section class="c launch-standard-banner-check" role="status">' +
-    '<div class="workspace-header"><div><h3>Standard banner for launch</h3>' +
+    '<div class="workspace-header"><div><h3>' + (standard.limited||standard.weapon?'Launch banners':'Standard banner for launch') + '</h3>' +
     '<p class="mu">' + esc(launchStandardBannerSummary(standard)) + '</p></div>' +
     '<span class="' + (standard.ready ? 'ok' : 'bad') + '">' +
     (standard.ready ? '✓ Launch requirement met' : '! Required before launch') + '</span></div>' +
-    (standard.ready || !planning.editable ? '' : scheduled ?
+    (standard.ready || !planning.editable ? '' : standard.count ?
+      '<a href="#banner-queue" class="bt on">Schedule Limited banners</a>' : scheduled ?
       '<button type="button" class="bt on" onclick="openBannerEditor(' + scheduled.id + ')">Edit Standard banner</button>' :
       waiting.length === 1 ? '<button type="button" class="bt on" onclick="placeBannerDraft(\'standard\',' +
         standard.launchWeek + ',' + waiting[0].id + ')">Place in week ' + standard.launchWeek + ' · ' + $f(C.bannerCost) + '</button>' :
       waiting.length ? '<a class="bt" href="#banner-queue">Choose Standard banner</a>' :
       '<button type="button" class="bt on" onclick="openBannerDraftEditor(\'standard\')">Create Standard banner</button>') + '</section>' : '';
+  const calendar=bannerCalendarScreen(state,planning,state.ph===3?'version':'all',bannerDraftShelf(state,planning));
+  const scheduleFirst=state.ph===2 && state.qa && planning.editable &&
+    (standard.limited || standard.weapon || bannerDrafts(state).some(draft=>draft.managerId));
   return '<header id="banner-studio" class="banner-studio-header"><div><h2>Banner Studio</h2></div>' +
     '<nav class="banner-studio-steps" aria-label="Banner studio sections">' +
     '<a href="#banner-create" class="banner-studio-step">' + uiIcon('plus') + '<span>Create</span></a>' +
     '<a href="#banner-schedule" class="banner-studio-step">' + uiIcon('planner') + '<span>Calendar</span></a>' +
     '<a href="#banner-queue" class="banner-studio-step">' + uiIcon('inbox') + '<span>Unscheduled</span><em>' + bannerDrafts(state).length + '</em></a></nav></header>' +
-    launchGate + bannerDemandNotice(state, planning) +
+    launchGate + bannerDemandNotice(state, planning) + (scheduleFirst?calendar:'') +
     '<section id="banner-create" class="c banner-new-planner" aria-label="Plan a new banner">' +
     gate +
     '<h3>Create a banner</h3>' +
@@ -641,7 +645,7 @@ function bannerScreen() {
       (planning.editable ? '' : ' disabled') + '>Create weapon rerun</button>' +
       '</div></section>' : '') +
     '</div></section>' +
-    bannerCalendarScreen(state, planning, state.ph === 3 ? 'version' : 'all', bannerDraftShelf(state,planning)) +
+    (scheduleFirst?'':calendar) +
     designImpactCard();
 }
 

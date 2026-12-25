@@ -249,12 +249,19 @@ function launchRosterEstimate(state) {
     '4★ '+goal['4c']+' characters and '+goal['4w']+' weapons · '+money(cost)+
     ' remaining. '+note+'</p>';
 }
-function launchMarketingRows(directives) {
+function launchMarketingRows(state,directives) {
   const {campaigns,streams}=launchMarketingChoices();
   const choice=directives.launchMarketing;
   const row=(id,label,options,value)=>'<tr data-proposal-target="'+id+'"><th scope="row">'+label+'</th><td>'+
     inlineValue(esc(options[value]),selectField('ceo-launch-'+id,label,options,value))+'</td></tr>';
-  return row('campaign','Marketing campaign',campaigns,choice?.campaign||'later')+
+  const counts={0:'None',1:'1 banner',2:'2 banners'};
+  const {limited=0,weapon=0}=directives.launchBanners||{};
+  const manager=managerForRing(state,'banners');
+  return row('limited','Limited character banners',counts,String(limited))+
+    row('weapon','Limited weapon banners',counts,String(weapon))+
+    '<tr><th scope="row">After QA</th><td>'+(manager?
+      esc(manager.name)+' drafts the banners. You schedule them.':'Create and schedule banners in Banner Studio.')+'</td></tr>'+
+    row('campaign','Marketing campaign',campaigns,choice?.campaign||'later')+
     row('livestream','Livestream',streams,choice?.livestream?'yes':'no')+
     '<tr><th scope="row">Required for launch</th><td>Release QA · Standard banner</td></tr>';
 }
@@ -272,7 +279,7 @@ function departmentUpdateProposalTable(state,plan,directives) {
     return '<div class="ceo-proposal-table-scroll">'+
       '<table class="ceo-proposal-table" data-proposal-scope="launch">'+
       '<thead><tr><th scope="col">Content</th><th scope="col">Target</th>'+
-      '</tr></thead><tbody>'+rows+launchMarketingRows(directives)+
+      '</tr></thead><tbody>'+rows+launchMarketingRows(state,directives)+
       '</tbody></table></div>'+launchManagerPicks(state)+launchRosterEstimate(state)+launchEventEstimate(state);
   }
   const hotfix=plan.updateKind==='hotfix';
@@ -418,6 +425,7 @@ function executiveReportView(report, { compact = false } = {}) {
   const managerCount=report.management?.sections?.filter(section=>section.owner==='manager').length||0;
   const projectName=report.name;
   const launch=report.directives.launchMarketing;
+  const banners=report.directives.launchBanners;
   const {campaigns}=launchMarketingChoices();
   return '<section class="executive-report ceo-brief-report" data-executive-report="' +
     report.kind + '"><div class="workspace-header"><h4>Plan summary</h4>' +
@@ -437,6 +445,8 @@ function executiveReportView(report, { compact = false } = {}) {
       esc(WORKFORCE_POLICIES[report.directives.workforce]) + '</span></div>' +
       '<div class="ceo-brief-summary-line"><b>Content targets</b><div class="ceo-brief-scope-chips">' +
       (scopes || '<span class="mu">No targets yet</span>') + '</div></div>') +
+    (compact && banners?'<div class="ceo-brief-summary-line"><b>Banners</b><span>1 Standard · '+
+      banners.limited+' Limited character · '+banners.weapon+' Limited weapon</span></div>':'')+
     (launch?'<div class="ceo-brief-summary-line"><b>Launch marketing</b><span>'+
       esc(campaigns[launch.campaign])+(launch.livestream?' · Launch day livestream ('+money(LIVESTREAM_COST)+')':' · No livestream')+
       '</span></div>':'')+
@@ -482,6 +492,8 @@ function approvalBlockers(state,plan,report) {
   }else{
     if(!gameConceptStatus(state).ready)
       issues.push('Choose your game theme and mechanics in Game concept.');
+    if(report.directives.launchBanners?.weapon>report.directives.targets.weapons)
+      issues.push('Include one 5★ weapon for each Limited weapon banner.');
     if(report.financial.plannedInvestment===null)
       issues.push('Choose at least one feature in Release Planner.');
     else{
@@ -794,6 +806,8 @@ function readDirectives() {
     else delete result.goals;
   } else {
     const campaign=$('#ceo-launch-campaign'), stream=$('#ceo-launch-livestream');
+    const limited=$('#ceo-launch-limited'),weapon=$('#ceo-launch-weapon');
+    if (limited && weapon) result.launchBanners={limited:Number(limited.value),weapon:Number(weapon.value)};
     if (campaign && stream) setLaunchMarketing(result,campaign.value,stream.value);
   }
   return result;

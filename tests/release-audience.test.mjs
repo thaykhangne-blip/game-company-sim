@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { INV } from '../src/config.js';
 import { gameFixture } from './helpers/game-fixture.mjs';
 import { runtime } from '../src/state.js';
 import { recordRelease } from '../src/releases.js';
@@ -169,7 +170,7 @@ test('each guided pick funds normal work and at least medium quality in every la
     assert.ok(setLaunchSelection(state,guidedLaunchFeatures(id)));
     const quote=launchQuote(state);
     assert.ok(validLaunchFeatures(state));
-    assert.ok(quote.areas.every(area=>area.quality>=3 && area.need>0));
+    assert.ok(quote.areas.every(area=>area.quality>=INV[2][3] && area.need>0));
     assert.ok(state.launchFeatures.includes(id));
     assert.ok(quote.cost>0 && quote.cost<state.cash);
   }

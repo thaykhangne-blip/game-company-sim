@@ -1,3 +1,5 @@
+import { launchBannerOrder } from './launch-roster.js';
+import { prepareManagerBanners } from './manager-banners.js';
 import { launchRosterOrder, commissionLaunchRoster } from './manager-launch-roster.js';
 import { commissionLaunchEvents } from './manager-launch-events.js';
 import { ALLOCATION, controlsAllocation, forecastReservations } from './finance-allocation.js';
@@ -153,6 +155,10 @@ export function managerLaunchRosterStatus(state) {
 export function configureManagerLaunchStages(state, department) {
   // Like an approved update, an explicit CEO event order authorizes this
   // batch only. It does not change the manager's recurring permissions.
+  if (state?.ph===2 && state.qa && !state.over && !guidedStudio(state) && launchBannerOrder(state)) {
+    const drafts=prepareManagerBanners(state).created;
+    return drafts.length ? {banners:drafts.length} : null;
+  }
   let events=0;
   if (state?.ph===1 && (!department || department==='operations' || department==='development') &&
       state.executivePlanning?.launch?.directives?.targets?.events) {

@@ -32,12 +32,14 @@ Enter the company and CEO names to open **CEO Office**. Your studio starts with 
 
 ### Your first game
 
-1. Review the setting, combat and features in **Launch-a-Game → CEO Brief**. To handpick the whole feature list, choose **Edit → Choose in Features** in the Development pitch. Hire staff in **Human Resources → Recruitment**. Under **Proposed launch scope**, choose **Edit** to pick a marketing campaign and include a launch-day livestream on Watch.
+1. Review the setting, combat and features in **Launch-a-Game → CEO Brief**. To handpick the whole feature list, choose **Edit → Choose in Features** in the Development pitch. Hire staff in **Human Resources → Recruitment**. Under **Proposed launch scope**, choose **Edit** to choose up to two Limited character banners and two Limited weapon banners, a marketing campaign and an optional launch-day livestream on Watch.
 2. Review the launch budget in **Release Planner** and start production. Set rates in **Engagement → Gacha & shop**, approve the design stages and open **Roster** to build your team of characters.
 3. Check **Events** during production. Your Live Operations manager or, if unavailable, your Development manager commissions the events approved in the CEO Brief within budget. You can also commission events yourself.
-4. Start **Production → Release QA** to lock the roster and features. In post-production, choose **Release week** directly below the readiness rings in **Release Planner**. Your selected campaign books automatically when post-production begins. If you picked **Choose later**, book it in **Marketing**. Schedule the Standard banner and any launch events. A livestream follows the release week if you change it. If time pauses, follow the **!** to the decision that needs you.
+4. Start **Production → Release QA** to lock the roster and features. In post-production, choose **Release week** directly below the readiness rings in **Release Planner**. Your selected campaign books automatically when post-production begins. If you picked **Choose later**, book it in **Marketing**. After QA, an available Marketing, Live Operations or Development manager drafts the Standard banner and the Limited banners you ordered. Schedule them in **Banners** and place your launch events in **Events**. A livestream follows the release week if you change it. If time pauses, follow the **!** to the decision that needs you.
 
 The notice above your workspace links to the next decision. When another game pauses the studio, the notice names the game and the task. Use its shortcut to switch directly to that decision. The clock stays paused until you resume it.
+
+Each launch feature sets part of its category’s starting quality in **Improvements**. The first through fourth picks in a category add 1.5, 1.3, 1.0 and 0.7 points respectively. The catalog shows the next pick’s cost and workload.
 
 With a Development Manager, use **Add manager picks** in the CEO Brief or Features to fill out the launch package. Experienced managers put more weight on your game’s genre and strategy. You can change their picks before approval.
 

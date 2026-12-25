@@ -446,7 +446,7 @@ function liveImprovementsScreen(state) {
   const jobs = liveProjectReadiness(state).groups.improvements;
   return '<section class="c live-improvement-screen" data-live-category="improvements">' +
     '<div class="workspace-header"><div><h3>Improvements</h3>' +
-    '<p class="mu">At release, improvements add up to 1 point each. Higher polish reduces the loss afterward.</p>' +
+    '<p class="mu">Launch features set each area’s starting quality. At release, improvements add up to 1 point each. Higher polish reduces the loss afterward.</p>' +
     (forecast ? '<p data-quality-forecast>Forecast · '+forecast.score+'/100 polish · −'+
       aspectQualityLoss(forecast.score).toFixed(1)+' quality per area after release</p>' : '') +
     '</div></div>' +

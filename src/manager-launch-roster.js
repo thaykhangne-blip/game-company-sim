@@ -1,6 +1,6 @@
 // The launch brief counts five-stars. The starter pool also needs accessible
 // four-stars. Count paid work immediately, even before it passes QA.
-import { REQUIRED_FIVE_STAR_CHARACTERS, REQUIRED_FOUR_STAR_CHARACTERS } from './launch-roster.js';
+import { launchRosterTier, REQUIRED_FIVE_STAR_CHARACTERS, REQUIRED_FOUR_STAR_CHARACTERS } from './launch-roster.js';
 import { frameworkEntryOptions, validFrameworkEntries } from './roster-framework-entries.js';
 import { rosterRandom } from './manager-roster-blueprint.js';
 import { prepareAutoRoster, commitAutoRoster } from './roster-auto.js';
@@ -47,8 +47,12 @@ function nextProfile(sim,type) {
     return {entry:unused('character')[0],preferredType:uncovered?.type};
   }
   const five=type==='5w';
-  const candidates=five ? heroes.filter(hero=>hero.t==='5c' && !signatureWeaponForCharacter(sim,hero.id)) :
+  let candidates=five ? heroes.filter(hero=>hero.t==='5c' && !signatureWeaponForCharacter(sim,hero.id)) :
     heroes.filter(hero=>hero.t==='4c');
+  if (five && launchRosterTier(sim,type)==='limited') {
+    const limited=candidates.filter(hero=>['limited','special'].includes(hero.bannerTier));
+    if (limited.length) candidates=limited;
+  }
   // Prioritize a compatible named weapon, then spread each rarity across
   // weapon types. A five-star signature never overwrites an existing link.
   const matches=entry=>candidates.some(hero=>hero.type===entry.type);

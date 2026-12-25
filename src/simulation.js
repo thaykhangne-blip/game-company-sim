@@ -7,7 +7,8 @@ import { otherDecision } from './game-portfolio.js';
 import { swapTitles } from './portfolio-state.js';
 import { developmentCost } from './development-costs.js';
 import { clockPace } from './tutorial-model.js';
-import { C, ASP, INV, MON, BAD, GOOD, NM, UPDATE_TYPES } from './config.js';
+import { completedLaunchQuality } from './launch-features.js';
+import { C, ASP, MON, BAD, GOOD, NM, UPDATE_TYPES } from './config.js';
 import { featureBlocker, liveFeatureById, liveFeatureQuote } from './live-feature-plan.js';
 import { runtime, rnd, pick, wk, init } from './state.js';
 import { esc, cl } from './utils.js';
@@ -172,7 +173,7 @@ function work(splitLab) {
     if (key !== 'qa' || !runtime.S.qa) releaseDesigns(runtime.S, key, job);
     if (key.startsWith('a:')) {
       const aspect = key.slice(2);
-      runtime.S.q[aspect] = INV[runtime.S.inv[aspect]][3];
+      runtime.S.q[aspect] = completedLaunchQuality(runtime.S,aspect,job);
       news('✔ ' + job.lb + ' development finished.');
       delete runtime.S.jobs[key];
     } else if (key.startsWith('i:')) {
@@ -210,7 +211,7 @@ function work(splitLab) {
       delete runtime.S.jobs[key];
     } else if (key === 'qa' && !runtime.S.qa) {
       runtime.S.qa = 1;
-      if(runtime.S.lw)prepareManagerBanners(runtime.S);
+      prepareManagerBanners(runtime.S);
       news('✔ QA and polish finished.');
     }
   }
@@ -377,7 +378,7 @@ function week(deferStudio=false,splitLab){
  if (managerWeek.count) news('Management: '+managerWeek.count+' department action(s) proposed or executed within CEO policies.');
  for (const employee of staffWeek.completed || []) news('Training completed: '+esc(employee.name)+', skill '+employee.skill+', salary '+employee.salary+' per week.');
  if (staffWeek.raises?.length) news('Annual salary review: '+staffWeek.raises.length+' automatic employee raises.');
- if(runtime.S.ph==2&&runtime.S.lw&&wk()>=runtime.S.lw&&!(runtime.S.qa&&runtime.S.mk!=null&&launchRosterReady()&&launchStandardBannerStatus(runtime.S).ready))news('⏳ Launch delayed: finish QA, choose marketing, prepare the launch roster (' + launchRosterSummary(launchRosterStatus(runtime.S)) + '), and schedule one Standard launch banner.');
+ if(runtime.S.ph==2&&runtime.S.lw&&wk()>=runtime.S.lw&&!(runtime.S.qa&&runtime.S.mk!=null&&launchRosterReady()&&launchStandardBannerStatus(runtime.S).ready))news('⏳ Launch delayed: finish QA, choose marketing, prepare the launch roster (' + launchRosterSummary(launchRosterStatus(runtime.S)) + '), and schedule the required launch banners.');
  if(!deferStudio){save();checkBankruptcy()}
  return true}
 function checkBankruptcy(){

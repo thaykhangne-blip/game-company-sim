@@ -6,7 +6,7 @@ import { migrateOrganizationState } from '../src/organization-model.js';
 import { migrateEmployeeWellbeing } from '../src/employee-wellbeing.js';
 import { appointManager } from '../src/department-managers.js';
 import { setDepartmentAutomationPolicy, managerLaunchRosterStatus, resumeLaunchStages } from '../src/department-automation.js';
-import { initializeNewExecutivePlanning, approveExecutivePlan } from '../src/executive-planning.js';
+import { initializeNewExecutivePlanning, approveExecutivePlan, saveExecutiveDirectives } from '../src/executive-planning.js';
 import { launchQuote, setLaunchSelection } from '../src/launch-features.js';
 import { bannerDrafts } from '../src/banner-drafts.js';
 import { prepareManagerBanners } from '../src/manager-banners.js';
@@ -178,4 +178,100 @@ test('launch managers wait for QA and a date, leave drafts unscheduled and keep 
   assert.equal(s.cash,cash);
   assert.equal(s.bans.length,0);
   assert.equal(launchStandardBannerStatus(s).ready,false);
+});
+
+test('launch banner counts obey the version limit and need enough five-star weapons',t=>{
+  const {s}=setup(t);
+  const d=s.executivePlanning.launch.directives;
+  const change=(limited,weapon)=>saveExecutiveDirectives(s,{...d,targets:{...d.targets,weapons:1},
+    launchBanners:{limited,weapon}});
+  assert.ok(!change(3,0).ok);
+  assert.ok(!change(1,-1).ok);
+  assert.ok(change(1,2).ok);
+  assert.match(approveExecutivePlan(s).error,/5★ weapon/);
+  assert.ok(change(1,1).ok);
+  assert.ok(approveExecutivePlan(s).ok);
+});
+
+test('the launch brief orders two Limited characters and one weapon, leaving only calendar placement after QA',async t=>{
+  const {s,fields}=setup(t);
+  const {approveCEOReport,executiveWorkspace}=await import('../src/executive-directives-ui.js');
+  const {work}=await import('../src/simulation.js');
+  const {toPost,launchGame}=await import('../src/development.js');
+  const {scheduleBannerDraft}=await import('../src/banner-drafts.js');
+  const {postProductionAttention}=await import('../src/post-production-attention.js');
+  const {pendingDecision}=await import('../src/pending-decision.js');
+  const {launchPlannerSnapshot}=await import('../src/readiness-dashboard.js');
+  const {C}=await import('../src/config.js');
+  delegate(s);
+  const d=s.executivePlanning.launch.directives;
+  assert.match(executiveWorkspace(s),/id="ceo-launch-limited"[^]*id="ceo-launch-weapon"/);
+  fields.set('[data-proposal-editor]',{dataset:{editing:'true'}});
+  for(const [key,value] of Object.entries({strategy:d.strategy,quality:d.quality,workforce:d.workforce,
+    budget:d.budget,'launch-limited':2,'launch-weapon':1}))
+    fields.set('#ceo-'+key,{value:String(value)});
+  assert.ok(approveCEOReport(),s.ui.executiveError);
+  assert.deepEqual(s.executivePlanning.launch.approvedReport.directives.launchBanners,{limited:2,weapon:1});
+  assert.ok(beginProd());
+  assert.deepEqual(counts(s),[3,5,3,5]);
+  const heroes=s.items.filter(i=>i.t==='5c' && i.bannerTier==='limited');
+  const weapons=s.items.filter(i=>i.t==='5w' && i.weaponTier==='limited');
+  assert.equal(heroes.length,2);
+  assert.equal(weapons.length,1);
+  assert.ok(heroes.some(hero=>hero.id===weapons[0].signatureCharacterId));
+  s.gacha={currency:'Crystals',access:'Earned and purchased',cost:160,rate:.8,mid:5.1,pity:90,featured:50,carry:true};
+  for(let i=0;i<120 && Object.keys(s.jobs).length;i++)work();
+  assert.ok(toPost());
+  assert.deepEqual(prepareManagerBanners(s).created,[]);
+  const before=s.cash;
+  s.jobs.qa.stages[0].approved=true;
+  for(let i=0;i<20 && !s.qa;i++)work();
+  assert.ok(s.qa);
+  assert.equal(s.bans.length,0);
+  assert.equal(s.cash,before);
+  const drafts=bannerDrafts(s);
+  assert.deepEqual(drafts.map(x=>x.kind),['standard','limited','limited','weapon']);
+  assert.ok(drafts.every(x=>x.managerId));
+  assert.ok([...heroes,...weapons].every(i=>!drafts[0].pool.includes(i.id)));
+  assert.ok(drafts.filter(d=>d.kind==='limited').every(d=>d.pool.length===4 && new Set(d.pool).size===4));
+  assert.equal(scheduleBannerDraft(s,drafts[0].id,12).ok,false);
+  assert.ok(load(JSON.stringify(assembleSave(splitSave(s)))),runtime.lastLoadError?.message);
+  const restored=runtime.S;
+  assert.equal(bannerDrafts(restored).length,4);
+  fields.set('#launch-week',{value:'12'});
+  assert.ok(setLaunch());
+  assert.equal(bannerDrafts(restored).length,4);
+  assert.equal(restored.cash,before);
+  restored.mk=0;
+  const place=(index,slot=0)=>{
+    const result=scheduleBannerDraft(restored,drafts[index].id,12,slot);
+    assert.ok(result.ok,result.error);
+  };
+  place(0);
+  assert.equal(pendingDecision(restored).area,'banners');
+  assert.match(postProductionAttention(restored).banners,/Limited characters 0\/2/);
+  assert.equal(launchPlannerSnapshot(restored).tiles.find(t=>t.id==='banners').percent,25);
+  place(1);place(2,1);
+  assert.match(postProductionAttention(restored).banners,/Limited weapons 0\/1/);
+  assert.deepEqual(prepareManagerBanners(restored).created,[]);
+  restored.d=77;
+  assert.equal(launchGame(),false);
+  place(3);
+  assert.equal(bannerDrafts(restored).length,0);
+  assert.equal(restored.cash,before-4*C.bannerCost);
+  assert.equal(postProductionAttention(restored).banners,'');
+  assert.ok(launchGame());
+});
+
+test('opting out suppresses Limited drafts even with available headliners and respects manual drafts',async t=>{
+  const {s}=setup(t);
+  const {createBannerDraft}=await import('../src/banner-drafts.js');
+  start(s);
+  s.ph=2;s.lw=12;s.qa=1;s.gacha={rate:.8};
+  s.items=[{id:1,n:'Moon',t:'5c',r:5,done:1,bannerTier:'limited'},
+    {id:2,n:'Wand',t:'5w',r:5,done:1,weaponTier:'limited'},
+    ...[3,4,5].map(id=>({id,n:'Star '+id,t:'4c',r:4,done:1,bannerTier:'standard'}))];
+  assert.ok(createBannerDraft(s,{kind:'standard',name:'First',pool:[3]}).ok);
+  assert.deepEqual(prepareManagerBanners(s).created,[]);
+  assert.deepEqual(bannerDrafts(s).map(row=>row.name),['First']);
 });

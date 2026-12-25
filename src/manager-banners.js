@@ -1,3 +1,4 @@
+import { launchBannerOrder } from './launch-roster.js';
 import { bannerDrafts, createBannerDraft } from './banner-drafts.js';
 import { bannerPlanningStatus, BANNER_TYPES, featuredReservedInVersion } from './banners.js';
 import { characterBannerTier } from './character-banner-tier.js';
@@ -10,17 +11,23 @@ import { featuredBefore } from './banner-reruns.js';
 // books a week and links the published package to a banner.
 export function managerBannerOptions(state) {
   const plan=state.ph===3?pendingReleasePlan(state):null;
-  if(state.ph===2 ? !state.qa || !state.lw :
+  const order=state.ph===2 && launchBannerOrder(state);
+  if(state.ph===2 ? !state.qa || (!order && !state.lw) :
     !plan || plan.updateKind==='hotfix' || plan.executive?.status!=='approved' ||
     plan.status!=='ready' || plan.qa?.status!=='passed')return [];
   const manager=managerForRing(state,'banners');
-  if(!manager || !bannerPlanningStatus(state).editable)return [];
+  if(!manager || (!order && !bannerPlanningStatus(state).editable))return [];
   const packaged=item=>!plan || plan.contentKeys.includes('r:'+item.id);
   const finished=state.items.filter(item=>item.done && (!item.releasePending || packaged(item)));
   const booked=state.bans.filter(b=>(b.releasePlanId||b.planningPlanId||0)===(plan?.id||0));
   const existing=[...booked,...bannerDrafts(state)];
   const limit=plan?.executive.directives.goals?.banners??Infinity;
   const choices=[];
+  if(order && !existing.some(row=>row.kind==='standard')) {
+    const pool=finished.filter(item=>item.t.endsWith('c') ?
+      characterBannerTier(item)==='standard' : item.weaponTier!=='limited').slice(0,100).map(item=>item.id);
+    if(pool.length)choices.push({kind:'standard',name:'Standard banner',pool,w:null,managerId:manager.managerId});
+  }
   const previous=state.bans.filter(b=>b.kind==='limited').slice(-2);
   const used=new Set(previous.flatMap(b=>b.pool||[]));
   const eligible=finished.filter(item=>packaged(item) && (item.t==='5c' ?
@@ -30,7 +37,7 @@ export function managerBannerOptions(state) {
   for(const kind of ['limited','weapon']){
     let count=existing.filter(b=>b.kind===kind).length;
     for(const item of eligible){
-      if(choices.length+existing.length>=limit || count>=2)break;
+      if(choices.length+existing.length>=limit || count>=(order?.[kind]??2))break;
       if(item.t!==(kind==='limited'?'5c':'5w') ||
         featuredReservedInVersion(state,kind,item.id) || featuredBefore(state,kind,item.id))continue;
       let pool=[item.id];

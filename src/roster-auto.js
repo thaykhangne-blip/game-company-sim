@@ -1,5 +1,6 @@
 import { projectCash } from './company-resources.js';
-// One-click Standard roster commissions used during initial game production.
+import { launchRosterTier } from './launch-roster.js';
+// One-click roster commissions used during initial game production.
 // The generated member uses the same pricing, complete stage plan, financial
 // ledger, quality gates and save schema as manually commissioned roster items.
 import { RO, STYLES } from './config.js';
@@ -66,7 +67,7 @@ function previewAutoRoster(state, type) {
 }
 
 // The manager can prepare a whole batch before committing any job or cost.
-// Manual auto-create uses this same path for a single Standard member.
+// Manual auto-create uses this same path for a single member.
 export function prepareAutoRoster(state, type, random, {entry, hero, preferredType} = {}) {
   if (random !== undefined && typeof random !== 'function') return { ok: false, error: 'A valid random source is required.' };
   const quoted = quoteAutoRoster(state,type);
@@ -91,7 +92,7 @@ export function prepareAutoRoster(state, type, random, {entry, hero, preferredTy
     draft.lore = generateRosterField(state,type,'lore',draft,source);
   }
   if (!draft?.name || !STYLES.includes(draft.style))
-    return { ok:false, error:'Unable to generate a unique Standard roster member.' };
+    return { ok:false, error:'Unable to generate a unique roster member.' };
   const element = weapon ? undefined : draft.element;
   const role = draft.role, weaponType = draft.weaponType;
   if (!draft.lore || !role || !weaponType || (!weapon && !element) ||
@@ -104,7 +105,8 @@ export function prepareAutoRoster(state, type, random, {entry, hero, preferredTy
     n:draft.name, pw:0, done:0, element, role, type:weaponType,
     style:draft.style, lore:draft.lore, appeal:0, complexity:0,
     features:[], cost:quoted.spec.cost, need:quoted.spec.need,
-    ...(!weapon ? { characterOrigin:'original', bannerTier:'standard' } : { weaponTier:'standard' }),
+    ...(weapon ? {weaponTier:launchRosterTier(state,type)} :
+      {characterOrigin:'original',bannerTier:launchRosterTier(state,type)}),
     ...(hero && type==='5w' ? {signatureCharacterId:hero.id} : {}),
     productionCost:quoted.cost
   };
@@ -124,7 +126,7 @@ export function commitAutoRoster(state, {item, job, cost, type}) {
   state.iid = item.id;
   state.cash -= cost;
   recordFinance(state,-cost,'expense','Roster production',
-    'Auto-created Standard '+RO[type][0]+': '+item.n);
+    'Auto-created '+((item.bannerTier||item.weaponTier)==='limited'?'Limited ':'Standard ')+RO[type][0]+': '+item.n);
 }
 
 function autoCommissionRosterModel(state, request = 'auto', random) {

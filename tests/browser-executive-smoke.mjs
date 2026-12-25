@@ -537,6 +537,8 @@ try {
   await evaluate('window.runtime.S.executivePlanning.launch.directives.notes="Legacy note"');
   await evaluate('(() => { document.querySelector("#ceo-strategy").value="roster";' +
     ' document.querySelector("#ceo-quality").value="polish";' +
+    ' document.querySelector("#ceo-launch-limited").value="2";' +
+    ' document.querySelector("#ceo-launch-weapon").value="1";' +
     ' document.querySelector("#ceo-launch-campaign").value="community";' +
     ' document.querySelector("#ceo-launch-livestream").value="yes";' +
     ' document.querySelector("#ceo-budget").value="950000"; })()');
@@ -561,6 +563,8 @@ try {
   assert.equal(await evaluate('window.runtime.S.executivePlanning.launch.directives.notes'),'Legacy note');
   assert.deepEqual(await evaluate('window.runtime.S.executivePlanning.launch.directives.launchMarketing'),
     {campaign:'community',livestream:true});
+  assert.deepEqual(await evaluate('window.runtime.S.executivePlanning.launch.directives.launchBanners'),
+    {limited:2,weapon:1});
 
   await evaluate('window.selectDevelopmentTab("brief")');
   // Verify the shipped styles and actual artwork, including both sprite sheets.

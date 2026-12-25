@@ -78,25 +78,36 @@ function launchTechnologyFor(state,area){
   return technologyGroups.filter(group=>catalog[area]?.some(([id])=>id===group.id))
     .flatMap(group=>forGroup(state.launchTechnology||[],group.id));
 }
+// Honor approvals issued before the diminishing-returns curve. Already paid
+// work also keeps its original quality even if the save predates CEO briefs.
+const originalTiers=[INV[0],INV[1],['Medium',40e3,40,3],['High',80e3,70,4.5],['Full',120e3,100,5]];
+export function completedLaunchQuality(state,key,job) {
+  return job.launchQuality ?? originalTiers[state.inv[key]][3];
+}
 function launchQuote(state) {
+  const auth=state.executivePlanning?.launch;
+  const tiers=auth?.status==='approved' && auth.approvedReport && auth.approvedRevision===auth.revision &&
+    auth.approvedReport.financial?.launchPoints==null ?
+    originalTiers : INV;
   const chosen=new Set(selectedLaunchFeatures(state));
   const catalog=launchCatalog(state);
   let rawCost=0,work=0;
   const areas=ASP.map(([key,name,icon,role])=>{
     const options=catalog[key].map(([id,label])=>({id,label,selected:chosen.has(id)}));
     const selected=options.filter(option=>option.selected);
-    const [,base,baseNeed,quality]=INV[selected.length];
+    const [,base,baseNeed,quality]=tiers[selected.length];
     const technology=launchTechnologyFor(state,key);
     const extra=technologyCost(technology);
     const need=baseNeed+extra.work;
-    const next=selected.length<options.length && INV[selected.length+1];
+    const next=selected.length<options.length && tiers[selected.length+1];
     rawCost+=base+extra.cost;
     work+=need;
     return {key,name,icon,role,options,selected,need,quality,cost:developmentCost(state,base+extra.cost),
       technology:technologySummary(technology),
-      next:next && {cost:developmentCost(state,next[1]-base),work:next[2]-baseNeed}};
+      next:next && {cost:developmentCost(state,next[1]-base),work:next[2]-baseNeed,points:Number((next[3]-quality).toFixed(1))}};
   });
-  return {areas,count:chosen.size,cost:developmentCost(state,rawCost),work};
+  const points=Number(areas.reduce((sum,area)=>sum+area.quality,0).toFixed(1));
+  return {areas,count:chosen.size,cost:developmentCost(state,rawCost),work,points};
 }
 
 // Completed jobs leave the queue. Recover their final workload from the

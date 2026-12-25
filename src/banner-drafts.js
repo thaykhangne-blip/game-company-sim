@@ -1,3 +1,4 @@
+import { launchBannerOrder } from './launch-roster.js';
 import { projectCash } from './company-resources.js';
 /* Unscheduled banner commissions live outside state.bans until placed on the
  * calendar. This preserves the legacy save validator, launch requirement,
@@ -23,7 +24,10 @@ export function bannerDrafts(state) {
 
 function validatedDraft(state, input, editDraftId = null) {
   const planning = bannerPlanningStatus(state);
-  if (!planning.editable) return draftError(planning.reason);
+  // An approved launch can have undated manager drafts immediately after QA.
+  // Placing any of them still goes through the normal calendar gates.
+  const afterQA=state.ph===2 && state.qa && launchBannerOrder(state) && positive(input?.managerId);
+  if (!planning.editable && !afterQA) return draftError(planning.reason);
   if (!input || typeof input !== 'object') return draftError('Choose banner settings.');
   const type = kindOf(input.kind), name = typeof input.name === 'string' ? input.name.trim() : '';
   if (!type || !name || name.length > 60) return draftError('Enter a banner type and name of up to 60 characters.');

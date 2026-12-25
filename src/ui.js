@@ -68,7 +68,7 @@ import { marketingScreen } from './marketing-ui.js';
 import { financeTeamSupport } from './platform-fees.js';
 import { STAFF_ROLES, staffSummary, companyStaff, validStaffState, officeLimitMessage, MAX_GAME_ADVISORS } from './studio-staff.js';
 import { gameConceptStatus, chooseGameTheme, chooseGameMechanics, gameThemeLabel, gameMechanicsLabel } from './game-concept.js';
-import { launchRosterStatus, launchRosterSummary, launchRosterNeedsAttention } from './launch-roster.js';
+import { launchRosterStatus, launchRosterSummary, launchRosterNeedsAttention, launchRosterTier, launchHeadliners } from './launch-roster.js';
 import { quoteRosterScope } from './roster-commission-plan.js';
 import { combatProfileLabel } from './roster-framework-icons.js';
 import { chooseAutoRosterType, previewAutoRoster, autoCommissionRosterModel } from './roster-auto.js';
@@ -344,7 +344,8 @@ function hint(){
     else if(attention.roster)text=attention.roster+'. Review '+prefix+'Roster.';
     else if(state.mk==null)text='Choose the launch campaign in '+prefix+'Marketing.';
     else if(!state.lw)text='Set the launch date in '+prefix+'Release Planner.';
-    else if(attention.banners)text='Set the standard banner in '+prefix+'Banners.';
+    else if(attention.banners)text=(launchStandardBannerStatus(state).count?
+      'Schedule the remaining Limited banners in ':'Set the standard banner in ')+prefix+'Banners.';
     else if(attention.events)text='Schedule launch events in '+prefix+'Events.';
     else if(!runtime.speed)text='Launch is scheduled for week '+state.lw+'. Resume time when ready.';
   }
@@ -665,7 +666,7 @@ function rosterCtl(kind = null) {
           '>Customize · ' + $f(basePrice) + '+</button>' +
           (!live ? '<button class="bt roster-auto-button" onclick="autoCommissionRoster(\'' + type +
           '\')" ' + (!auto.ok ? 'disabled' : '') +
-          ' aria-label="Auto-create Standard ' + esc(option[0]) +
+          ' aria-label="Auto-create ' + (launchRosterTier(state,type)==='limited'?'Limited ':'Standard ') + esc(option[0]) +
           ' to fill missing roster roles and categories">✦ Auto-create</button>' : '') +
           '</div></article>';
       }).join('') + '</div></section>';
@@ -847,7 +848,7 @@ function developmentNav() {
       key === 'overview' && runtime.S.ph===0 && !invSet() ? 'Choose launch features' : '',
       designCount ? approvalLabel(designCount) : '',
       rosterWarning ? 'Launch roster incomplete: ' + launchRosterSummary(launchRosterStatus(runtime.S)) : '',
-      standardWarning ? 'Standard launch banner required: ' + launchStandardBannerSummary(launchStandardBannerStatus(runtime.S)) : '',
+      standardWarning ? attention.banners : '',
       !rosterWarning && !standardWarning ? attention[key] : ''
     ].filter(Boolean).join(' · ')];
   }));
@@ -1148,6 +1149,8 @@ research:researchScreen,
       '<p class="mu roster-panel-note">Launch roster: 5★ ' +
         launch.fiveStar + '/' + launch.requiredFiveStar + ' · 4★ ' +
         launch.fourStar + '/' + launch.requiredFourStar + '</p>' +
+      (launch.requiredLimited || launch.requiredWeapons ?
+        '<p class="mu">'+esc(launchHeadliners(launch))+'</p>':'') +
       (items.length ? '<div class="g roster-grid">' + items.map(rosterCard).join('') +
         '</div>' : '<p class="mu roster-empty">No roster members yet. Use Create roster above to begin.</p>') +
       '</section>';
@@ -1321,7 +1324,6 @@ function projectAlerts(state) {
   const launchWarning = launchRosterNeedsAttention(state);
   const launchSummary = launchWarning ? launchRosterSummary(launchRosterStatus(state)) : '';
   const bannerWarning = launchStandardBannerNeedsAttention(state);
-  const bannerSummary = bannerWarning ? launchStandardBannerSummary(launchStandardBannerStatus(state)) : '';
   const launchAttention = launchNavigationAttention(state);
   const liveAttention = liveAttentionTabs(state);
   const watchAttention = state.ph===3 && (state.releasePlans||[]).some(plan=>
@@ -1338,7 +1340,7 @@ function projectAlerts(state) {
     launchBriefPending,
     devPending ? approvalLabel(devPending) : '',
     launchWarning ? 'Launch roster incomplete: ' + launchSummary : '',
-    bannerWarning ? 'Standard launch banner required: ' + bannerSummary : '',
+    bannerWarning ? launchAttention.banners : '',
     launchAttention.overview, launchAttention.qa, launchAttention.events, launchAttention.marketing
   ].filter(Boolean).join(' · ');
   const liveTitle = liveActionSummary || (livePending ? approvalLabel(livePending) : '');

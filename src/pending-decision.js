@@ -119,7 +119,7 @@ function pendingDecision(state) {
       Array.isArray(state.items) && state.items.every(item => item.done)) {
     const roster = launchRosterStatus(state);
     if (!roster.ready) return { kind:'launch', area:'roster',
-      message:'Finish the required launch characters in Launch-a-Game → Roster: ' + launchRosterSummary(roster) + '.' };
+      message:(roster.requiredWeapons?'Finish the required banner roster':'Finish the required launch characters')+' in Launch-a-Game → Roster: ' + launchRosterSummary(roster) + '.' };
     return { kind: 'milestone', area: 'overview', message: 'Production complete. Continue from Launch-a-Game → Release Planner.' };
   }
   // Launch QA keeps its completed job as a historical record. The passed

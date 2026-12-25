@@ -47,6 +47,8 @@ export function pitchAgenda(state,mode,series='minor',week) {
     v.marketing='auto';
     v.livestream='auto';
   } else {
+    v.limited=0;
+    v.weapon=0;
     v.marketing='later';
     v.livestream='no';
     v.characters=Math.max(3,v.characters);
@@ -85,10 +87,12 @@ export function pitchAgenda(state,mode,series='minor',week) {
     ' with signature weapons.'+(a.characters4==='yes'?' Add a 4★ hero.':'')+(a.weapons4==='yes'?' Add a 4★ weapon.':'') :
     (practice?'Pick the concept and features in practice. ':choices(GAME_THEMES)[a.theme]+' · '+choices(RPG_TYPES)[a.mechanics]+
       ' · '+packChoices[a.pack]+'. ')+count(a.characters,'five-star character')+' and '+count(a.weapons,'five-star weapon')+'.');
-  offer('operations',[number('events','Events',live?(major?7:1):0)], a=>live ?
+  offer('operations',[number('events','Events',live?(major?7:1):0),
+    ...(live||practice?[]:[number('limited','Limited character banners',0,2),number('weapon','Limited weapon banners',0,2)])], a=>live ?
     'Run one flagship event'+(a.events>1?' and '+count(a.events-1,'smaller event'):'')+
       (major?'. Include the shop offer and cosmetic.':'.') :
-    (a.events?'Open with '+count(a.events,'event')+'.':'Focus on the standard banner, with no launch events.'));
+    (a.limited||a.weapon?'Standard banner · '+a.limited+' Limited character · '+a.weapon+' Limited weapon · '+count(a.events,'event'):
+      a.events?'Open with '+count(a.events,'event')+'.':'Focus on the standard banner, with no launch events.'));
   offer('marketing',[pick('strategy','Strategy',STRATEGIES),...(live?[
     pick('marketing','Campaign',delivery),pick('livestream','Livestream',delivery)]:practice?[]:[
     pick('marketing','Launch campaign',campaigns),pick('livestream','Livestream',streams)])],
@@ -156,7 +160,10 @@ export function preparePitch(state,agenda,details) {
       directives.goals||={};
       directives.goals[key]=Number(v[key]==='yes');
     }
-  } else if (!agenda.practice) setLaunchMarketing(directives,v.marketing,v.livestream);
+  } else if (!agenda.practice) {
+    directives.launchBanners={limited:v.limited,weapon:v.weapon};
+    setLaunchMarketing(directives,v.marketing,v.livestream);
+  }
   const saved=saveExecutiveDirectives(next,directives,plan?.id??null);
   if(!saved.ok)return saved;
   auth.pitch=agenda.areas.map(area=>({id:area.id,speaker:area.speaker,
