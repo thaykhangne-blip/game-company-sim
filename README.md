@@ -48,7 +48,9 @@ After launch, open **R&D Lab → Released roster** or scroll down in **Roster** 
 
 Open **Character portrait** in the creator or on a character profile. Mix the 16 Classic portraits with 16 each from Fantasy, Space, Urban and Dark Fantasy in any game. Preview your pick, then choose **Use portrait**. **Automatic** restores the default look.
 
-**R&D Lab → Released banners** shows live and past runs for the selected game. Search for a banner, character or weapon and filter by status, banner type or reruns.
+Open **Weapon artwork** in a weapon draft or profile, or under **Customize weapon** when pairing a hero with a signature. Choose any of the nine Classic designs or 64 themed designs, then select **Use artwork**. Artwork is cosmetic. **Automatic** restores the design for the weapon type.
+
+In **R&D Lab → Released banners**, switch between **All**, **Live** and **Past**. Combine **Reruns** with the search and type filters, or sort by **Top sales**. Sales bars compare each run with the highest lifetime sales in the filtered results. Expand a banner to see its lineup and open any member’s profile.
 
 In **Banner Studio**, choose a featured 5★ and three 4★ characters to preview the limited banner as you build it. Select a scheduled banner or use the arrows on the artwork to browse the lineups in view.
 
