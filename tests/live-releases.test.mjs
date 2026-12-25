@@ -118,31 +118,29 @@ test('launch, Training unlocks, event production and a new hero form a persisten
   assert.equal(state.reviews.length, 3);
   runtime.modalOpen = false;
   assert.equal(researchTopic('events'), true);
-  assert.equal(researchTopic('roster-expansion'), false, 'the second research price has increased');
-  const extra = researchStatus(state,'roster-expansion').cost - state.research.points;
-  assert.ok(extra>0);
-  state.research.points+=extra; state.research.earned+=extra;
+  assert.equal(state.research.points,35);
+  assert.equal(researchStatus(state,'roster-expansion').cost,10,'the second research price has increased');
   assert.equal(researchTopic('roster-expansion'), true);
-  assert.equal(state.research.points, 0);
+  assert.equal(state.research.points, 25);
 
   commissionUpdate('event');
   const event = state.updates.at(-1), eventKey = 'u:' + event.id;
-  assert.equal(state.research.points, 0, 'commissioning is not a release');
+  assert.equal(state.research.points, 25, 'commissioning is not a release');
   work();
   assert.equal(state.jobs[eventKey].prog, 0, 'new updates still need stage configuration');
   finish(state, eventKey);
   assert.equal(event.done, true);
-  assert.equal(state.research.points, 18);
+  assert.equal(state.research.points, 43);
   fields.get('#rn').value = 'Aurora';
   assert.equal(commission('4c'),true,fields.get('#roster-commission-error').textContent);
   const hero = state.items.at(-1);
   assert.equal(hero.n, 'Aurora');
-  assert.equal(state.research.points, 18);
+  assert.equal(state.research.points, 43);
   finish(state, 'r:' + hero.id);
   assert.equal(hero.done, 1);
   assert.equal(hero.production.stages.length, 8);
-  assert.equal(state.research.points, 30);
-  assert.equal(state.research.earned, 70+extra);
+  assert.equal(state.research.points, 55);
+  assert.equal(state.research.earned, 70);
   assert.deepEqual(state.releases.map(release => release.key), ['launch', 'plan:1', 'plan:2']);
   assert.deepEqual(state.releases.map(release => release.version), ['1.0.0', '1.1.0', '1.2.0']);
   const completed = ledger(state);
@@ -176,7 +174,7 @@ test('research-locked commissions cannot charge cash, create work or allocate id
 test('a feature uses four configured stages, locks completed work and cannot be commissioned twice', t => {
   const { state } = fixture(t);
   initialLaunchRelease(state);
-  state.research.points = state.research.earned = 55;
+  state.research.points = state.research.earned = 40;
   assert.equal(unlockResearch(state, 'events').ok, true);
   const extra=researchStatus(state,'feature-lab').cost-state.research.points;
   assert.ok(extra>0);

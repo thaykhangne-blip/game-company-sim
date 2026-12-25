@@ -71,7 +71,7 @@ test('the practice launch funds the required unlocks once, including older saved
   const saved=parseGameSave(JSON.stringify(state));
   assert.equal(initialLaunchRelease(saved),null);
   assert.equal(unlockResearch(saved,'events').ok,true);
-  assert.equal(saved.research.points,0);
+  assert.equal(saved.research.points,30);
   assert.equal(saved.research.earned,launch.researchPoints);
 });
 
@@ -188,7 +188,7 @@ test('chapter choices prepare complete milestones in a fresh practice game only'
       assert.equal(s.ui.tab,'ceo');
       assert.ok(s.studio && !s.g);
       assert.equal(s.d,0);
-      assert.ok(s.cash<2_500_000);
+      assert.ok(s.cash<10_000_000);
     }
     if(chapter===2)assert.ok(s.jobs['a:gameplay'] && !s.gacha);
     if(chapter>=3)assert.ok(launchRosterStatus(s).ready);

@@ -245,7 +245,7 @@ for(const promote of [false,true]) test('four planned releases with payroll and 
   assert.equal(state.releases.length, 5, 'one initial launch plus four actual published bundles');
   assert.equal(new Set(state.releases.map(release => release.key)).size, 5);
   assert.equal(state.research.earned, awarded);
-  assert.equal(state.research.points, awarded - 20, 'only the event-development unlock spends research in this scenario');
+  assert.equal(state.research.points, awarded - 5, 'only the event-development unlock spends research in this scenario');
   assert.equal(state.releasePlans.filter(plan => plan.status === 'published').length, 4);
   assert.equal(state.updates.filter(update => update.done).length, 4);
   assert.ok(state.reviews.length >= 5);

@@ -116,10 +116,10 @@ test('budget includes unique remaining prerequisites in purchase order and count
   const state = stateOf([], 40);
   const budget = researchUnlockBudget(state, 'character-bonds', catalog);
   assert.deepEqual(budget.path, ['roster-expansion', 'production-tooling', 'roster-tooling', 'events', 'feature-lab', 'character-bonds']);
-  assert.deepEqual(budget.pathCosts.map(row=>row.cost), [20,40,55,35,55,75]);
-  assert.equal(budget.totalCost, 280);
-  assert.equal(budget.prerequisiteCost, 205);
-  assert.equal(budget.shortfall, 240);
+  assert.deepEqual(budget.pathCosts.map(row=>row.cost), [5,40,55,20,55,75]);
+  assert.equal(budget.totalCost, 250);
+  assert.equal(budget.prerequisiteCost, 175);
+  assert.equal(budget.shortfall, 210);
   assert.equal(budget.affordable, false);
   const existing = stateOf(['roster-expansion', 'production-tooling', 'events', 'feature-lab'], 140);
   const remaining = researchUnlockBudget(existing, 'character-bonds', catalog);

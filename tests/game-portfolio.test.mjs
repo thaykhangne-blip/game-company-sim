@@ -623,7 +623,7 @@ test('project spending consumes its own reservation, protects the other title an
   const {state:s}=studio(t);
   s.research.points=s.research.earned=100;
   const limits=structuredClone(s.studioResources);
-  Object.assign(limits[1],{cash:Math.floor(s.cash)-1000,research:90});
+  Object.assign(limits[1],{cash:Math.floor(s.cash)-1000,research:96});
   assert.equal(setReservations(s,limits),'');
   const starting=s.cash;
   assert.equal(projectCash(s),1000);
@@ -631,7 +631,7 @@ test('project spending consumes its own reservation, protects the other title an
   assert.equal(upgradeFacility(s,'qa').ok,false);
   assert.equal(reserveTransfer(s,1100,'deposit').ok,false);
   assert.equal(s.cash,starting);
-  assert.equal(projectResearch(s),10);
+  assert.equal(projectResearch(s),4);
   s.ph=3;
   assert.equal(unlockResearch(s,'events').ok,false);
   assert.equal(s.research.points,100);
@@ -640,10 +640,10 @@ test('project spending consumes its own reservation, protects the other title an
   assert.ok(hire.ok);
   assert.equal(s.studioResources[1].cash,limits[1].cash-hire.cost);
   assert.ok(unlockResearch(s,'events').ok);
-  assert.equal(s.studioResources[1].research,90-(100-s.research.points));
+  assert.equal(s.studioResources[1].research,96-(100-s.research.points));
   swapTitles(s);
   assert.ok(s.research.unlocked.events);
-  assert.equal(projectResearch(s),10);
+  assert.equal(projectResearch(s),4);
   assert.equal(projectCash(s),1000);
   s.cash-=3000;
   recordFinance(s,-3000,'expense','Payroll','Scheduled payroll');

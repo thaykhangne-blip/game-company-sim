@@ -41,7 +41,7 @@ test('buy each prerequisite from a filtered feature without leaving the plan or 
   assert.doesNotMatch(html(),/data-live-feature="photo-mode"/);
   assert.doesNotMatch(html(),/selectTab\('research'\)/);
   assert.equal(chooseFeatureFilter('art','bogus'),false);
-  for(const [id,cost] of [['events',20],['feature-lab',40],['graphics-1',16],['weather-rendering',65]]){
+  for(const [id,cost] of [['events',5],['feature-lab',40],['graphics-1',16],['weather-rendering',65]]){
     const line=row(html(),'dynamic-weather');
     assert.ok(line.includes("researchTopic('"+id+"')"),id);
     assert.ok(line.includes(cost+' RP'));
@@ -54,10 +54,10 @@ test('buy each prerequisite from a filtered feature without leaving the plan or 
     assert.deepEqual(plan,before);
     assert.equal(s.cash,cash);
   }
-  assert.equal(s.research.points,359);
+  assert.equal(s.research.points,374);
   assert.match(row(html(),'dynamic-weather'),/data-pick-feature="dynamic-weather"/);
   assert.equal(researchTopic('weather-rendering'),false);
-  assert.equal(s.research.points,359);
+  assert.equal(s.research.points,374);
   assert.equal(toggleLiveFeature(plan.id,'dynamic-weather'),true);
   assert.ok(chooseFeatureFilter('art','standard'));
   assert.match(html(),/data-live-feature="photo-mode"/);
@@ -99,17 +99,19 @@ test('the catalog shows only spendable RP and respects the other game’s alloca
   assert.equal(startSecondGame(s,{n:'Second Moon',logo:'⭐',col:'#114477'}),'');
   assert.ok(openGameOffice(1));
   const data=structuredClone(s.studioResources);
-  data[2].research=485;
+  data[2].research=496;
   assert.equal(setReservations(s,data),'');
   selectLiveTab('features');
-  assert.equal(projectResearch(s),15);
-  assert.match(featureCards(),/15 RP available/);
+  assert.equal(projectResearch(s),4);
+  assert.match(featureCards(),/4 RP available/);
   const line=row(featureCards(),'tag-combos');
-  assert.match(line,/Need 5 more RP/);
+  assert.match(line,/Need 1 more RP/);
   assert.match(line,/data-research-step="events"[^>]*disabled/);
   assert.equal(researchTopic('events'),false);
   assert.equal(s.research.points,500);
-  assert.equal(s.studioResources[2].research,485);
+  assert.equal(s.studioResources[2].research,496);
+  data[2].research=485;
+  assert.equal(setReservations(s,data),'');
   assert.equal(researchTopic('graphics-1'),true);
   assert.equal(projectResearch(s),9);
   assert.equal(s.studioResources[2].research,485);

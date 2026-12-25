@@ -231,8 +231,9 @@ test('managers favor shipped branches and RPG mechanics, never duplicate a launc
 
 test('a bugfix plan keeps its quality patch pipeline and blocks all feature picks',t=>{
   const {state,pick}=studio(t,['tutorial'],'hotfix');
+  const cash=state.cash;
   assert.equal(pick('training-arena').ok,false);
   assert.match(featureCards(),/commissionUpdate\('patch'\)/);
   assert.doesNotMatch(featureCards(),/data-pick-feature/);
-  assert.equal(state.cash,2500000);
+  assert.equal(state.cash,cash);
 });

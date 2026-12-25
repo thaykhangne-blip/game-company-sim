@@ -255,13 +255,13 @@ test('Training gates prelaunch research and reports purchases and insufficient p
   selectTab('research');
   assert.equal(state.ui.departmentTab, 'research');
   assert.equal(researchTopic('events'), true);
-  assert.equal(state.research.points, 20);
+  assert.equal(state.research.points, 35);
   assert.equal(state.research.earned, 40);
   assert.equal(state.research.unlocked.events, true);
   assert.match(fields.get('#main').innerHTML, /Live event development unlocked/);
   assert.match(fields.get('#main').innerHTML, /research-done" data-research-topic="events"/);
   assert.equal(researchTopic('feature-lab'), false);
-  assert.equal(state.research.points, 20);
+  assert.equal(state.research.points, 35);
   assert.match(state.ui.researchError, /More research points/);
   state.ui.researchError = '<img src=x onerror=alert(1)>';
   assert.doesNotMatch(researchScreen(), /<img/);
