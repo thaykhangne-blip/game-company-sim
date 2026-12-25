@@ -608,7 +608,7 @@ function tick(){if(runtime.S.over||runtime.modalOpen||!runtime.S.g||(document.hi
  if(runningAtStart>0)void autosaveAfterSimulation();
 }
 function setSpeed(s){if(![0,1,2].includes(s))return false;
- if (s>0 && (runtime.S.over || presentPortfolioResult())) return false;
+ if (s>0 && (!runtime.S.g || runtime.S.over || presentPortfolioResult())) return false;
  if (s>0 && hasPendingSalesReports(runtime.S)) {
    runtime.speed=0;
    clearInterval(runtime.timer);runtime.timer=null;

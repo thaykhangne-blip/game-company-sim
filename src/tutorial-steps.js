@@ -52,8 +52,11 @@ function modalStep(s, view) {
   if (get('#md #pitch-results:not([hidden])')) return prompt('#md > div','Create the CEO Brief',
     'Review the meeting results. Production still needs your approval.',
     {editor:true,allow:'.modal-actions button:first-child'});
-  if (get('#md .studio-create-form')) return prompt('#md > div','Pitch meeting · Create a practice studio',
-    'Keep or change the sample names, then review the pitches. You’ll choose the concept next.',
+  if (get('#md #studio-name')) return prompt('#md > div','Create a practice studio',
+    'Choose a company and CEO name to open your office.',
+    {editor:true,allow:'.studio-create-form, .modal-actions button:first-child'});
+  if (get('#md .studio-create-form')) return prompt('#md > div','Pitch your first game',
+    'Choose a game title and review the pitches. You’ll choose the concept next.',
     {editor:true,allow:'.studio-create-form, .modal-actions button:first-child'});
   if (get('#md #framework-package')) return prompt('#md > div','Build your combat framework',
     'Edit a preset or choose Original framework. Fill all four lists, then save.',
@@ -300,6 +303,8 @@ export function tutorialStep(s,view) {
   // Let the player acknowledge the real launch and release reports first.
   if (validChapter(chapter) && (guideChapter(s)>chapter || s.releasePlans?.[0]?.status==='published'))
     return {finish:true,chapterDone:true,title:guideChapters[chapter]+' complete'};
+  if (!s.g && s.studio) return resolveTarget(prompt('#create-first-game','Create a game',
+    'You can hire before the first pitch. In practice, start with the pitch and hire your team next.'));
   if (!s.g) return resolveTarget(prompt('#splash .big','Start practice',
     chapter===0?'Create a studio, choose a setting and combat style, then pick a gameplay feature.' :
       'Follow the highlights to launch a game and ship its first update. You can exit practice at any time.'));

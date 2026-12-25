@@ -49,7 +49,9 @@ function departmentWorkspace(state=runtime.S) {
     '<section class="c empty-state">Department section unavailable.</section>';
   return '<header class="workspace-header department-workspace-header"><div>' +
     '<h2>' + esc(LABELS[id]||id) + '</h2>' +
-    '</div>' + (id==='social-community' ? socialGameSwitch(state) : '') + '</header>' +
+    '</div>' + (id==='social-community' ? socialGameSwitch(state) : '') +
+    (!state.g && state.studio ? '<button type="button" class="bt on" onclick="setup()">Create a game</button>' : '') +
+    '</header>' +
     (tabs.length>1 ? '<nav class="subnav department-workspace-subnav" aria-label="' +
       esc(LABELS[id])+' sections">' +
       tabs.map(tab=>'<button type="button" class="bt subnav-button' +

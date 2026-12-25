@@ -176,7 +176,7 @@ test('Staff and Facilities remain accessible before creating a game', t => {
   state.st = { des: 0, art: 0, eng: 0, cm: 0 };
   for (const tab of ['recruitment', 'staff', 'facilities']) {
     selectTrainingTab(tab);
-    assert.match(fields.get('#main').innerHTML, /Create a game to manage staff/);
+    assert.match(fields.get('#main').innerHTML, /Create a studio to manage staff/);
     assert.match(fields.get('#main').innerHTML, /onclick="setup\(\)"/);
     assert.doesNotMatch(fields.get('#main').innerHTML, /MAKE A GAME/);
     assert.equal(state.staff, undefined);

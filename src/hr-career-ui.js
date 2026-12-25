@@ -1,3 +1,4 @@
+import { hasStudio } from './studio-identity.js';
 import { projectCash } from './company-resources.js';
 import { runtime } from './state.js';
 import { esc } from './utils.js';
@@ -11,7 +12,7 @@ import { currentProfile, validEmployeeWellbeing, employeeProgress, leaveCoverage
 
 const weekOf = state => Math.floor(Math.max(0, state?.d || 0) / 7) + 1;
 const money = amount => '$' + amount.toLocaleString('en-US');
-const ready = state => state?.g && (!state.employeeWellbeing || validEmployeeWellbeing(state));
+const ready = state => hasStudio(state) && (!state.employeeWellbeing || validEmployeeWellbeing(state));
 function message(state) {
   const ui = state?.ui || {};
   return (ui.hrError ? '<p class="bad" role="alert">' + esc(ui.hrError) + '</p>' : '') +

@@ -75,8 +75,30 @@ export function refreshGameOverview(state) {
   });
 }
 
+function studioOffice(state) {
+  const team = staffSummary(state);
+  const departments = departmentRoster(state);
+  const heads = departments.filter(dept=>dept.managerId).length;
+  return '<header class="workspace-header office-heading"><h2>CEO Office</h2></header>' +
+    '<div class="ceo-office-content" data-studio-office>' +
+    '<section class="c workspace-panel ceo-project-launcher">' + worldArt() +
+    '<div class="workspace-header"><div><h3>Your first game</h3>' +
+    '<p class="mu">Hire your team now or start with a game pitch.</p></div></div>' +
+    '<div class="workspace-actions">' +
+    '<button type="button" class="bt on ceo-project-primary" id="create-first-game" onclick="setup()">' +
+      uiIcon('launch') + 'Create a game</button>' +
+    '<button type="button" class="bt" onclick="selectTrainingTab(\'recruitment\')">Recruit staff</button>' +
+    '<button type="button" class="bt" onclick="selectTrainingTab(\'managers\')">Appoint managers</button></div></section>' +
+    '<section class="c workspace-panel"><h3>Studio team</h3><div class="m workspace-stats">' +
+    '<div><span class="mu">Employees</span><b>' + team.headcount + ' / ' + team.headcountLimit + '</b></div>' +
+    '<div><span class="mu">Department heads</span><b>' + heads + ' / ' + departments.length + '</b></div>' +
+    '<div><span class="mu">Weekly payroll</span><b>' + $f(team.payroll) + '</b></div>' +
+    '<div><span class="mu">Weekly upkeep</span><b>' + $f(team.facilityUpkeep) + '</b></div></div></section></div>';
+}
+
 function ceoOfficeScreen() {
   const state = runtime.S;
+  if (!state.g && state.studio) return studioOffice(state);
   const active = (state.releasePlans || []).find(plan =>
     ['draft', 'qa', 'ready'].includes(plan.status));
   const gameName = esc(state.g?.n || 'Your game');

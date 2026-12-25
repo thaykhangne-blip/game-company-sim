@@ -1,10 +1,8 @@
-import { C } from './config.js';
+import { validStudioIdentity } from './studio-identity.js';
 import { projectCash } from './company-resources.js';
 import { DEPARTMENTS } from './organization-model.js';
 import { managementCoverage } from './manager-coverage.js';
 import { startSecondGame } from './game-portfolio.js';
-import { initialMarket } from './market-model.js';
-import { initialFinance } from './finance-model.js';
 import { GAME_THEMES, RPG_TYPES } from './game-concept.js';
 import { launchQuote, setLaunchSelection } from './launch-features.js';
 import { launchFeatureProposal } from './manager-launch-features.js';
@@ -34,7 +32,7 @@ export function pitchAgenda(state,mode,series='minor',week) {
   const plan=live ? {id:(state.releasePlanId||0)+1,status:'draft',versionBump:series,updateKind:'major',
     targetWeek:week,flagshipRequired:true,limitedRosterPolicy:1,bannerRequired:true,contentKeys:[],bugFixIds:[],bannerIds:[]} : null;
   const source=live ? {...state,releasePlans:[...state.releasePlans,plan]} :
-    {...state,ph:0,cash:mode==='first'?C.cash:state.cash,g:{mechanics:'action-rpg'},launchFeatures:[],items:[],jobs:{}};
+    {...state,ph:0,g:{mechanics:'action-rpg'},launchFeatures:[],items:[],jobs:{}};
   const auth=live ? initialLiveApproval(source,plan) : initApproval(source);
   const d=auth.directives;
   const v={...d.targets,budget:d.budget,quality:d.quality,strategy:d.strategy,workforce:d.workforce};
@@ -131,11 +129,8 @@ export function preparePitch(state,agenda,details) {
       const error=startSecondGame(next,details.game,details.hire);
       if(error)return {error};
     } else {
-      if(next.g || next.ph!==0)return {error:'A studio already exists.'};
-      next.cash=C.cash;
-      next.finance=initialFinance(next);
-      next.market=initialMarket();
-      next.studio=details.studio;
+      if(next.g || next.ph!==0 || !validStudioIdentity(next.studio))
+        return {error:'Open the first game from your studio.'};
       next.g={...details.game,mon:1,theme:null,mechanics:null};
       next.launchFeatures=[];
       next.executivePlanning={version:1,launch:initApproval(next)};

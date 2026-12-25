@@ -18,9 +18,13 @@ Practice runs at 5× or 15× and leaves guest and cloud saves untouched. Press *
 
 Guests and signed-in players can use **Settings → Replay tutorial** for the full walkthrough or **Choose a chapter** for Studio & concept, Hiring, Production, Launch, First update or Release. Each chapter starts with the earlier work prepared. Replay that chapter or continue with your practice choices. Finishing or leaving practice returns you to the same game and tab with the clock paused. Unsaved work stays in place.
 
+### Starting a studio
+
+Enter the company and CEO names to open **CEO Office**. Your studio starts with $2.5 million. You can recruit employees and appoint department heads in **Human Resources** before you choose **Create a game**. Hiring fees come out of your starting funds.
+
 ### Pitch meetings
 
-**Create new game** and **Create new update** open a meeting with six departments. Available managers present their recommendations. You cover any vacant seats. Choose **OK** or **Edit** on a pitch, then **OK all & review** to accept the remaining proposals. You can compare feature and major update plans without losing edits to either one.
+**Create a game**, **Create new game** and **Create new update** open a meeting with six departments. Available managers present their recommendations. You cover any vacant seats. Choose **OK** or **Edit** on a pitch, then **OK all & review** to accept the remaining proposals. You can compare feature and major update plans without losing edits to either one.
 
 **Meeting results** shows the terms before you commit. Choose **Edit meeting** to revise them or **Create CEO Brief** to open the editable draft. Cancelling leaves the game and studio funds untouched. Hiring an optional second-game crew costs money when you confirm. Production still needs your approval.
 

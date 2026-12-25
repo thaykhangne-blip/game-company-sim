@@ -1,3 +1,4 @@
+import { hasStudio } from './studio-identity.js';
 import { runtime } from './state.js';
 import { esc, $f } from './utils.js';
 import { R, hud } from './ui.js';
@@ -45,7 +46,7 @@ function internshipRows(summary) {
     '</tbody></table></div>';
 }
 function workforceTeamsScreen(state=runtime.S) {
-  if(!state?.g)return '<section class="c empty-state">Create a game to organize teams.</section>';
+  if(!hasStudio(state))return '<section class="c empty-state">Create a studio to organize teams.</section>';
   const data=workforceSummary(state),notice=state.ui?.workforceError||state.ui?.workforceMessage;
   return (state.otherGame?'<section class="c workspace-panel portfolio-start"><h3>'+esc(state.g.n)+
     '</h3><button type="button" class="bt" onclick="openGameTeams()">Move staff between games</button></section>':'')+
@@ -85,7 +86,7 @@ function resultNotice(result, success) {
   R();hud();return result.ok;
 }
 function ready() {
-  return runtime.S?.g&&validStaffState(runtime.S)&&validWorkforce(runtime.S);
+  return hasStudio(runtime.S)&&validStaffState(runtime.S)&&validWorkforce(runtime.S);
 }
 function hireWorkforceIntern(role) {
   if(!ready())return resultNotice({ok:false,error:'Workforce records need recovery.'},'');

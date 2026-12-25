@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { gameFixture } from './helpers/game-fixture.mjs';
 import { practiceDialog } from './helpers/practice-dialog.mjs';
-import { runtime } from '../src/state.js';
+import { runtime, freshState } from '../src/state.js';
 import { settingsScreen } from '../src/settings.js';
 import { activateCloudSession, clearCloudSession } from '../src/cloud-save.js';
 import { bootAccountMode, renderAccountPanel, openAccountPanel, accountView, accountContinueGuest,
-  accountLogOut, accountSubmit, accountCancelLogin, accountStartTutorial } from '../src/account-ui.js';
+  accountLogOut, accountSubmit, accountCancelLogin, accountStartTutorial, accountOpenCloud } from '../src/account-ui.js';
 
 const TOKEN='Z'.repeat(43);
 const USER={id:'507f1f77bcf86cd799439011',email:'player@example.com',name:'Player'};
@@ -215,6 +215,31 @@ test('login and registration offer optional practice before the real game and gu
     }
     await accountCancelLogin();
   }
+});
+
+test('a studio without a game can be imported or reopened without starting a pitch',async t=>{
+  const {fields}=gameFixture(t,0);
+  const {root}=browser(t);
+  runtime.accountMode='guest';
+  runtime.storageMode='indexeddb';
+  runtime.S=freshState();
+  runtime.S.studio={name:'Guest company',ceo:'Rei'};
+  const remote=freshState();
+  remote.studio={name:'Cloud company',ceo:'Aya'};
+  remote.settings.autoSave=false;
+  const save={revision:3,snapshot:JSON.stringify(remote)};
+  const original=globalThis.fetch;
+  t.after(()=>{globalThis.fetch=original;});
+  globalThis.fetch=async()=>Response.json({token:TOKEN,user:USER,save});
+  openAccountPanel();
+  accountView('login');
+  await accountSubmit({currentTarget:{elements:{namedItem:()=>null}}});
+  assert.match(root.innerHTML,/guest save/);
+  assert.equal(await accountOpenCloud(),true);
+  assert.equal(runtime.S.studio.name,remote.studio.name);
+  assert.equal(runtime.S.g,null);
+  assert.equal(runtime.modalOpen,false);
+  assert.match(fields.get('#main').innerHTML,/create-first-game/);
 });
 
 test('guest practice offers every chapter without opening a save or signing in',async t=>{

@@ -1,3 +1,4 @@
+import { hasStudio } from './studio-identity.js';
 import { projectCash, projectSeats } from './company-resources.js';
 import { financeTeamSupport } from './platform-fees.js';
 import { runtime } from './state.js';
@@ -26,8 +27,8 @@ function notices(state) {
 }
 
 function unavailableScreen(state, kind) {
-  if (!state?.g) return '<section class="c empty-state"><h3>Create a game to manage staff</h3>' +
-    notices(state || {}) + '<button type="button" class="bt" onclick="setup()">Create game</button></section>';
+  if (!hasStudio(state)) return '<section class="c empty-state"><h3>Create a studio to manage staff</h3>' +
+    notices(state || {}) + '<button type="button" class="bt" onclick="setup()">Create studio</button></section>';
   if (!validStaffState(state)) return '<section class="c empty-state"><h3>' + kind + ' records need attention</h3><p class="bad" role="alert">The saved staff records are invalid. Load a valid backup in Settings to continue.</p></section>';
   return '';
 }
@@ -348,8 +349,8 @@ function resultNotice(result, message) {
 }
 
 function ready() {
-  if (runtime.S?.g && validStaffState(runtime.S)) return true;
-  resultNotice({ ok: false, error: !runtime.S?.g ? 'Create a game before managing staff or facilities.' : 'The saved staff records are invalid.' }, '');
+  if (hasStudio(runtime.S) && validStaffState(runtime.S)) return true;
+  resultNotice({ ok: false, error: !hasStudio(runtime.S) ? 'Create a studio before managing staff or facilities.' : 'The saved staff records are invalid.' }, '');
   return false;
 }
 

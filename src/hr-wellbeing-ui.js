@@ -1,3 +1,4 @@
+import { hasStudio } from './studio-identity.js';
 import { projectCash } from './company-resources.js';
 import { runtime } from './state.js';
 import { esc, $f } from './utils.js';
@@ -25,7 +26,7 @@ function feedback(result, text) {
   R(); hud(); return result?.ok === true;
 }
 function available(state) {
-  if (!state?.g) return '<section class="c empty-state"><p>Create a game before managing employees.</p></section>';
+  if (!hasStudio(state)) return '<section class="c empty-state"><p>Create a studio before managing employees.</p></section>';
   if (state.employeeWellbeing && !validEmployeeWellbeing(state))
     return '<section class="c"><p class="bad">HR records need recovery. Load a valid backup from Settings.</p></section>';
   return '';

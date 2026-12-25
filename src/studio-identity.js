@@ -15,4 +15,8 @@ function validStudioIdentity(studio) {
   return !!studio && typeof studio === 'object' && !Array.isArray(studio) &&
     validField(studio.name, COMPANY_NAME_LIMIT) && validField(studio.ceo, CEO_NAME_LIMIT);
 }
+// A saved company can exist before its first title. Older games may have no studio field.
+export function hasStudio(state) {
+  return !!state?.g || validStudioIdentity(state?.studio);
+}
 export { COMPANY_NAME_LIMIT, CEO_NAME_LIMIT, normalizeStudioField, validStudioIdentity };

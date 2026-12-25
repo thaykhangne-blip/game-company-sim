@@ -212,9 +212,12 @@ test('creating a game from an older empty save grants the new starting fund thro
   assert.equal(runtime.S.cash, 500000, 'import alone preserves even an older empty save');
   setup();
   assert.doesNotMatch(fields.get('#md').innerHTML, /Monetization/);
+  assert.equal(runtime.S.cash,500000);
+  mc(0);
+  assert.equal(runtime.S.cash,2500000);
+  setup();
   fields.get('#gn').value = 'New funded studio';
   mc(0);
-  assert.equal(runtime.S.cash,500000);
   mc(0);
   assert.equal(runtime.S.g.n, 'New funded studio');
   assert.equal(runtime.S.g.mon, 1, 'new games use the neutral base monetization policy');
