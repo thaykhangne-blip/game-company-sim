@@ -24,7 +24,7 @@ const DEPARTMENT_WORKSPACES = [
   ...DEPARTMENTS.map(dept => dept.id), ...EXTRA_DEPARTMENT_VIEWS
 ];
 const DEPARTMENT_SUBTABS = Object.freeze({
-  development: ['metrics','research'],
+  development: ['metrics','research','released-roster','released-banners'],
   qa: ['metrics'], operations: ['metrics'], marketing: ['metrics'],
   hr: ['metrics',...HR_TABS.map(([id])=>id)],
   finance: ['metrics',...FINANCE_TAB_IDS],
@@ -34,7 +34,7 @@ const DEPARTMENT_SUBTABS = Object.freeze({
 function departmentSubtabs(state,id){
   const tabs=DEPARTMENT_SUBTABS[id];
   if (id==='finance' && !state?.otherGame) return tabs.filter(tab=>tab!=='resources');
-  return id==='development' && state?.ph!==3 ? tabs.filter(tab=>tab!=='research') : tabs;
+  return id==='development' && state?.ph!==3 ? ['metrics'] : tabs;
 }
 // The same tool can be opened from a department menu, an old save or a
 // shortcut. Keep the highlighted subtab and the embedded tool in sync.

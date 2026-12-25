@@ -95,11 +95,11 @@ function body(state,index,session) {
     results(state,index[session.kind],session[session.kind])+'</div>';
 }
 
-export function releasedCollection(state,index) {
+export function releasedCollection(state,index,{ standalone = false } = {}) {
   const size=index.entries.size;
   return '<section id="released-roster" class="c released-collection" tabindex="-1" aria-labelledby="collection-heading">'+
     '<div class="workspace-header"><h3 id="collection-heading">Released roster</h3>'+
-    (size?'<button class="bt"'+control('top')+'>Back to production ↑</button>':'')+'</div>'+
+    (size && !standalone?'<button class="bt"'+control('top')+'>Back to production ↑</button>':'')+'</div>'+
     (size?'<div class="collection-browser">'+body(state,index,sessionFor(state,index))+'</div>':
       '<p class="mu">Released characters and weapons will appear here.</p>')+'</section>';
 }
@@ -157,13 +157,14 @@ export function releasedRosterAction(sender) {
 
 export function captureCollectionFocus() {
   const element=document.activeElement;
-  if (!element?.closest?.('#released-roster') || !element.dataset?.galleryKey) return null;
-  return {game:runtime.S.g,key:element.dataset.galleryKey,start:element.selectionStart,end:element.selectionEnd};
+  const root = element?.closest?.('#released-roster, #released-banners');
+  if (!root || !element.dataset?.galleryKey) return null;
+  return {game:runtime.S.g,root:root.id,key:element.dataset.galleryKey,start:element.selectionStart,end:element.selectionEnd};
 }
 
 export function restoreCollectionFocus(saved) {
   if (!saved || saved.game!==runtime.S.g) return;
-  const node=findControl(document.querySelector('#released-roster'),saved.key);
+  const node=findControl(document.getElementById(saved.root),saved.key);
   node?.focus({preventScroll:true});
   if (saved.start!=null) node?.setSelectionRange(saved.start,saved.end);
 }
