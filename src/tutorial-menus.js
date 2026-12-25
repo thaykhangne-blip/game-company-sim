@@ -1,7 +1,7 @@
 // Keep the menu reference in the tutorial so players can look up a tab without leaving a task.
 export const menuGuide = {
   Studio: [
-    ['CEO Office','Start updates in Overview. Check Live performance, Post-release reviews and Decisions.'],
+    ['CEO Office','Recruit staff, appoint managers and create your first game. After launch, start updates in Overview.'],
     ['Launch-a-Game / Update','Manage the current game. After launch, look for the version number.'],
     ['Departments','Search for a tool or open a team dashboard.'],
     ['Chat','Answer requests or consult a hired advisor.'],
@@ -31,7 +31,7 @@ export const menuGuide = {
     ['Staff & Careers','Train, promote or dismiss employees.'],
     ['Facilities / Teams','Expand capacity, rotate teams, hire interns or outsource work.'],
     ['Wellbeing / Leave','Check morale and fatigue. Adjust workloads or grant time off.'],
-    ['Managers','Appoint department heads, set policies and review requests.'],
+    ['Managers','Hire or promote department heads. They present proposals at pitch meetings.'],
     ['Benefits / HR Cases','Set benefits and resolve staff concerns.']
   ]
 };

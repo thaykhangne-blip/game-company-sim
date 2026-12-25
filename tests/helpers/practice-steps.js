@@ -75,7 +75,7 @@ async function completeTutorial() {
   check(era?.opening?.discovery>0 && era.opening.returningPlayers>0,'Missing new or returning players');
   check(Math.abs((era.endPlayers-era.startPlayers)-(era.acquiredPlayers-era.lostPlayers))<1e-5,
     'Update audience does not match the change in active players');
-  check(completed.staff.employees.length===5 && !runtime.speed,'Incomplete hiring or clock still running');
+  check(completed.staff.employees.length===7 && !runtime.speed,'Incomplete hiring or clock still running');
   check(button('ready') && button('replay'),'Missing real game or replay option');
   check(!button('reset') && !button('continue'),'Practice still offers to replace a save');
 }
@@ -109,9 +109,36 @@ export async function advance() {
   if (get('#md:not([hidden]) #pitch-results:not([hidden])')) {
     check(get('#pitch-results').querySelectorAll('[data-pitch]').length===6,'Missing department pitches');
     get('#md .modal-actions button:first-child').click();
-  } else if (get('#md:not([hidden]) .studio-create-form')) {
-    if (get('#studio-name')) get('#studio-name').value='Practice only';
+  } else if (get('#md:not([hidden]) #studio-name')) {
+    check(!get('#pitch-room, #gn'),'Studio creation opened a game pitch');
+    get('#studio-name').value='Practice only';
     get('#md .modal-actions button:first-child').click();
+  } else if (target?.matches('.manager-appointment-row')) {
+    check(!runtime.S.g && runtime.S.staff.employees.length>=5,'Manager hire before staff or after game creation');
+    const select=target.querySelector('select');
+    select.selectedIndex=1;
+    const candidate=runtime.S.staff.candidates.find(c=>c.id===Number(select.value));
+    select.dispatchEvent(new Event('change',{bubbles:true}));
+    target.querySelector('button').click();
+    check(runtime.S.staff.employees.at(-1).name===candidate.name,'Manager selection was lost');
+  } else if (target?.matches('#create-first-game')) {
+    check(runtime.S.studio && !runtime.S.g && !runtime.S.d && runtime.S.staff.employees.length===7,
+      'First pitch must follow hiring');
+    target.click();
+    for (const id of ['hr','finance']) {
+      const head=runtime.S.staff.employees.find(e=>e.id===runtime.S.organization.managerIds[id]);
+      check(head?.role===id && get('#pitch-list [data-pitch="'+id+'"] .pitch-by').textContent===head.name,
+        'Hired manager missing from the pitch');
+    }
+  } else if (target?.matches('#gn')) {
+    target.value='Practice title';
+    button('next').click();
+  } else if (target?.matches('#pitch-list [data-pitch]')) {
+    target.querySelector('[data-pitch-action="ok"]').click();
+  } else if (get('#md:not([hidden]) #gn')) {
+    check(get('#gn').value==='Practice title' && get('#pitch-list [data-pitch="hr"][data-agreed="true"]') &&
+      get('#pitch-list [data-pitch="finance"][data-agreed="true"]'),'Skipped manager pitches');
+    target.click();
   } else if (get('#md:not([hidden]) #framework-package')) {
     await editFramework();
   } else if (runtime.speed) {

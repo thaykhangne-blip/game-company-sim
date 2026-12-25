@@ -1,8 +1,10 @@
 // Build only the selected practice scenario, in a freshly initialized child
 // runtime. Resolve prior milestones without advancing the player's calendar.
 import { runtime, rnd, wk } from './state.js';
-import { guideChapter, guidedLaunchFeatures, nextRecruit, starterTeam, validChapter } from './tutorial-model.js';
-import { initializeNewExecutivePlanning, approveExecutivePlan } from './executive-planning.js';
+import { guideChapter, guidedLaunchFeatures, nextRecruit, starterTeam, starterManagers, validChapter } from './tutorial-model.js';
+import { approveExecutivePlan } from './executive-planning.js';
+import { hireManagerCandidate } from './department-managers.js';
+import { pitchAgenda, preparePitch } from './pitch-meeting.js';
 import { chooseGameTheme, chooseGameMechanics } from './game-concept.js';
 import { setLaunchSelection } from './launch-features.js';
 import { refreshCandidates, recruitEmployee } from './studio-staff.js';
@@ -24,20 +26,28 @@ function requireStep(result) {
   return result;
 }
 
-function concept(s) {
-  s.firstGameGuide.intro=3;
+function hireTeam(s) {
   s.studio={name:'Aurora Games',ceo:'Alex Morgan'};
-  s.g={n:'Starfall Chronicles',logo:'⭐',col:'#7c5cff',mon:1};
-  s.ui={tab:'dev',devTab:'overview'};
-  requireStep(initializeNewExecutivePlanning(s));
+  s.ui={tab:'ceo',ceoTab:'overview'};
+  requireStep(refreshCandidates(s));
+  for (const _ of starterTeam) requireStep(recruitEmployee(s,nextRecruit(s)?.candidate?.id));
+  for (const {id} of starterManagers) {
+    const candidate=s.staff.candidates.find(person=>person.role===id);
+    requireStep(hireManagerCandidate(s,id,candidate?.id));
+  }
+}
+
+function firstPitch(s) {
+  const result=preparePitch(s,pitchAgenda(s,'first'),{
+    game:{n:'Starfall Chronicles',logo:'⭐',col:'#7c5cff'}
+  });
+  if (!result.next) throw Error(result.error || 'Could not prepare the first pitch.');
+  Object.assign(s,result.next);
+  s.firstGameGuide.intro=3;
+  s.ui.devTab='overview';
   requireStep(chooseGameTheme(s,'space'));
   requireStep(chooseGameMechanics(s,'action-rpg'));
   requireStep(setLaunchSelection(s,guidedLaunchFeatures('bosses')));
-  requireStep(refreshCandidates(s));
-}
-
-function hireTeam(s) {
-  for (const _ of starterTeam) requireStep(recruitEmployee(s,nextRecruit(s)?.candidate?.id));
   requireStep(approveExecutivePlan(s));
   requireStep(beginProd());
 }
@@ -110,7 +120,7 @@ export function prepareChapter(chapter) {
   const s=runtime.S;
   if (!validChapter(chapter) || runtime.accountMode!=='practice' || runtime.storageMode!=='practice' ||
       !s?.firstGameGuide || s.g || s.d) throw Error('A fresh practice studio is required.');
-  const milestones=[concept,hireTeam,production,launch,prepareUpdate];
+  const milestones=[hireTeam,firstPitch,production,launch,prepareUpdate];
   for (const prepare of milestones.slice(0,chapter)) prepare(s);
   requireStep(guideChapter(s)===chapter);
   s.firstGameGuide.chapter=chapter;

@@ -174,8 +174,22 @@ test('chapter choices prepare complete milestones in a fresh practice game only'
     assert.equal(s.firstGameGuide.chapter,chapter);
     assert.equal(runtime.speed,0);
     assert.equal(s.settings.autoSave,false);
-    assert.equal(s.staff?.employees.length||0,chapter>=2?5:0);
-    if(chapter===1)assert.equal(nextRecruit(s).role,'des');
+    assert.equal(s.staff?.employees.length||0,chapter>=1?7:0);
+    if(chapter>=1) {
+      assert.equal(nextRecruit(s),null);
+      for (const id of ['hr','finance']) {
+        const head=s.staff.employees.find(e=>e.id===s.organization.managerIds[id]);
+        assert.equal(head.role,id);
+        assert.equal(s.organization.managerProfiles[head.id].source,'hire');
+        if(chapter>=2)assert.equal(s.executivePlanning.launch.pitch.find(p=>p.id===id).speaker,head.name);
+      }
+    }
+    if(chapter===1) {
+      assert.equal(s.ui.tab,'ceo');
+      assert.ok(s.studio && !s.g);
+      assert.equal(s.d,0);
+      assert.ok(s.cash<2_500_000);
+    }
     if(chapter===2)assert.ok(s.jobs['a:gameplay'] && !s.gacha);
     if(chapter>=3)assert.ok(launchRosterStatus(s).ready);
     if(chapter===3)assert.ok(s.jobs.qa && !s.qa);

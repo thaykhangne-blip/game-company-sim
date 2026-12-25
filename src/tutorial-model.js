@@ -27,17 +27,17 @@ export function guidedLaunchFeatures(pick) {
 }
 
 export function guideChapter(state) {
-  if (!state.g) return 0;
-  if (!state.ph) return state.launchFeatures?.length ? 1 : 0;
+  if (!state.g && (!state.studio || nextRecruit(state) || nextManager(state))) return 0;
+  if (!state.ph) return 1;
   if (state.ph === 1) return 2;
   if (state.ph === 2) return 3;
   return state.releasePlans?.[0]?.contentKeys?.length ? 5 : 4;
 }
 
-export const guideChapters = ['Studio & concept', 'Hiring', 'Production', 'Launch', 'First update', 'Release'];
+export const guideChapters = ['Studio & hiring', 'First pitch', 'Production', 'Launch', 'First update', 'Release'];
 export const chapterTopics = [
-  'Choose a theme, combat style and features',
-  'Hire your team and approve the budget',
+  'Create a studio and hire staff and managers',
+  'Create a game, review pitches and approve the launch budget',
   'Set up gacha, design stages and build a roster',
   'Run QA and schedule the Standard banner',
   'Research, plan and commission new content',
@@ -60,6 +60,17 @@ export const starterTeam = [
   ['tester', 'tester', 'Tests releases for bugs.'],
   ['cm', 'community manager', 'Handles player feedback.']
 ];
+
+// These specialist managers pitch workload and spending while the player
+// still gets to commission the roster and events in the production lessons.
+export const starterManagers = [
+  {id:'hr', title:'HR', proposal:'workload policy'},
+  {id:'finance', title:'Finance', proposal:'spending limit'}
+];
+
+export function nextManager(state) {
+  return starterManagers.find(({id}) => !state.organization?.managerIds?.[id]);
+}
 
 export function nextRecruit(state) {
   const { employees = [], candidates = [] } = state.staff || {};
