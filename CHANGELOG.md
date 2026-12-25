@@ -6,6 +6,8 @@ For the current game state and upcoming work, see the [README](README.md) and [R
 
 ## Unreleased
 
+- Limited character banners now feature illustrated 5★ leads alongside their three 4★ companions. Preview the lineup in the editor, compare scheduled banners and revisit past lineups in history.
+
 - Browse the released roster as a portrait collection. Find characters and weapons by name, signature partner, element, role or version, then filter and group the results.
 - Open a profile to inspect stats, lore and linked signatures. Select a weapon to see its owner, or expand the quality and production reports.
 

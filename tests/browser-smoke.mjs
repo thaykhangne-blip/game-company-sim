@@ -1527,6 +1527,52 @@ try {
     { format: 'png', captureBeyondViewport: false }, sessionId);
   await writeFile('artifacts/browser-smoke/mobile-banner-calendar.png', Buffer.from(bannerShot.data, 'base64'));
 
+  // Two parallel placements, including one narrow week. Keep test data out of the real save.
+  for (const width of [1440, 390]) {
+    await send('Emulation.setDeviceMetricsOverride',
+      { width, height: width === 390 ? 844 : 900, deviceScaleFactor: 1, mobile: width === 390 }, sessionId);
+    const poster = await evaluate(`(async () => {
+      const old = window.runtime.S, state = window.runtime.S = structuredClone(old);
+      try {
+        state.settings.appearance = innerWidth < 600 ? 'light' : 'dark';
+        state.items.push(...['Ember', 'Sol & Luna', 'Tide'].map((n, i) => ({ id:i+3, t:'4c', r:4, n, done:1 })),
+          { id:6, t:'5c', r:5, n:'Nova', done:1, bannerTier:'special' });
+        const first = state.bans.find(b => b.id === 7);
+        first.pool = [3, 1, 4, 5];
+        state.bans.push({ ...first, id:9, pool:[6,5,4,3], item:6, name:'Starfall', w:1, slot:1 });
+        window.R({persist:false});
+        const root = document.querySelector('#banner-showcase');
+        const lead = root.querySelector('.banner-key-art .art-r5');
+        const image = new Image();
+        image.src = getComputedStyle(lead, '::before').backgroundImage.slice(5, -2);
+        await image.decode();
+        const rect = node => node.getBoundingClientRect();
+        const cast = [...root.querySelectorAll('.banner-companion .art-r4')];
+        const narrow = document.querySelector('[data-banner-timeline-id="9"]');
+        const result = {
+          art: image.src.endsWith('banner-heroes.webp') && image.naturalWidth >= 1000,
+          lead: root.querySelector('.banner-draft-featured').textContent,
+          stars: cast.length,
+          scale: cast.every(node => rect(node).width > 30 && rect(lead).width > 2 * rect(node).width),
+          fits: root.scrollWidth <= root.clientWidth + 1 && document.documentElement.scrollWidth <= innerWidth + 2,
+          week: narrow.querySelectorAll('.banner-mini .art-r4').length === 3 &&
+            rect(narrow.querySelector('.banner-mini')).bottom <= rect(narrow.querySelector('.banner-timeline-card-actions')).top + 1
+        };
+        root.querySelector('[aria-label="Next banner"]').click();
+        result.next = root.querySelector('.banner-draft-featured').textContent;
+        result.focus = document.activeElement === root.querySelector('[aria-label="Next banner"]');
+        document.querySelector('[data-banner-timeline-id="7"]').click();
+        result.restored = root.querySelector('.banner-draft-featured').textContent;
+        return result;
+      } finally {
+        window.runtime.S = old;
+        window.R({persist:false});
+      }
+    })()`);
+    assert.deepEqual(poster, { art:true, lead:'Celestial Hero', stars:3, scale:true, fits:true, week:true,
+      next:'Nova', focus:true, restored:'Celestial Hero' }, 'Banner Studio at ' + width + 'px · ' + JSON.stringify(poster));
+  }
+
   // The hero creator shows direct radio tags, not a dropdown or separate box.
   const tierPicker = await evaluate('(() => { const s = window.runtime.S;' +
     's.ph = 1; s.iid = Math.max(s.iid || 0, ...s.items.map(item => item.id || 0));' +
