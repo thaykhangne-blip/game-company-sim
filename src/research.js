@@ -8,10 +8,10 @@ import { completedResearchUpgrades, researchPrice } from './research-pricing.js'
 
 // One-time research unlocks. The balance values belong to the simulation.
 const RESEARCH = [
-  { id: 'roster-expansion', name: 'Roster expansion', cost: 20, requires: [],
+  { id: 'roster-expansion', name: 'Roster expansion', cost: 5, requires: [],
     description: 'Develop new characters and weapons after launch, using their individual production pipelines.',
     unlocks: ['character', 'weapon', 'roster'] },
-  { id: 'events', name: 'Live event development', cost: 20, requires: [],
+  { id: 'events', name: 'Live event development', cost: 5, requires: [],
     description: 'Commission flagship and general events with design, assets, implementation and testing.',
     unlocks: ['event'] },
   { id: 'world-expansion', name: 'World expansion', cost: 30, requires: [],
