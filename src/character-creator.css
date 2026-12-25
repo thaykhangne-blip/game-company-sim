@@ -172,3 +172,21 @@
 .roster-creator .signature-pick button { margin-left:auto; font-size:12px }
 /* The dialog has its own advisor button. Keep Chat clear of the pick on phones. */
 body:has(#md:not([hidden]) > .roster-creator) #advisor-chat-fab { visibility:hidden }
+
+#md > .commission-dialog { max-width:820px }
+#commission-editor { gap:12px; font-size:14px }
+#commission-editor .portrait-picker { margin:0 }
+.commission-fields {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px;
+}
+.commission-extras { display:flex; flex-wrap:wrap; gap:6px 14px; margin:0 }
+.commission-extras label { display:flex; align-items:center; gap:6px; min-height:36px }
+.commission-extras input { width:18px; height:18px; margin:0; accent-color:var(--brand) }
+.commission-change {
+  background:var(--ui-quiet); border-radius:10px; padding:10px 12px;
+  font-weight:600; overflow-wrap:anywhere;
+}
+@media(max-width:540px) {
+  .commission-fields { grid-template-columns:minmax(0,1fr) }
+  .commission-extras label { width:100% }
+}

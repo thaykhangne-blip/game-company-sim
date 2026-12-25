@@ -6,6 +6,8 @@ For the current game state and upcoming work, see the [README](README.md) and [R
 
 ## Unreleased
 
+- Edit commissioned heroes and weapons from their roster card or profile during launch development and live updates. Preview artwork, signature changes and additional production costs before saving. Existing jobs keep their progress and QA history.
+
 - Pick weapon artwork from all four settings or Classic, regardless of game genre. The 64 new designs work with both rarities, standalone commissions, paired signatures and existing weapons.
 - Released banners now has All, Live and Past tabs, a Reruns filter and illustrated tables. Compare sales across matching runs, expand a lineup and open a member’s profile.
 

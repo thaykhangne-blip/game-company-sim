@@ -44,6 +44,10 @@ In **Features**, choose a category and filter by **Standard**, **Recurring**, **
 
 In **Roster composition**, switch between **Characters** and **Weapons**. **Gaps** shows categories that nobody covers or has in production. Select a gap to review a 4★ or 5★ draft, or select a populated category or rarity to see its members. The forecast includes upcoming work. Only ready or released members affect gameplay.
 
+During launch development or a live update, choose **Roster → Edit commission** on a character or weapon, including one commissioned by a manager. Change the name, artwork, role or function, weapon type, banner type and notes. Heroes can also change element, synergy partner and variant origin. Check the preview for linked signatures, costs and work before **Save changes**.
+
+Rarity, production detail and special touches can change while work is underway. Increases cost extra. Cuts leave prior spending and completed work intact. Finished profiles remain editable until post-production or publication. Use **Reconfigure stage** for production methods and priorities.
+
 After launch, open **R&D Lab → Released roster** or scroll down in **Roster** to browse the portrait collection. Search a name or signature partner, then filter by rarity, banner type, role, element or weapon type. **Smart** groups recent additions first. Select a portrait to open the profile and follow the link between a character and their signature weapon.
 
 Open **Character portrait** in the creator or on a character profile. Mix the 16 Classic portraits with 16 each from Fantasy, Space, Urban and Dark Fantasy in any game. Preview your pick, then choose **Use portrait**. **Automatic** restores the default look.
