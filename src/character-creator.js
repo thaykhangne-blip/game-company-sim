@@ -122,7 +122,7 @@ function rosterCreator(session,{origin,entry,signature,production,reroll}) {
     esc(session.generatedName) + '"></div><div><span class="creator-label" id="'+tierKey+'-label">' +
     'Banner classification</span><div class="roster-tier-picker" role="radiogroup" aria-labelledby="'+tierKey+'-label">' +
     tierOptions + '</div></div></div>' +
-    (weapon ? signature : portraitPicker(state,{ id:state.iid + 1, t:type })) +
+    (weapon ? signature : '') + portraitPicker(state,{ id:state.iid + 1, t:type, type:suggestion.profile.type }) +
     (weapon?[...suggestion.fields].reverse():suggestion.fields).map(field=>combatChoices(session,field,reroll)).join('') +
     '<div class="creator-pair"><div><div class="creator-label"><label for="rs">Visual style</label>' +
     reroll('style','visual style') + '</div><select id="rs">' + STYLES.map(style=>'<option'+(session.style===style?' selected':'')+'>'+esc(style)+'</option>').join('') + '</select></div>' +
@@ -185,7 +185,11 @@ function equipPreview(plan,profile) {
       (heroes.length>names.length?'<span>+'+(heroes.length-names.length)+'</span>':'')+'</div>':'');
 }
 
-export function draftPortrait(session) {
+export function draftPortrait(session, paired = false) {
+  if (paired || session.type.endsWith('w')) return {
+    id:session.state.iid + (paired ? 2 : 1), t:session.type[0] + 'w',
+    weaponArtId:session.weaponArtId, type:$('#rt')?.value || session.suggestion.profile.type
+  };
   return {
     id:session.state.iid + 1, t:session.type, portraitId:session.portraitId,
     baseCharacterId:$('#r-character-origin-variant')?.checked ? Number($('#r-variant-base')?.value) : null
@@ -247,9 +251,11 @@ function refreshCreatorPreview(session) {
   }
   const fit = weapon?weaponFit(suggestion,profile):characterFit(suggestion,profile);
   const previous = suggestion.recent[0];
-  const preview = weapon ? { t:session.type, type:profile.type } : draftPortrait(session);
-  const summary = !weapon && $('#roster-draft .portrait-picker summary');
-  if (summary) summary.innerHTML = portraitSummary(state,preview);
+  const preview = draftPortrait(session);
+  const heroSummary = !weapon && $('#roster-draft [data-art-kind="character"] summary');
+  if (heroSummary) heroSummary.innerHTML = portraitSummary(state,preview);
+  const weaponSummary = $('#roster-draft [data-art-kind="weapon"] summary');
+  if (weaponSummary) weaponSummary.innerHTML = portraitSummary(state,weapon ? preview : draftPortrait(session,true));
   const icon = frameworkIcon(state.framework,weapon?'types':'elements',weapon?profile.type:profile.element);
   panel.innerHTML = '<div class="creator-identity">'+itemArt(state,preview,{icon})+'<div><strong>'+
     esc($('#rn').value.trim() || (weapon?'Unnamed weapon':'Unnamed character'))+'</strong><small>'+

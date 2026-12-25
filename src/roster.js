@@ -1,7 +1,7 @@
 import { releasedRosterIndex } from './released-roster.js';
 import { releasedProfile } from './released-profile.js';
 import { bindPortraitPicker, portraitPicker } from './portrait-picker.js';
-import { validPortrait, itemArt } from './gacha-art.js';
+import { validPortrait, validWeaponArt, itemArt } from './gacha-art.js';
 import { postProduction } from './production-phase.js';
 import { synergyLabel } from './character-synergy.js';
 import { configureManagerLaunchStages, managerLaunchRosterStatus } from './department-automation.js';
@@ -898,6 +898,7 @@ function addItem(type, editing = null, gapFields = null) {
       '<div class="signature-pick"><div id="paired-recommendation"></div>'+
       '<button type="button" class="bt" id="use-paired-pick">Use pick</button></div>'+
       '<div id="paired-coverage"></div>' +
+      portraitPicker(runtime.S,{ id:runtime.S.iid + 2, t:type[0] + 'w', type:session.suggestion.profile.type }) +
       '<div class="config-fields">' +
       '<label class="config-field"><span>Weapon name (optional)</span>' +
         '<input id="r-hero-weapon-name" maxlength="40" placeholder="Auto-generate a title" ' +
@@ -907,7 +908,7 @@ function addItem(type, editing = null, gapFields = null) {
         '<select id="r-hero-weapon-function">' +
         options(runtime.S.framework.functions || []) + '</select>' +
         '</label>' +
-      '<label class="config-field"><span>Weapon appearance</span>' +
+      '<label class="config-field"><span>Visual style</span>' +
         '<select id="r-hero-weapon-style">' + options(STYLES) + '</select></label>' +
       '<label class="config-field"><span>Weapon detail level</span>' +
         '<select id="r-hero-weapon-complexity">' + detailOptions(runtime.S,type[0]+'w') + '</select></label>' +
@@ -940,6 +941,11 @@ function addItem(type, editing = null, gapFields = null) {
     if (!weapon) bindPortraitPicker($('#roster-draft'),session.state,() => draftPortrait(session),choice => {
       if (!activeRosterDraft(type,session.token)) return;
       session.portraitId = choice;
+      refreshCreatorPreview(session);
+    });
+    bindPortraitPicker($('#roster-draft'),session.state,() => draftPortrait(session,!weapon),choice => {
+      if (!activeRosterDraft(type,session.token)) return;
+      session.weaponArtId = choice;
       refreshCreatorPreview(session);
     });
     bindRosterCreator($('#roster-draft'), () => applyRosterPick(type,session.token),
@@ -1140,9 +1146,6 @@ function commission(t) {
       ...(baseCharacter ? { baseCharacterId: baseCharacter.id, baseCharacterName: baseCharacter.n } : {}) } : {}),
     ...(planned ? { need: planned.job.need } : {}), productionCost: ownCost
   };
-  if (!weapon && rosterDraftSession?.state === state && rosterDraftSession.type === t &&
-      $('#roster-draft')?.dataset?.rosterSession === rosterDraftSession.token && validPortrait(rosterDraftSession.portraitId))
-    item.portraitId = rosterDraftSession.portraitId;
   const companion = paired ? {
     id: nextId + 1, t: paired.t, r: RO[paired.t][1], e: state.framework?.icons?.types?.[item.type] ? frameworkIcon(state.framework,'types',item.type) : '⚔️',
     n: paired.name, pw: 0, done: 0, element: undefined, role: paired.role,
@@ -1151,6 +1154,13 @@ function commission(t) {
     signatureCharacterId: item.id,
     weaponTier: bannerTier === 'standard' ? 'standard' : 'limited'
   } : null;
+  if (rosterDraftSession?.state === state && rosterDraftSession.type === t &&
+      $('#roster-draft')?.dataset?.rosterSession === rosterDraftSession.token) {
+    const { portraitId, weaponArtId } = rosterDraftSession;
+    if (!weapon && validPortrait(portraitId)) item.portraitId = portraitId;
+    const equipment = weapon ? item : companion;
+    if (equipment && validWeaponArt(weaponArtId)) equipment.weaponArtId = weaponArtId;
+  }
   const job = planned ? planned.job : createRosterJob(item);
   job.qualityManaged = true;
   const companionJob = companion ? paired.plan.job : null;
@@ -1185,12 +1195,14 @@ function commission(t) {
 // Changing the artwork is cosmetic, including for manager-created heroes.
 // Keep the original profile open and use the normal save/render path.
 function bindProfilePortrait(item) {
-  if (!item.t.endsWith('c')) return;
+  const weapon = item.t.endsWith('w');
+  const field = weapon ? 'weaponArtId' : 'portraitId';
+  const valid = weapon ? validWeaponArt : validPortrait;
   const state = runtime.S, game = state.g;
   bindPortraitPicker($('#md'),state,() => item,choice => {
     if (!runtime.modalOpen || runtime.S !== state || state.g !== game || !state.items.includes(item)) return;
-    if (choice === null) delete item.portraitId;
-    else if (validPortrait(choice)) item.portraitId = choice;
+    if (choice === null) delete item[field];
+    else if (valid(choice)) item[field] = choice;
     else return;
     R();
     rosterDetails(item.id);
