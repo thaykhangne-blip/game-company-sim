@@ -2,6 +2,7 @@ import { launchQuote, launchWork } from './launch-features.js';
 import { ASP } from './config.js';
 import { rosterProgress } from './roster-production.js';
 import { pendingDesignTabs } from './navigation.js';
+import { MARKETING_CAMPAIGNS } from './marketing.js';
 import { marketingActivitiesStatus } from './marketing-activities.js';
 import { postProductionAttention } from './post-production-attention.js';
 import { gameConceptStatus } from './game-concept.js';
@@ -181,12 +182,17 @@ function launchPlannerSnapshot(state,quote=launchQuote(state)) {
   };
   const marketing = marketingActivitiesStatus(state);
   const campaignRequired = phase === 2;
+  const plan=state.executivePlanning?.launch?.directives?.launchMarketing;
+  const campaign=MARKETING_CAMPAIGNS.find(c=>c.id===(state.marketingCampaign?.id||plan?.campaign));
+  const stream=plan?.livestream ? ' · Livestream '+(state.lw?'W'+state.lw:'on launch day') : '';
   const marketingTile = {
     id: 'marketing', label: 'Marketing', icon: '📣', required: campaignRequired,
     percent: campaignRequired ? (state.mk != null ? 100 : 0) :
       marketing.active.length ? Math.floor(marketing.active.reduce((n, entry) => n + entry.progress, 0) / marketing.active.length) :
         marketing.history.length ? 100 : 0,
-    status: campaignRequired ? (state.mk != null ? 'Launch campaign committed' : 'Choose launch campaign') :
+    status: campaignRequired ?
+      (state.mk != null ? (plan && campaign ? campaign.name : 'Launch campaign committed') : 'Choose launch campaign')+stream :
+      plan ? (campaign?.name||'Choose campaign later')+stream :
       marketing.active.length ? marketing.active.length + (marketing.active.length===1 ? ' active campaign' : ' active campaigns') :
         marketing.history.length ? 'Campaigns completed' : 'Optional campaigns',
     pending: 0, alert: campaignRequired && state.mk == null,

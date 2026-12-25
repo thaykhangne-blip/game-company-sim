@@ -1,3 +1,4 @@
+import { launchMarketingCost } from './launch-marketing.js';
 import { projectCash } from './company-resources.js';
 // Workspace routing is a view of the existing gates. The simulation still
 // validates every action when the player takes it.
@@ -66,7 +67,8 @@ export function launchAction(state,quote,missingStaff) {
     if(!gameConceptStatus(state).ready)return launch(0,'Review CEO Brief','brief',true);
     if(!quote.count)return launch(1,'Choose features','features',true);
     if(quote.cost>projectCash(state))return launch(1,'Reduce feature cost','features',true);
-    if(plan?.status!=='legacy' && quote.cost>plan?.directives?.budget)
+    const total=quote.cost+launchMarketingCost(plan?.directives);
+    if(plan?.status!=='legacy' && total>Math.min(projectCash(state),plan?.directives?.budget))
       return launch(0,'Review budget','brief',true);
     if(!isExecutiveAuthorized(state))return launch(0,'Review CEO Brief','brief',true);
     if(missingStaff)return action(1,'Hire specialists',"selectTrainingTab('recruitment')",'staff',true);

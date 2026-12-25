@@ -13,11 +13,13 @@ function launchMarketingScreen() {
   const state = runtime.S;
   if (!state?.g) return '';
   const saved = marketingSummary(state);
+  const stream=state.executivePlanning?.launch?.directives?.launchMarketing?.livestream?
+    '<p class="mu">Watch livestream · '+(state.lw?'Launch week '+state.lw:'Follows the release week')+'</p>':'';
   if (saved.committed) {
     const campaign = saved.preset;
     return '<section class="c"><div class="workspace-header"><div><h3>Launch campaign</h3><p class="mu">' +
       (saved.legacy ? 'Your original campaign is unchanged.' : 'Your launch campaign is confirmed.') +
-      '</p></div><span class="ok">Committed · locked</span></div><h4>' + esc(campaign?.name || saved.name) + '</h4>' +
+      '</p></div><span class="ok">Committed · locked</span></div><h4>' + esc(campaign?.name || saved.name) + '</h4>' + stream +
       (campaign ? '<p><b>Audience:</b> ' + esc(campaign.audience) + '</p><p><b>Creative:</b> ' + esc(campaign.creative) +
         '</p><p><b>Channel:</b> ' + esc(campaign.channel) + '</p>' : '') +
       '<div class="workspace-stats">' + metric('Campaign cost paid', $f(saved.cost)) + metric('Base campaign reach', count(saved.baseReach)) +
@@ -26,7 +28,7 @@ function launchMarketingScreen() {
   }
   if (state.ph !== 2) return '<section class="c"><h3>Launch marketing</h3><p class="mu">Choose your launch campaign after production.</p></section>';
   return '<section class="c"><div class="workspace-header"><div><h3>Choose a launch campaign</h3></div></div>' +
-    inlineAdvisor('marketing') +
+    stream + inlineAdvisor('marketing') +
     (state.ui?.marketingError ? '<p class="bad" role="alert">' + esc(state.ui.marketingError) + '</p>' : '') +
     '<div class="workspace-grid">' +
     MARKETING_CAMPAIGNS.map(campaign => {

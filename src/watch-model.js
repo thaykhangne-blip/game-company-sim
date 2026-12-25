@@ -14,6 +14,7 @@ function validWatchState(state){
   return record(ch)&&ch.version===1&&integer(ch.nextId)&&Array.isArray(ch.videos)&&
     ch.videos.length<=MAX_VIDEOS&&new Set(ch.videos.map(v=>v.id)).size===ch.videos.length&&
     ch.videos.every(v=>record(v)&&integer(v.id)&&v.id>0&&v.id<=ch.nextId&&
+      (v.launch===undefined||v.launch===true&&v.type==='livestream'&&v.planId==null)&&
       ['livestream','showcase'].includes(v.type)&&typeof v.title==='string'&&
       v.title.length>0&&v.title.length<=90&&
       (v.updateName==null||typeof v.updateName==='string'&&v.updateName.length<=90)&&
@@ -32,7 +33,34 @@ function validWatchState(state){
       (v.acknowledged==null||typeof v.acknowledged==='boolean'));
 }
 const videos=state=>state?.watchChannel?.videos||[];
-function videoForPlan(state,id){return videos(state).find(v=>v.type==='livestream'&&v.planId===id)||null;}
+function videoForPlan(state,id){return videos(state).find(v=>v.type==='livestream'&&!v.launch&&v.planId===id)||null;}
+
+// The first release has no update plan ID. Keep one Watch entry per title and
+// move its premiere with the planner until the game actually goes live.
+export function scheduleLaunchLivestream(state) {
+  const auth=state.executivePlanning?.launch;
+  if (auth?.status!=='approved' || !auth.directives.launchMarketing?.livestream ||
+      !state.lw || ![2,3].includes(state.ph)) return null;
+  const ch=ensureWatch(state);
+  let video=ch.videos.find(row=>row.launch);
+  if (video?.premiered) return null;
+  if (!video) {
+    if (ch.videos.length>=MAX_VIDEOS) return null;
+    video={id:++ch.nextId,type:'livestream',launch:true,createdDay:state.d,
+      title:(state.g.n+' · Launch livestream').slice(0,90),updateName:'Game launch',
+      premiered:false,prompted:false,acknowledged:false};
+    ch.videos.unshift(video);
+  }
+  const heroes=(state.items||[]).filter(item=>item.done && item.t==='5c').slice(0,3);
+  const events=(state.updates||[]).filter(row=>row.launchEvent && row.done);
+  const entries=[...heroes.map(item=>['r:'+item.id,item.n]),...events.map(row=>['u:'+row.id,row.name])]
+    .slice(0,MAX_HIGHLIGHTS).map(([key,name])=>[key,String(name).slice(0,90)]);
+  video.day=state.ph===3 ? state.d : (state.lw-1)*7;
+  video.contentNames=Object.fromEntries(entries);
+  video.highlights=Object.keys(video.contentNames);
+  video.others=[];
+  return video;
+}
 // Keep an unplayed developer livestream in the week immediately preceding
 // its release when a mandatory extension moves that release date.
 function moveLivestreamForDelay(state,planId,newReleaseWeek) {
@@ -145,7 +173,7 @@ function premiereScenes(state,video){
       {icon:'✨',title:'Showcase complete',detail:'Thanks for watching'}];
   }
   const lookup=new Map(Object.entries(videoContentNames(state,video)));
-  return [{icon:'🔴',title:'Developer update livestream',detail:video.title},
+  return [{icon:'🔴',title:video.launch?'Game launch livestream':'Developer update livestream',detail:video.title},
     ...video.highlights.map(key=>({icon:'🌟',title:'FEATURED HIGHLIGHT',detail:lookup.get(key)||'Featured addition'})),
     ...(video.others.length?[{icon:'📋',title:'Other update additions',
       detail:video.others.map(key=>lookup.get(key)||'Other addition').join(' · ')}]:[]),
@@ -154,7 +182,7 @@ function premiereScenes(state,video){
 function advanceWatch(state){
   let newlyPremiered=[];
   for(const video of videos(state)){
-    if(state.d>=video.day&&!video.premiered){
+    if(!video.launch&&state.d>=video.day&&!video.premiered){
       video.premiered=true;
       newlyPremiered.push(video);
     }

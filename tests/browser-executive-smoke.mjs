@@ -537,6 +537,8 @@ try {
   await evaluate('window.runtime.S.executivePlanning.launch.directives.notes="Legacy note"');
   await evaluate('(() => { document.querySelector("#ceo-strategy").value="roster";' +
     ' document.querySelector("#ceo-quality").value="polish";' +
+    ' document.querySelector("#ceo-launch-campaign").value="community";' +
+    ' document.querySelector("#ceo-launch-livestream").value="yes";' +
     ' document.querySelector("#ceo-budget").value="950000"; })()');
   await evaluate('document.querySelector(".ceo-scope-toggle").click()');
   assert.equal(await evaluate('document.querySelector(".ceo-scope-toggle").textContent'),'Edit');
@@ -557,6 +559,8 @@ try {
     'CEO directive restored from local save');
   assert.equal(await evaluate('window.runtime.S.executivePlanning.launch.directives.quality'),'polish');
   assert.equal(await evaluate('window.runtime.S.executivePlanning.launch.directives.notes'),'Legacy note');
+  assert.deepEqual(await evaluate('window.runtime.S.executivePlanning.launch.directives.launchMarketing'),
+    {campaign:'community',livestream:true});
 
   await evaluate('window.selectDevelopmentTab("brief")');
   // Verify the shipped styles and actual artwork, including both sprite sheets.
@@ -627,6 +631,8 @@ try {
   assert.equal(await evaluate('!document.querySelector("#md").hidden'),true,
     'one launch approval dialog opens');
   assert.equal(await evaluate('!!document.querySelector("[data-executive-report=launch]")'),true);
+  assert.match(await evaluate('document.querySelector("#md [data-executive-report]").innerText'),
+    /Community preview.*Launch day livestream/);
   await evaluate('window.mc(0)');
   await waitFor(() => evaluate('window.runtime.S.ph===1'),'CEO approval begins actual production');
   assert.equal(await evaluate('window.runtime.S.executivePlanning.launch.status'),'approved');

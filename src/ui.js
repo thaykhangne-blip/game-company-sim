@@ -943,12 +943,13 @@ function readinessPreproduction(quote) {
   const themeReady=concept.theme || concept.legacy, mechanicsReady=concept.mechanics || concept.legacy;
   const team=missing(), haveStaff=!team.length, planned=quote.count>0;
   const budget=auth && auth.status!=='legacy' ? auth.directives.budget : state.cash;
-  const limit=Math.min(projectCash(state),budget), affordable=planned && quote.cost<=limit;
+  const total=planCost();
+  const limit=Math.min(projectCash(state),budget), affordable=planned && total<=limit;
   const approved=isExecutiveAuthorized(state);
   const checks=[themeReady,mechanicsReady,haveStaff,planned,affordable,approved];
   const funds=!planned ? 'Select features to calculate cost' :
-    $f(quote.cost)+' of '+$f(limit)+(budget<projectCash(state)?' CEO budget':' available cash')+
-    (affordable?'':' · '+$f(quote.cost-limit)+' over');
+    $f(total)+' of '+$f(limit)+(budget<projectCash(state)?' CEO budget':' available cash')+
+    (affordable?'':' · '+$f(total-limit)+' over');
   return '<section class="c dashboard-compact" data-overview-section="planning-controls">' +
     '<div class="workspace-header"><h3>Before production</h3><span class="research-status">' +
     checks.filter(Boolean).length + ' / '+checks.length+' ready</span></div>' +
