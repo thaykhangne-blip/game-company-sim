@@ -70,8 +70,8 @@ function attentionItems(state,live,plan,readiness) {
         add(1,'🧪','Release QA available','Open the release planner to begin QA.',
           "selectLiveTab('releases')");
     }
-  } else if(state.ph===2) add(1,'🚀','Launch preparation',
-    'Review final QA, marketing, events and launch banners.',
+  } else if(state.ph===2) add(1,'🚀','Release Planner',
+    'Check launch readiness and set the release week.',
     "selectDevelopmentTab('overview')");
   else if(state.ph===1 && !(state.items||[]).length)
     add(1,'🌟','Create your roster','Commission characters and weapons.',

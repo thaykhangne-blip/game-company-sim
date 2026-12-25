@@ -68,7 +68,7 @@ test('Banners circle and subtab both show red ! in post-production until Standar
   assert.match(fields.get('#main').innerHTML,
     /Banners<span class="pending-design-mark" aria-hidden="true">!<\/span>/);
   assert.match(fields.get('#nav').innerHTML, /Standard launch banner required/);
-  assert.match(developmentScreen(), /5 required checks/);
+  assert.match(developmentScreen(), /data-readiness-tab="banners"[^>]*Required area/);
   assert.match(developmentScreen(), /Standard launch banner/);
   state.ui.devTab = 'banners';
   assert.match(bannerScreen(), /Required before launch/);

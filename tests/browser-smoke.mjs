@@ -586,7 +586,14 @@ try {
       const blockedInProduction = created && !window.placeLiveEvent(week);
       state.ph = 2;
       const blockedWithoutDate = created && !window.placeLiveEvent(week);
-      state.lw = week;
+      window.selectDevelopmentTab('overview');
+      const board=document.querySelector('[data-launch-release-planner]');
+      const picker=board.querySelector('.readiness-circle-scroll + .dashboard-launch-date');
+      const field=picker.querySelector('#launch-week');
+      field.value=week;
+      picker.querySelector('button').click();
+      if(state.lw!==week || document.querySelectorAll('#launch-week').length!==1 ||
+        board.innerText.includes('Launch preparation'))throw Error('Release week must be set below the readiness rings');
       window.selectDevelopmentTab('events');
       const placed = created && window.selectLiveEvent(eventId) && window.placeLiveEvent(week);
       const scheduled = created ? state.updates.at(-1).eventStartWeek : null;

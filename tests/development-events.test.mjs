@@ -248,7 +248,7 @@ test('post-production flags only commissioned launch events lacking scheduled da
   R();
   assert.match(developmentNav(), /Events<span class="pending-design-mark" aria-hidden="true">!<\/span>/);
   assert.match(fields.get('#nav').innerHTML, /commissioned launch events/);
-  assert.match(developmentScreen(), /Launch event schedule/);
+  assert.match(developmentScreen(), /data-readiness-tab="events"[^>]*2 commissioned launch events/);
   assert.match(developmentScreen(), /data-readiness-tab="events"/);
   assert.equal(setEventWeek(state,state.updates[0].id,14).ok,true);
   assert.match(postProductionAttention(state).events, /1 commissioned launch event/);

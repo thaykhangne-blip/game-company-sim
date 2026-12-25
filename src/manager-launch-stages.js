@@ -12,6 +12,12 @@ export function remainingLaunchBudget(state, approval) {
   const investment=preview ? launchQuote(state).cost : approval?.approvedReport?.financial?.plannedInvestment;
   if ((!preview && approval?.status!=='approved') || !Number.isFinite(investment) || investment<0) return 0;
   let remaining=approval.directives.budget-investment-(approval.retiredRosterCost||0);
+  for (const event of state.updates || []) {
+    if (!event.launchEvent) continue;
+    const cost=event.researchSnapshot?.cost;
+    if (!Number.isFinite(cost) || cost<0) return 0;
+    remaining-=cost;
+  }
   for (const item of state.items || []) {
     const paid=item.productionCost ?? item.cost ?? 0;
     if (!Number.isFinite(paid) || paid<0) return 0;

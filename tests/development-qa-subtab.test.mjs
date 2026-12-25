@@ -43,7 +43,11 @@ test('Post-production QA circle and stage warning open the QA & Polish tab', t =
   let overview = developmentScreen();
   assert.match(overview, /data-readiness-tab="qa"/);
   assert.match(overview, /onclick="selectDevelopmentTab\('qa'\)"/);
-  assert.match(overview, /Launch preparation/);
+  assert.doesNotMatch(overview, /Launch preparation/);
+  const board=overview.split('data-launch-release-planner="true"')[1].split('</section>')[0];
+  assert.match(board,/readiness-circle-scroll[\s\S]*<\/div><\/div><div class="dashboard-launch-date"/);
+  assert.match(board,/for="launch-week".*Release week.*id="launch-week".*onclick="setLaunch\(\)"/);
+  assert.equal(overview.match(/id="launch-week"/g).length,1);
   assert.doesNotMatch(overview, /data-qa-section="launch-qa"|data-detail-key="qa:quality"|Production testing and quality reports/);
   const pending = pendingDesignTabs(state);
   assert.equal(pending.qa, 1);

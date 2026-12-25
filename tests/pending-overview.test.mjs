@@ -137,14 +137,14 @@ test('pre-production uses compact checks; post-production checks QA and links to
     stages: [{ name: 'QA and polish', role: 'eng', need: 30, baseNeed: 30 }] };
   R();
   html = fields.get('#main').innerHTML;
-  for (const title of ['QA &amp; Polish', 'Launch-ready roster', 'Marketing campaign', 'Launch date',
-    'Standard launch banner']) {
-    assert.ok(html.includes(title), 'missing compact control: ' + title);
+  for (const area of ['qa','roster','marketing','banners','events']) {
+    assert.ok(html.includes('data-readiness-tab="'+area+'"'), 'missing readiness ring: ' + area);
   }
+  assert.doesNotMatch(html,/Launch preparation|readiness-check-grid/);
   assert.doesNotMatch(html, /data-qa-section="launch-qa"|Production testing and quality reports/,
     'QA stage controls and reports belong exclusively to the QA subtab');
-  assert.match(html, /Final QA must pass before launch/,
-    'launch preparation explicitly requires a passed QA check');
+  assert.match(html, /Final launch QA must pass before launch/,
+    'the QA ring explicitly requires a passed QA check');
   assert.match(html, /data-readiness-tab="qa"/);
   assert.match(html, /onclick="selectDevelopmentTab\('qa'\)"/);
   assert.doesNotMatch(html, /data-detail-key="overview:marketing"/,

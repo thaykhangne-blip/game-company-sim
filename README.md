@@ -22,7 +22,7 @@ Guests and signed-in players can use **Settings → Replay tutorial** for the fu
 
 ### Starting a studio
 
-Enter the company and CEO names to open **CEO Office**. Your studio starts with $2.5 million. You can recruit employees and appoint department heads in **Human Resources** before you choose **Create a game**. Hiring fees come out of your starting funds.
+Enter the company and CEO names to open **CEO Office**. Your studio starts with $10 million. You can recruit employees and appoint department heads in **Human Resources** before you choose **Create a game**. Hiring fees come out of your starting funds.
 
 ### Pitch meetings
 
@@ -34,7 +34,8 @@ Enter the company and CEO names to open **CEO Office**. Your studio starts with 
 
 1. Review the setting, combat and features in **Launch-a-Game → CEO Brief**. To handpick the whole feature list, choose **Edit → Choose in Features** in the Development pitch. Hire staff in **Human Resources → Recruitment**.
 2. Review the launch budget in **Release Planner** and start production. Set rates in **Engagement → Gacha & shop**, approve the design stages and open **Roster** to build your team of characters.
-3. Start **Production → Release QA** to lock the roster and features. Once QA passes, book a campaign, set a launch week and schedule the Standard banner. If time pauses, follow the **!** to the decision that needs you.
+3. Check **Events** during production. Your Live Operations manager or, if unavailable, your Development manager commissions the events approved in the CEO Brief within budget. You can also commission events yourself.
+4. Start **Production → Release QA** to lock the roster and features. In post-production, choose **Release week** directly below the readiness rings in **Release Planner**. Book a campaign and schedule the Standard banner and any launch events. If time pauses, follow the **!** to the decision that needs you.
 
 The notice above your workspace links to the next decision. When another game pauses the studio, the notice names the game and the task. Use its shortcut to switch directly to that decision. The clock stays paused until you resume it.
 
