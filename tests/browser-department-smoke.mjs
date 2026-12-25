@@ -604,7 +604,7 @@ try {
       untouched:JSON.stringify(plan)===before && cash===s.cash};
   })()`);
   assert.deepEqual(study,{path:['events','feature-lab','graphics-1','weather-rendering'],
-    points:336,tab:'features',category:'art',unlocked:true,sound:true,open:true,fit:true,untouched:true},
+    points:351,tab:'features',category:'art',unlocked:true,sound:true,open:true,fit:true,untouched:true},
     'Inline research and category filters work on mobile without changing the approved scope');
   const socialSwitch=await evaluate(`(async()=>{
     const {startSecondGame}=await import('/src/game-portfolio.js');

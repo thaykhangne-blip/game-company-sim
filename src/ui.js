@@ -17,7 +17,7 @@ import { projectWorkspaceNav, releaseTiming, isLaunchAspect } from './project-wo
 import { departmentNavigationBar, refreshOfficeSales } from './department-navigation.js';
 import { ceoOfficeScreen, refreshGameOverview } from './ceo-office-ui.js';
 import { departmentWorkspace } from './department-workspace.js';
-import { executiveWorkspace, toggleCEOProposal } from './executive-directives-ui.js';
+import { executiveWorkspace, launchEventEstimate, toggleCEOProposal } from './executive-directives-ui.js';
 import { authorizationFor, isExecutiveAuthorized, needsExecutiveApproval, requestExecutiveRevision } from './executive-planning.js';
 import { initialFinance } from './finance-model.js';
 import { normalizeStudioField, validStudioIdentity, hasStudio, COMPANY_NAME_LIMIT, CEO_NAME_LIMIT } from './studio-identity.js';
@@ -900,6 +900,7 @@ function readinessBoard(state,quote) {
           '<span class="readiness-circle-alert" aria-hidden="true">!</span>' : '') +
         '</button>';
     }) + '</div></div>' +
+    (state.ph===2 ? launchWeekControl(state) : '') +
     '</section>';
 }
 function openReadinessQA() {
@@ -1005,36 +1006,15 @@ function readinessQA() {
       '<p class="mu">' + (state.qa ? 'QA has passed.' :
         'QA starts when the game enters post-production.') + '</p>') + '</section>';
 }
-function readinessLaunch() {
-  const state = runtime.S;
-  const roster = launchRosterStatus(state), rosterOk = roster.ready, marketingOk = state.mk != null, weekOk = !!state.lw;
-  const standard = launchStandardBannerStatus(state);
-  const hasEvents = state.updates?.some(update => update.type === 'event' && update.launchEvent === true);
-  const eventWarning = hasEvents && postProductionAttention(state).events;
-  const checks = [!!state.qa, rosterOk, marketingOk, weekOk, standard.ready];
-  if(hasEvents)checks.push(!eventWarning);
-  return '<section class="c dashboard-compact" data-overview-section="launch-planning">' +
-    '<div class="workspace-header"><h3>Launch preparation</h3><span class="research-status">' +
-    checks.filter(Boolean).length + ' / ' + checks.length + ' required checks</span></div>' +
-    '<div class="readiness-check-grid">' +
-    readinessCheck('QA & Polish', !!state.qa, state.qa ?
-      'Passed' : 'Final QA must pass before launch', 'qa') +
-    readinessCheck('Launch-ready roster', rosterOk, rosterOk ?
-      launchRosterSummary(roster) + ' · ready to launch' :
-      launchRosterSummary(roster) + ' · characters only', 'roster') +
-    readinessCheck('Marketing campaign', marketingOk, marketingOk ?
-      'Confirmed' : 'Choose a launch campaign', 'marketing') +
-    readinessCheck('Launch date', weekOk,
-      weekOk ? 'Scheduled for week ' + state.lw : 'Choose an upcoming launch week') +
-    readinessCheck('Standard launch banner', standard.ready,
-      launchStandardBannerSummary(standard) + ' · At least one Standard banner required', 'banners') +
-    (hasEvents ? readinessCheck('Launch event schedule', !eventWarning,
-      eventWarning || 'All launch events scheduled', 'events') : '') + '</div>' +
-    '<div class="dashboard-launch-date"><label for="launch-week">Launch week</label>' +
-    '<input id="launch-week" type="number" min="' + (wk() + 1) + '" value="' +
-    (state.ui.lw > wk() ? state.ui.lw : state.lw || wk() + 4) + '" required step="1" oninput="this.setCustomValidity(\'\')" onchange="runtime.S.ui.lw=+this.value">' +
-    '<button class="bt" onclick="setLaunch()">' + (state.lw ? 'Change date' : 'Set date') +
-    '</button><small class="mu">Current week ' + wk() + '</small></div></section>';
+function launchWeekControl(state) {
+  const current=wk(), week=state.ui.lw>current ? state.ui.lw : state.lw>current ? state.lw : current+4;
+  return '<div class="dashboard-launch-date" data-overview-section="launch-planning">' +
+    '<label for="launch-week">'+uiIcon('planner')+'Release week'+
+    (state.lw?'':'<span class="pending-design-mark" aria-hidden="true">!</span>')+'</label>' +
+    '<input id="launch-week" type="number" min="' + (current+1) + '" value="' + week +
+      '" required step="1" oninput="this.setCustomValidity(\'\')" onchange="runtime.S.ui.lw=+this.value">' +
+    '<button type="button" class="bt on" onclick="setLaunch()">' + (state.lw ? 'Change week' : 'Set week') +
+    '</button><small class="mu">Current week ' + current + '</small></div>';
 }
 function readinessLive() {
   return '<section class="c dashboard-compact" data-overview-section="live-operations">' +
@@ -1064,7 +1044,7 @@ function developmentOverview() {
   const quote=launchQuote(state);
   return readinessBoard(state,quote) +
     (phase === 0 ? readinessPreproduction(quote) : phase === 1 ? readinessProduction() :
-      phase === 2 ? readinessLaunch() : readinessLive()) +
+      phase === 3 ? readinessLive() : '') +
     launchFeatureBreakdown(state,quote) + readinessPeople();
 }
 
@@ -1130,9 +1110,9 @@ function developmentScreen() {
   else if (devTab === 'roster') content = V.ros();
   else if (devTab === 'events') content = runtime.S.ph === 0 ?
     '<section class="c empty-state" data-development-events="locked"><h3>Events unlock in production</h3>' +
-    '<p>Begin game production to commission and schedule launch events.</p>' +
+    '<p>Begin game production to commission launch events. Choose their dates in post-production.</p>' +
     '<button type="button" class="bt" onclick="selectDevelopmentTab(\'overview\')">Go to Release Planner</button></section>' :
-    eventWorkspace(runtime.S);
+    launchEventEstimate(runtime.S) + eventWorkspace(runtime.S);
   else if (devTab === 'banners') content = bannerScreen();
   else if (devTab === 'economy') content = economyScreen();
   else if (devTab === 'marketing') content = marketingScreen();

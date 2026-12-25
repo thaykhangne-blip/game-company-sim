@@ -252,9 +252,9 @@ test('post-production QA and launch setup ! marks clear individually as checks a
   assert.match(developmentNav(), /Release Planner<span class="pending-design-mark" aria-hidden="true">!<\/span>/);
   assert.match(developmentNav(), /Release QA<span class="pending-design-mark"/);
   assert.equal(find(readinessSnapshot(state), 'qa').alert, true);
-  assert.match(developmentScreen(), /Marketing campaign<span class="pending-design-mark"/);
-  assert.match(developmentScreen(), /Launch date<span class="pending-design-mark"/);
-  assert.match(developmentScreen(), /Standard launch banner<span class="pending-design-mark"/);
+  assert.match(developmentScreen(), /data-readiness-tab="marketing"[^>]*Launch campaign required/);
+  assert.match(developmentScreen(), /Release week<span class="pending-design-mark"/);
+  assert.match(developmentScreen(), /data-readiness-tab="banners"[^>]*Standard launch banner required/);
   state.mk = 1;
   state.lw = 14;
   state.qa = 1;
@@ -263,6 +263,6 @@ test('post-production QA and launch setup ! marks clear individually as checks a
   assert.doesNotMatch(developmentNav(), /Release Planner<span class="pending-design-mark"/);
   assert.doesNotMatch(developmentNav(), /Release QA<span class="pending-design-mark"/);
   const html = developmentScreen();
-  assert.doesNotMatch(html, /Marketing campaign<span class="pending-design-mark"/);
-  assert.doesNotMatch(html, /Launch date<span class="pending-design-mark"/);
+  assert.doesNotMatch(html, /data-readiness-tab="marketing"[^>]*Launch campaign required/);
+  assert.doesNotMatch(html, /Release week<span class="pending-design-mark"/);
 });

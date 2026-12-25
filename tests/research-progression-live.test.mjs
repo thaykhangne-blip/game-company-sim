@@ -215,8 +215,8 @@ test('several real patch publications fund production research while every relea
     assert.equal(publishReleasePlan(state, plan.id).ok, false); assert.equal(state.research.points, points);
     if (release === 4) research(state, 'roster-expansion');
   }
-  assert.equal(state.research.points, 60);
-  research(state, 'roster-tooling'); assert.equal(state.research.points, 5);
+  assert.equal(state.research.points, 75);
+  research(state, 'roster-tooling'); assert.equal(state.research.points, 20);
   rosterFields(fields, 'Cycle-funded hero'); commission('4c');
   assert.equal(state.items[0].need, 6.992);
   assert.equal(state.releases.length, 9); assert.equal(state.research.earned, 120);
@@ -286,7 +286,7 @@ test('Training displays branch budgets and concrete benefits without changing re
   const { state } = gameFixture(t); state.research.points = state.research.earned = 40;
   const before = JSON.stringify(state), html = researchScreen();
   for (const label of ['Production methods', 'Roster development', 'Live operations', 'Game systems and stories',
-    'Bond stories', 'Branching quests', 'Cooperative raids', 'Endless expeditions', 'View unlock path', 'Remaining path: 280 RP', 'Technology roadmap']) {
+    'Bond stories', 'Branching quests', 'Cooperative raids', 'Endless expeditions', 'View unlock path', 'Remaining path: 250 RP', 'Technology roadmap']) {
     assert.ok(html.includes(label), label + ' appears in Training');
   }
   assert.match(html, /12\.6%/); assert.match(html, /10% less engineer work/);

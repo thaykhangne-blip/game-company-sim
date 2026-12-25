@@ -1,4 +1,5 @@
 import { launchRosterOrder, commissionLaunchRoster } from './manager-launch-roster.js';
+import { commissionLaunchEvents } from './manager-launch-events.js';
 import { ALLOCATION, controlsAllocation, forecastReservations } from './finance-allocation.js';
 import { configureLaunchDesigns } from './manager-launch-stages.js';
 import { guidedStudio } from './tutorial-model.js';
@@ -150,6 +151,24 @@ export function managerLaunchRosterStatus(state) {
 // A supervised head can carry out a CEO-approved launch brief. Legacy saves
 // without that approval need autonomous authority and a no-cost plan.
 export function configureManagerLaunchStages(state, department) {
+  // Like an approved update, an explicit CEO event order authorizes this
+  // batch only. It does not change the manager's recurring permissions.
+  let events=0;
+  if (state?.ph===1 && (!department || department==='operations' || department==='development') &&
+      state.executivePlanning?.launch?.directives?.targets?.events) {
+    const order=commissionLaunchEvents(state,managerLaunchRosterStatus(state)?.cost);
+    if (order) {
+      events=order.lines.length;
+      migrateDepartmentAutomation(state);
+      writeAudit(state,order.manager.department,'launch-events','executed',order.cost,
+        'launch-events:'+state.departmentAutomation.nextAuditId);
+    }
+  }
+  const result=configureLaunchProduction(state,department);
+  return events ? {...result,events} : result;
+}
+
+function configureLaunchProduction(state,department) {
   const owner=state?.ph===1 ? 'development' : state?.ph===2 ? 'qa' : null;
   if (!owner || !state.g || (department && department!==owner) || state.over || guidedStudio(state)) return null;
   const policy=policyFor(state,owner), approval=state.executivePlanning?.launch;

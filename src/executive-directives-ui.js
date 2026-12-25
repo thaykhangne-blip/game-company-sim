@@ -1,6 +1,7 @@
 import { synergyLabel } from './character-synergy.js';
 import { launchManagerPicks } from './launch-feature-ui.js';
 import { managerLaunchRosterStatus } from './department-automation.js';
+import { launchEventOrder } from './manager-launch-events.js';
 import { projectCash } from './company-resources.js';
 import { uiIcon } from './ui-icons.js';
 import { technologySummary } from './game-technology.js';
@@ -222,6 +223,19 @@ function proposedFeatures(state,plan,targets,managed) {
     (suggested.length?'<span>Manager picks · '+names(suggested)+'</span>':'')+
     '</div>';
 }
+export function launchEventEstimate(state) {
+  if (!state.executivePlanning?.launch?.directives?.targets?.events) return '';
+  const order=launchEventOrder(state,managerLaunchRosterStatus(state)?.cost);
+  if (!order) return '';
+  const {manager,missing,cost,remaining}=order;
+  const count=missing+(missing===1?' event':' events');
+  if (!manager) return '<p class="mu" data-launch-event-estimate>Commission '+count+
+    ' in Events during production, or appoint a Live Operations or Development manager.</p>';
+  const held=cost>remaining;
+  return '<p class="'+(held?'bad':'mu')+'" data-launch-event-estimate>'+esc(manager.name)+
+    ' · '+count+' · '+money(cost)+' · '+(held?'On hold. '+money(cost-remaining)+' more needed.':
+    state.ph===0?'Queued when production starts.':'Awaiting commission.')+'</p>';
+}
 function launchRosterEstimate(state) {
   const order=managerLaunchRosterStatus(state);
   if (!order?.missing.length) return '';
@@ -248,7 +262,7 @@ function departmentUpdateProposalTable(state,plan,directives) {
       '<table class="ceo-proposal-table" data-proposal-scope="launch">'+
       '<thead><tr><th scope="col">Content</th><th scope="col">Target</th>'+
       '</tr></thead><tbody>'+rows+
-      '</tbody></table></div>'+launchManagerPicks(state)+launchRosterEstimate(state);
+      '</tbody></table></div>'+launchManagerPicks(state)+launchRosterEstimate(state)+launchEventEstimate(state);
   }
   const hotfix=plan.updateKind==='hotfix';
   const approved=plan.executive?.status==='approved';
@@ -873,7 +887,7 @@ function openLaunchExecutiveReview() {
       return status({ok:false,error:state.ui.executiveError},'');
     }
     modal('Confirm launch production', executiveReportView(report, {compact:true}) +
-      launchRosterEstimate(state) +
+      launchRosterEstimate(state) + launchEventEstimate(state) +
       '<p class="mu">Approval starts production and charges the selected features once.</p>',
       [['Approve & Begin Production', () => {
         // Both steps are validated before the real budget/production functions

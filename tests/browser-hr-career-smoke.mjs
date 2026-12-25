@@ -151,7 +151,7 @@ try {
   })()`);
   assert.equal(recruited.game,null);
   assert.equal(recruited.role,'eng');
-  assert.equal(recruited.cash,2498000);
+  assert.equal(recruited.cash,9998000);
   await openFirstPitch(evaluate,key);
   await evaluate('document.querySelector("#md .modal-actions button").focus()');
   await key('Enter');

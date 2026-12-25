@@ -1,3 +1,4 @@
+import { commitUpdateJob } from './update-job.js';
 import { postProduction, scopeLockMessage } from './production-phase.js';
 import { prepareManagerBanners } from './manager-banners.js';
 import { projectCash, concurrentQA } from './company-resources.js';
@@ -663,32 +664,7 @@ function commissionUpdate(type, featureId, targetId = null) {
   if (!error && (!quote || projectCash(runtime.S) < quote.cost)) error = 'The studio cannot afford this update.';
   if (error) { runtime.S.ui.updateError = error; R(); return false; }
   delete runtime.S.ui.updateError;
-  runtime.S.updates ??= [];
-  const id = runtime.S.updateId = Math.max(runtime.S.updateId || 0, ...runtime.S.updates.map(item => item.id || 0)) + 1;
-  const name = feature ? feature.name : preset ?
-    (preset.target ? (target?.n + ' · ' + preset.name) : preset.name) : update.name;
-  runtime.S.cash -= quote.cost;
-  recordFinance(runtime.S,-quote.cost,'expense','Content development',
-    launchEvent ? 'Pre-launch event production' : 'New live update development');
-  runtime.S.updates.push({ id, type, name, bonus: preset?.bonus ?? feature?.bonus ?? update.bonus, done: false,
-    researchSnapshot: { ...quote, sources: [...quote.sources] },
-    ...(runtime.S.ph===3 ? { commissionPlanId: pendingReleasePlan(runtime.S).id } : {}),
-    ...(feature ? { featureId: feature.id, description: feature.description } : {}),
-    ...(preset ? { presetId: preset.id, description: preset.description } : {}),
-    ...(type === 'event' && preset ? launchEvent ?
-      { eventCategory: preset.category, launchEvent:true } :
-      { eventCategory: preset.category, commissionPlanId: pendingReleasePlan(runtime.S).id } : {}),
-    ...(target ? { cosmeticTargetId: target.id, cosmeticTargetName: target.n } : {}) });
-  runtime.S.jobs['u:' + id] = {
-    need: quote.need, prog: 0, lb: name, designGroup: 'update:' + type, roles: [],
-    releaseManaged: !launchEvent, ...(launchEvent ? { launchEvent:true } : {}),
-    qualityManaged: true, researchSnapshot: quote,
-    ...(preset ? { autoConfigured: true } : {}),
-    stages: (feature?.stages || preset?.stages || update.stages).map(([name, role, weight]) => ({
-      name, role, need: quote.need * weight / 100, baseNeed: quote.need * weight / 100,
-      ...(preset ? { approved: true, choice: 'Preset production' } : {})
-    }))
-  };
+  commitUpdateJob(runtime.S,type,quote,{feature,preset,target});
   R(); hud();
   return true;
 }

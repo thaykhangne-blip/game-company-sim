@@ -91,7 +91,7 @@ export function releaseTiming(state,plan=null) {
   const week=plan ? plan.targetWeek : state.lw;
   const scheduled=Number.isSafeInteger(week) && week>0;
   const remaining=scheduled?week-(Math.floor(state.d/7)+1):null;
-  const detail=!scheduled?(plan?'Not scheduled':'Set after production'):
+  const detail=!scheduled?(plan?'Not scheduled':state.ph===2?'Choose a week below':'Set after production'):
     remaining===0?'This week':remaining<0?'Overdue':
       remaining+(remaining===1?' week left':' weeks left');
   return '<div class="project-release-week" data-release-week="'+(scheduled?week:'')+'">'+

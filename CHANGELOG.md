@@ -6,6 +6,9 @@ For the current game state and upcoming work, see the [README](README.md) and [R
 
 ## Unreleased
 
+- Set or change the release week directly below the launch readiness rings in post-production. The rings and week selector replace the separate Launch preparation checklist.
+- Managers now commission launch events ordered in the CEO Brief when production begins. Existing events count toward the order, and you choose the dates in post-production.
+
 - The tutorial now walks you through recruiting staff and hiring HR and Finance managers before your first game. Review both managers’ proposals in the pitch meeting.
 
 - Set up your studio and CEO first. Recruit a team or appoint managers before choosing **Create a game** in the CEO Office. The first meeting uses your current managers and remaining funds.

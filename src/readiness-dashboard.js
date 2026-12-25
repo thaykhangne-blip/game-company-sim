@@ -161,6 +161,7 @@ function launchPlannerSnapshot(state,quote=launchQuote(state)) {
   const pending = pendingDesignTabs(state);
   const summary = readinessSnapshot(state, pending, attention);
   const events = (state.updates || []).filter(update => update.type === 'event' && update.launchEvent === true);
+  const target=state.executivePlanning?.launch?.directives?.targets?.events || 0;
   const finished = events.filter(update => update.done).length;
   const eventPercent = events.length ? Math.floor(events.reduce((total, update) => {
     const job = state.jobs?.['u:' + update.id];
@@ -170,7 +171,9 @@ function launchPlannerSnapshot(state,quote=launchQuote(state)) {
     id: 'events', label: 'Events', icon: '🎉',
     required: phase === 2 && events.length > 0,
     percent: phase === 2 ? (events.length && !attention.events ? 100 : 0) : eventPercent,
-    status: phase === 0 ? 'Unlocks in production' : !events.length ? 'Optional' :
+    status: phase === 0 ? target ? target+' planned' : 'Unlocks in production' :
+      phase === 1 && target>events.length ? events.length+'/'+target+' commissioned' :
+      !events.length ? 'Optional' :
       phase === 2 && attention.events ? 'Dates required · ' + finished + '/' + events.length + ' developed' :
         phase === 2 ? 'Dates confirmed · ' + finished + '/' + events.length + ' developed' :
         finished + '/' + events.length + ' developed',
@@ -204,8 +207,10 @@ function launchPlannerSnapshot(state,quote=launchQuote(state)) {
       {id:'qa',label:'Release QA',icon:'🧪',required:false,percent:0,status:'After production'},
     summary.tiles.find(tile => tile.id === 'banners'), marketingTile];
   const required = tiles.filter(tile => tile.required);
-  return { ...summary, tiles, ready: required.filter(tile => tile.percent === 100).length,
-    required: required.length, percent: Math.round(required.reduce((n,tile) => n+tile.percent,0)/required.length),
+  // The week selector sits below the rings and counts toward launch readiness.
+  const checks=phase===2 ? [...required,{percent:attention.overview ? 0 : 100}] : required;
+  return { ...summary, tiles, ready: checks.filter(tile => tile.percent === 100).length,
+    required: checks.length, percent: Math.round(checks.reduce((n,tile) => n+tile.percent,0)/checks.length),
     pendingCount: tiles.reduce((n,tile) => n + (tile.pending || 0),0) };
 }
 

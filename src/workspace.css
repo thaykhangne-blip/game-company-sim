@@ -330,7 +330,14 @@ html[data-reduced-motion="true"] *,html[data-reduced-motion="true"] *::before,ht
 .dashboard-drawer[open]>summary{padding-bottom:12px;margin-bottom:12px;border-bottom:1px solid var(--pn2)}
 .dashboard-drawer>.c,.dashboard-drawer>.stage-list{margin:8px 0 0}
 .dashboard-inline-drawer{margin:12px 0 0;background:var(--pn2)}
-.dashboard-launch-date{display:flex;align-items:center;flex-wrap:wrap;gap:9px;margin:16px 0}
+.dashboard-launch-date{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.dashboard-launch-date label{display:inline-flex;align-items:center;gap:6px}
+.dashboard-launch-date :is(input,.bt){margin:0}
+@media(max-width:540px){
+  .dashboard-launch-date{display:grid;grid-template-columns:1fr auto;gap:8px}
+  .dashboard-launch-date small{grid-row:1;grid-column:2;text-align:right}
+  .dashboard-launch-date #launch-week{min-width:0;width:100%}
+}
 .dashboard-launch-date label{font-size:13px;font-weight:700}
 .dashboard-launch-date input{min-width:90px;width:106px}
 .dashboard-live-stats{grid-template-columns:repeat(auto-fit,minmax(125px,1fr))}
