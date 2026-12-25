@@ -106,10 +106,10 @@
 }
 
 /* Theme sets are shared by the roster, character profiles and banner key art. */
-.item-art[data-art-pack="fantasy"]{--character-sheet:url("./art/portraits-fantasy.webp")}
-.item-art[data-art-pack="space"]{--character-sheet:url("./art/portraits-space.webp")}
-.item-art[data-art-pack="urban"]{--character-sheet:url("./art/portraits-urban.webp")}
-.item-art[data-art-pack="dark-fantasy"]{--character-sheet:url("./art/portraits-dark-fantasy.webp")}
+.item-art.art-hero[data-art-pack="fantasy"]{--character-sheet:url("./art/portraits-fantasy.webp")}
+.item-art.art-hero[data-art-pack="space"]{--character-sheet:url("./art/portraits-space.webp")}
+.item-art.art-hero[data-art-pack="urban"]{--character-sheet:url("./art/portraits-urban.webp")}
+.item-art.art-hero[data-art-pack="dark-fantasy"]{--character-sheet:url("./art/portraits-dark-fantasy.webp")}
 
 /* Open one collection at a time, with room for a larger preview. */
 #md .portrait-picker{
@@ -184,4 +184,13 @@
   #md .portrait-picker summary{gap:7px;font-size:13px}
   #md .portrait-packs button,#md .portrait-actions .bt{font-size:12px;padding:7px}
   #md .portrait-picker summary .item-art{--art-size:36px}
+}
+
+.item-art.art-weapon[data-art-pack]::before{background-size:412.3711%}
+.item-art.art-weapon[data-art-pack="fantasy"]::before{background-image:url("./art/weapons-fantasy.webp")}
+.item-art.art-weapon[data-art-pack="space"]::before{background-image:url("./art/weapons-space.webp")}
+.item-art.art-weapon[data-art-pack="urban"]::before{background-image:url("./art/weapons-urban.webp")}
+.item-art.art-weapon[data-art-pack="dark-fantasy"]::before{background-image:url("./art/weapons-dark-fantasy.webp")}
+#md .portrait-picker[data-art-kind="weapon"] .portrait-options[data-grid="3"]{
+  grid-template-columns:repeat(3,minmax(0,1fr));
 }

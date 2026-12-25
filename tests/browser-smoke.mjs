@@ -1583,6 +1583,10 @@ try {
         state.settings.appearance = innerWidth < 600 ? 'light' : 'dark';
         state.items.push(...['Ember','Sol','Tide'].map((n,i) => ({ id:i+3, t:'4c', r:4, n, done:1 })));
         state.bans.find(b => b.id === 5).pool = [1,3,4,5];
+        state.bans.push({ id:11, kind:'weapon', name:'Nightfall', pool:[2], item:2, s:6, w:2, rate:.8, rerun:true });
+        state.items[0].type = state.items[1].type = 'Sword';
+        state.items[1].signatureCharacterId = 1;
+        state.gachaPulls = {byBanner:{11:{id:11,revenue:900},5:{id:5,revenue:450}}};
         window.selectDepartment('development');
         const open = tab => [...document.querySelectorAll('.department-workspace-subnav button')]
           .find(button => button.textContent.includes(tab)).click();
@@ -1638,6 +1642,50 @@ try {
         result.ids = [...archive().querySelectorAll('[data-released-banner]')].map(card => card.dataset.releasedBanner);
         result.fitsArchive = archive().scrollWidth <= archive().clientWidth + 1 &&
           document.documentElement.scrollWidth <= innerWidth + 2;
+        const control = key => archive().querySelector('[data-gallery-key="' + key + '"]');
+        control('tab:all').dispatchEvent(new KeyboardEvent('keydown',{key:'End',bubbles:true}));
+        result.past = control('tab:ended').getAttribute('aria-selected') === 'true' &&
+          document.activeElement === control('tab:ended') && archive().querySelectorAll('.archive-banner').length === 2;
+        control('reruns').click();
+        result.reruns = archive().querySelectorAll('table .archive-banner').length;
+        control('run:11').click();
+        control('member:2').click();
+        await expand();
+        result.classicWeapons = picker().querySelectorAll('[data-portrait-id]').length;
+        result.weaponPacks = [];
+        for (const pack of packs.slice(1)) {
+          picker().querySelector('[data-portrait-pack="' + pack + '"]').click();
+          const tiles = picker().querySelectorAll('[data-portrait-id]');
+          tiles[15].click();
+          const preview = picker().querySelector('.portrait-feature .art-weapon');
+          const image = new Image();
+          image.src = getComputedStyle(preview,'::before').backgroundImage.slice(5,-2);
+          await image.decode();
+          if (image.src.endsWith('weapons-' + pack + '.webp') && image.naturalWidth >= 1000 &&
+              tiles.length === 16 && preview.offsetHeight >= 64 &&
+              picker().scrollWidth <= picker().clientWidth + 1) result.weaponPacks.push(pack);
+        }
+        picker().querySelector('[data-portrait-action="cancel"]').click();
+        result.weaponCancel = !state.items[1].weaponArtId;
+        const prevWeapon = picker();
+        if (prevWeapon.querySelector('.portrait-options'))
+          await new Promise(resolve => prevWeapon.addEventListener('toggle',resolve,{once:true}));
+        await expand();
+        picker().querySelector('[data-portrait-pack="space"]').click();
+        picker().querySelector('[data-portrait-id="space:2"]').click();
+        picker().querySelector('[data-portrait-action="apply"]').click();
+        result.weaponArt = state.items[1].weaponArtId === 'space:2' && state.items[1].type === 'Sword' &&
+          state.items[1].signatureCharacterId === 1 && state.cash === credits &&
+          !!document.querySelector('#md .profile-art .art-weapon[data-art-pack="space"]');
+        document.querySelector('#md .profile-close').click();
+        result.weaponReturn = document.activeElement === control('member:2') &&
+          !!archive().querySelector('.archive-weapon .art-weapon[data-art-pack="space"]') &&
+          archive().scrollWidth <= archive().clientWidth + 1;
+        control('reruns').click();
+        control('tab:all').click();
+        control('sort').value = 'sales';
+        control('sort').dispatchEvent(new Event('change',{bubbles:true}));
+        result.sales = archive().querySelector('.archive-banner').dataset.releasedBanner;
         const input = archive().querySelector('input[type="search"]');
         input.focus();
         input.value = 'Ember';
@@ -1646,7 +1694,9 @@ try {
         window.R({persist:false});
         result.search = document.activeElement === archive().querySelector('input') &&
           document.activeElement.value === 'Ember' && document.activeElement.selectionStart === 2;
+        control('run:5').click();
         result.cast = archive().querySelectorAll('.banner-companion').length;
+        result.expandedFits = archive().scrollWidth <= archive().clientWidth + 1;
         result.matches = archive().querySelectorAll('.archive-banner').length;
         open('Research');
         result.research = !!document.querySelector('[data-department-subtab="research"]');
@@ -1659,11 +1709,60 @@ try {
         window.R({persist:false});
       }
     })()`);
-    assert.deepEqual(lab, { standalone:true, characters:4, fitsRoster:true, ids:['6','5'], fitsArchive:true,
+    assert.deepEqual(lab, { standalone:true, characters:4, fitsRoster:true, ids:['6','11','5'], fitsArchive:true,
+      past:true, reruns:1, classicWeapons:9, weaponPacks:['fantasy','space','urban','dark-fantasy'],
+      weaponCancel:true, weaponArt:true, weaponReturn:true, sales:'11', expandedFits:true,
       packs:['classic','fantasy','space','urban','dark-fantasy'], loaded:['fantasy','space','urban','dark-fantasy'],
       pickerFits:true, canceled:true, applied:true, card:true, banner:true,
       search:true, cast:3, matches:1, research:true, retained:'Ember' }, 'R&D collections at ' + width + 'px · ' + JSON.stringify(lab));
   }
+
+  // Choose cosmetic art independently on a standalone weapon and a paired commission.
+  const equipment = await evaluate(`(async () => {
+    const old = window.runtime.S, state = window.runtime.S = structuredClone(old);
+    try {
+      state.ph = 1;
+      state.cash = 5000000;
+      state.items = [];
+      state.bans = [];
+      state.iid = 0;
+      state.framework = {elements:['Fire'],roles:['Damage'],types:['Sword'],functions:['Power']};
+      const setArt = async (kind,pack,index) => {
+        const picker = document.querySelector('#roster-draft .portrait-picker[data-art-kind="' + kind + '"]');
+        await new Promise(resolve => {
+          picker.addEventListener('toggle',resolve,{once:true});
+          picker.querySelector('summary').click();
+        });
+        picker.querySelector('[data-portrait-pack="' + pack + '"]').click();
+        picker.querySelector('[data-portrait-id="' + pack + ':' + index + '"]').click();
+        picker.querySelector('[data-portrait-action="apply"]').click();
+      };
+      window.addItem('4w');
+      await setArt('weapon','urban',10);
+      const preview = !!document.querySelector('#weapon-preview [data-art-pack="urban"]');
+      document.querySelector('#rn').value = 'Traffic Light';
+      window.mc(0);
+      if (window.runtime.modalOpen) return {error:document.querySelector('#roster-commission-error')?.textContent};
+      window.addItem('5c');
+      document.querySelector('#rn').value = 'Sky Courier';
+      document.querySelector('#rr').value = 'Damage';
+      document.querySelector('#r-add-signature').click();
+      document.querySelector('#r-hero-signature-details > details').open = true;
+      document.querySelector('#r-hero-weapon-name').value = 'Starhook';
+      await setArt('character','fantasy',5);
+      await setArt('weapon','dark-fantasy',3);
+      window.mc(0);
+      if (window.runtime.modalOpen) return {error:document.querySelector('#roster-commission-error')?.textContent};
+      return {preview, items:state.items.map(item=>[item.t,item.portraitId||item.weaponArtId,item.signatureCharacterId||0])};
+    } finally {
+      if (window.runtime.modalOpen) window.mclose();
+      window.runtime.S = old;
+      window.runtime.tab = old.ui.tab;
+      window.R({persist:false});
+    }
+  })()`);
+  assert.deepEqual(equipment,{preview:true,items:[['4w','urban:10',0],['5c','fantasy:5',0],['5w','dark-fantasy:3',2]]},
+    'Weapon artwork on individual and paired commissions · ' + JSON.stringify(equipment));
 
   // The hero creator shows direct radio tags, not a dropdown or separate box.
   const tierPicker = await evaluate('(() => { const s = window.runtime.S;' +

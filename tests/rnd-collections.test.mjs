@@ -64,7 +64,7 @@ test('archive uses real lineups and recorded sales across versions without sched
   assert.match(html,/Rerun.*Summer.*art-r4.*art-r4.*art-r4/s);
   assert.match(html,/Winter &lt;Sun&gt;.*\$751/);
   assert.match(html,/Moon &amp; Flame.*signature/);
-  assert.match(html,/Archived.*Old record.*\$125/);
+  assert.match(html,/Old record.*No recorded lineup.*Archived.*\$125/);
   assert.doesNotMatch(html,/Upcoming|Delayed update|Unpublished|Broken|openBannerEditor|deleteBanner|<Sun>/);
   assert.deepEqual(state,before);
 });
@@ -78,9 +78,10 @@ test('archive searches the supporting cast and signatures and keeps filters per 
     return [...output.innerHTML.matchAll(/data-released-banner="(\d+)"/g)].map(m=>+m[1]);
   }
   assert.deepEqual(filter('query','Breeze'),[3,1,6,2]);
-  assert.deepEqual(filter('kind','rerun'),[3]);
-  assert.deepEqual(filter('status','ended'),[]);
+  assert.deepEqual(filter('reruns'),[3]);
+  assert.deepEqual(filter('tab:ended'),[]);
   assert.deepEqual(filter('query','etoile'),[]);
+  assert.deepEqual(filter('reruns'),[7,2]);
   assert.deepEqual(filter('kind','weapon'),[7]);
   const other = {...state,g:{n:'Second'},items:[],bans:[],gachaPulls:{}};
   assert.match(releasedBanners(other),/when they go live/);
@@ -99,4 +100,38 @@ test('long archives initially render one page and keep older releases searchable
   assert.match(output.innerHTML,/24 of 30 banners/);
   releasedBannerAction({dataset:{galleryKey:'query'},value:'Run 0'});
   assert.match(output.innerHTML,/1 of 1 banner<.*Run 0/);
+});
+
+
+test('the archive compares sales across all matching runs and opens one real lineup at a time', t => {
+  const {state,fields} = populated(t);
+  state.items[1].weaponArtId = 'dark-fantasy:12';
+  state.gachaPulls.byBanner[3]={id:3,revenue:1000};
+  state.gachaPulls.lastReport={day:state.d,byBanner:[{id:3,revenue:90}]};
+  const snapshot = structuredClone(state);
+  const output = {};
+  fields.set('#released-banners',{contains:()=>true,querySelector:()=>output});
+  const action = (galleryKey,value) => {
+    releasedBannerAction({ dataset:{galleryKey}, value });
+    return output.innerHTML;
+  };
+  const ids = html => [...html.matchAll(/data-released-banner="(\d+)"/g)].map(m=>+m[1]);
+  const html = releasedBanners(state);
+  assert.match(html,/role="tablist".*All <b>6<.*Live <b>2<.*Past <b>4</);
+  assert.match(html,/<table .*scope="col">Lifetime sales/);
+  assert.match(html,/width:75.10%/);
+  assert.match(html,/\$90 today/);
+  assert.deepEqual(ids(action('sort','sales')),[3,2,9,7,6,1]);
+  assert.deepEqual(ids(action('tab:active')),[3,1]);
+  assert.deepEqual(ids(action('reruns')),[3]);
+  assert.match(action('run:3'),/banner-poster.*Étoile.*Ember/);
+  assert.doesNotMatch(action('run:3'),/banner-poster/);
+  assert.deepEqual(ids(action('tab:ended')),[]);
+  assert.deepEqual(ids(action('reruns')),[2,9,7,6]);
+  assert.match(action('run:2'),/banner-poster/);
+  const weapon = action('run:7');
+  assert.doesNotMatch(weapon,/banner-poster/);
+  assert.match(weapon,/archive-weapon.*data-art-pack="dark-fantasy".*Moon &amp; Flame.*rosterDetails\(2,this\)/);
+  assert.match(releasedBanners(state),/archive-weapon/);
+  assert.deepEqual(state,snapshot);
 });

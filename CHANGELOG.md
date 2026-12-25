@@ -6,6 +6,9 @@ For the current game state and upcoming work, see the [README](README.md) and [R
 
 ## Unreleased
 
+- Pick weapon artwork from all four settings or Classic, regardless of game genre. The 64 new designs work with both rarities, standalone commissions, paired signatures and existing weapons.
+- Released banners now has All, Live and Past tabs, a Reruns filter and illustrated tables. Compare sales across matching runs, expand a lineup and open a member’s profile.
+
 - Choose from 80 character portraits, including 64 new illustrations across Fantasy, Space, Urban and Dark Fantasy. Every game can use any set. Changes appear on profiles, roster cards and banners.
 
 - R&D Lab now has **Released roster** and **Released banners** tabs after launch. Browse each game’s character and weapon profiles, search past and live lineups, and check lifetime banner sales.

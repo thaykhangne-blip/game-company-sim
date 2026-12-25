@@ -62,7 +62,8 @@ test('unknown choices fall back safely to legacy art and weapons ignore portrait
     assert.equal(validPortrait(key),false);
     assert.equal(itemArt({}, {...hero,portraitId:key}),itemArt({},hero));
   }
-  assert.equal(portraitPicker({},weapon),'');
+  assert.match(portraitPicker({},weapon),/Weapon artwork/);
+  assert.doesNotMatch(portraitPicker({},weapon),/Character portrait/);
   assert.equal(itemArt({}, {...weapon,portraitId:'fantasy:9'}),itemArt({},weapon));
 });
 

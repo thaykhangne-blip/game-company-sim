@@ -48,14 +48,27 @@ export function characterPortrait(state,item) {
   return 'classic:' + portraitIndex(state,item);
 }
 
+// Only the original armory uses a 3×3 grid. All themed weapon sheets have
+// matching positions so switching collections never changes the weapon type.
+export const weaponDesigns = ['Sword','Greatsword','Bow','Spear','Tome','Core','Gauntlet','Twin pistols',
+  'Staff','Katana','Hammer','Scythe','Dagger','Chakram','Axe','Crossbow'];
+export const weaponPackSize = pack => pack === 'classic' ? 9 : weaponDesigns.length;
+const weaponIds = new Set(portraitPacks.flatMap(pack =>
+  Array.from({length:weaponPackSize(pack.id)}, (_,i) => pack.id + ':' + i)));
+export const validWeaponArt = key => weaponIds.has(key);
+
+export function weaponArtwork(item) {
+  if (validWeaponArt(item.weaponArtId)) return item.weaponArtId;
+  return 'classic:' + (equipment.get(String(item.type || '').trim().toLowerCase()) ?? 5);
+}
+
 export function itemArt(state, item, { icon, title } = {}) {
   if (!item || !['4c','5c','4w','5w'].includes(item.t)) return '';
   const weapon = item.t.endsWith('w');
-  const [pack,index] = weapon ? [] : characterPortrait(state,item).split(':');
-  const sheet = !weapon && pack !== 'classic' ? ' data-art-pack="' + pack + '"' : '';
-  const frame = weapon ? equipment.get(String(item.type || '').trim().toLowerCase()) ?? 5 :
-    Number(index);
-  const size = weapon ? 3 : 4;
+  const [pack,index] = (weapon ? weaponArtwork(item) : characterPortrait(state,item)).split(':');
+  const sheet = pack !== 'classic' ? ' data-art-pack="' + pack + '"' : '';
+  const frame = Number(index);
+  const size = weapon && pack === 'classic' ? 3 : 4;
   // Inset the source rectangle slightly to avoid neighboring pixels at
   // fractional device scales. Coordinates are numeric, never player input.
   const pos = i => ((i + .015) / (size - .97) * 100).toFixed(4) + '%';
