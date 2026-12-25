@@ -46,6 +46,8 @@ In **Roster composition**, switch between **Characters** and **Weapons**. **Gaps
 
 Choose **Released roster** in **Roster** to browse the portrait collection. Search a name or signature partner, then filter by rarity, banner type, role, element or weapon type. **Smart** groups recent additions first. Select a portrait to open the profile and follow the link between a character and their signature weapon.
 
+In **Banner Studio**, choose a featured 5★ and three 4★ characters to preview the limited banner as you build it. Select a scheduled banner or use the arrows on the artwork to browse the lineups in view.
+
 Before you approve an update, check the **CEO Brief** for payroll pressure and scheduling risks. A new roster can take eight sequential stages plus QA and release preparation. The forecast flags tight dates and leaves the final decision to you.
 
 Managers respect a zero marketing target. Once the studio has recorded operating costs, automatic campaign renewals protect two months of those costs. During a loss, managers also limit renewals to 20% of recent game sales less marketing already spent. Manual purchases and the first approved campaign keep their usual rules.
