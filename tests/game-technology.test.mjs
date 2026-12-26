@@ -5,7 +5,7 @@ import { launchQuote, setLaunchSelection, validLaunchFeatures } from '../src/lau
 import { technologyPanels } from '../src/game-technology-ui.js';
 import { optionById, options, technologyCost, shippedTechnology, technologyImpact,
   technologyAudience, validTechnology, technologyChange, incrementalImpact } from '../src/game-technology.js';
-import { technologyTiers, hasTechnology, optionTopic } from '../src/technology-research.js';
+import { tiersFor, technologyTiers, hasTechnology, optionTopic } from '../src/technology-research.js';
 import { researchStatus, unlockResearch, canDevelopFeature, RESEARCH } from '../src/research.js';
 import { researchUnlockBudget } from '../src/research-progression.js';
 import { selectDepartment, selectDepartmentTab, selectTab } from '../src/navigation.js';
@@ -28,12 +28,14 @@ function launch(t){
   return state;
 }
 function unlock(state,number,track='graphics'){
-  const result=unlockResearch(state,track+'-'+number);
-  assert.ok(result.ok,result.error);
+  for(const study of tiersFor(track)[number-1].studies) {
+    const result=unlockResearch(state,study.id);
+    assert.ok(result.ok,result.error);
+  }
 }
 function update(state){
   state.ph=3;
-  state.research.points=state.research.earned=120;
+  state.research.points=state.research.earned=5000;
   Object.assign(state.research.unlocked,{events:true,'feature-lab':true});
   migrateExecutivePlanning(state);
   return createUpdatePlan(state,'Frontiers','major','minor',21).plan;
@@ -63,26 +65,29 @@ test('live research uses RP, respects prerequisites and persists across saves',t
   const plan=update(state);
   selectDepartment('development');
   assert.ok(selectDepartmentTab('research'));
-  assert.match(departmentWorkspace(state),/Graphics III/);
-  assert.match(technologyPanels(state,plan).tech,/Research Graphics Tier I for 16 RP/);
-  assert.equal(unlockResearch(state,'graphics-2').ok,false);
-  assert.equal(state.research.points,120);
-  unlock(state,1);
-  assert.equal(unlockResearch(state,'graphics-1').ok,false);
-  assert.equal(state.research.points,104);
+  assert.match(departmentWorkspace(state),/Graphics · Tier III/);
+  assert.match(technologyPanels(state,plan).tech,/Learn · 16 RP/);
+  assert.equal(unlockResearch(state,'learn-uhd').ok,false);
+  assert.equal(state.research.points,5000);
+  for(const id of ['learn-qhd','learn-fps90','learn-hdr'])assert.ok(unlockResearch(state,id).ok);
+  assert.equal(unlockResearch(state,'learn-uhd').ok,false);
+  assert.ok(unlockResearch(state,'learn-fsr').ok);
+  assert.equal(unlockResearch(state,'learn-qhd').ok,false);
+  assert.equal(state.research.points,5000-16-21-26-31);
   assert.equal(state.cash,before);
   assert.ok(load(JSON.stringify(state)));
   const live=runtime.S;
-  assert.equal(researchStatus(live,'graphics-1').unlocked,true);
-  assert.equal(researchUnlockBudget(live,'graphics-3',RESEARCH).totalCost,67);
-  live.research.points=26;
-  assert.equal(unlockResearch(live,'graphics-2').ok,false);
-  live.research.points=67;
+  assert.equal(researchStatus(live,'learn-qhd').unlocked,true);
+  const budget=researchUnlockBudget(live,'learn-rt',RESEARCH);
+  assert.deepEqual(budget.pathCosts.map(entry=>entry.cost),[42,47,52,57,62,75]);
+  live.research.points=41;
+  assert.equal(unlockResearch(live,'learn-uhd').ok,false);
+  live.research.points=budget.totalCost;
   unlock(live,2);
-  unlock(live,3);
+  assert.ok(unlockResearch(live,'learn-rt').ok);
   assert.equal(live.research.points,0);
   assert.equal(live.cash,before);
-  assert.equal(unlockResearch(live,'graphics-3').ok,false);
+  assert.equal(unlockResearch(live,'learn-rt').ok,false);
   assert.equal(hasTechnology(live,optionTopic('rt')),true);
 });
 test('technology packages can be revised and charge only the approved production workload',t=>{
@@ -128,8 +133,8 @@ test('tier requirements cover every advanced option, live picks, direct commissi
   const state=launch(t);
   setLaunchSelection(state,['battle-music','ultimates','voices']);
   const plan=update(state);
-  state.research.points=state.research.earned=1000;
-  for(const topic of technologyTiers){
+  state.research.points=state.research.earned=8000;
+  for(const topic of technologyTiers.flatMap(t=>t.studies)){
     for(const id of topic.options){
       assert.equal(optionTopic(id),topic);
       assert.equal(planTechnology(state,plan,id).ok,false);
@@ -154,7 +159,7 @@ test('tier requirements cover every advanced option, live picks, direct commissi
   assert.ok(planTechnology(state,plan,'voice-vi').ok);
   const cash=state.cash;
   assert.ok(planTechnology(state,plan,'qhd').ok);
-  state.research.unlocked['graphics-1']=false;
+  state.research.unlocked['learn-qhd']=false;
   assert.match(featureSelectionQuote(state,plan).error,/Research/);
   assert.equal(approveExecutivePlan(state,plan.id).ok,false);
   assert.equal(state.cash,cash);
@@ -244,11 +249,11 @@ test('each settings panel owns its options, quote, and three independent live re
   const tracks=technologyPanels(state,plan);
   for(const [area,branch] of [['tech','graphics'],['audio','sound'],['comm','languages']]){
     assert.deepEqual([...tracks[area].matchAll(/data-research-tech="([^"]+)"/g)].map(m=>m[1]),
-      [1,2,3].map(n=>branch+'-'+n));
+      tiersFor(branch)[0].studies.map(topic=>topic.id));
     for(const item of options)assert.equal(tracks[area].includes('data-tech-option="'+item.id+'"'),
       item.group===({tech:'graphics',audio:'sound-effects',comm:'voices'})[area]);
   }
-  assert.equal(technologyTiers.reduce((sum,t)=>sum+t.cost,0),95);
+  assert.ok(technologyTiers.every(t=>t.studies.length>=3));
   unlock(state,1,'sound');
   assert.ok(planTechnology(state,plan,'surround').ok);
   assert.equal(planTechnology(state,plan,'qhd').ok,false);
@@ -262,17 +267,17 @@ test('each settings panel owns its options, quote, and three independent live re
   }
   assert.equal(planTechnology(state,plan,'spatial').ok,false);
   assert.equal(planTechnology(state,plan,'qhd').ok,false);
-  assert.equal(state.research.points,28);
+  assert.equal(state.research.points,5000-(3*3+3*(3+6+10)+12*10+5*66));
   assert.ok(load(JSON.stringify(state)));
   assert.deepEqual(runtime.S.releasePlans[0].technologyPicks,plan.technologyPicks);
-  assert.equal(researchStatus(runtime.S,'graphics-1').unlocked,false);
-  assert.equal(researchStatus(runtime.S,'languages-3').unlocked,true);
+  assert.equal(researchStatus(runtime.S,'learn-qhd').unlocked,false);
+  assert.equal(researchStatus(runtime.S,'learn-localized-cinematics').unlocked,true);
 });
 
 test('legacy technology research and draft upgrades survive import without spending RP',t=>{
   const state=launch(t);
   const plan=update(state);
-  state.research.points=state.research.earned=500;
+  state.research.points=state.research.earned=5000;
   for(const branch of ['graphics','sound','languages']){
     unlock(state,1,branch);
     unlock(state,2,branch);

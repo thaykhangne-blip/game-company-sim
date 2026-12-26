@@ -6,8 +6,9 @@ import { R, hud, toggleLaunchFeature } from './ui.js';
 import { pendingReleasePlan } from './release-planning.js';
 import { uiIcon } from './ui-icons.js';
 import { featurePanelSummary } from './feature-area-ui.js';
-import { tiersFor, optionTopic, hasTechnology, tierName } from './technology-research.js';
-import { canDevelopLive, researchStatus } from './research.js';
+import { tierBadge, studyRows } from './feature-tier-ui.js';
+import { tierProgress, optionTopic, hasTechnology, tierName } from './technology-research.js';
+import { canDevelopLive } from './research.js';
 import { researchProductionQuote } from './research-progression.js';
 import { developmentCost } from './development-costs.js';
 import { launchQuote, selectedLaunchFeatures } from './launch-features.js';
@@ -40,26 +41,11 @@ function quoteLabel(state,cost,work){
   return $f(amount.cost)+' · '+Number(amount.need.toFixed(2))+' WP';
 }
 
-function tierProgress(state,group){
-  const technologyTiers=tiersFor(group.branch);
-  const completed=technologyTiers.filter(topic=>hasTechnology(state,topic)).length;
-  const balance=projectResearch(state)+' RP';
-  const lab=completed===technologyTiers.length?'All tiers unlocked':balance+' available';
-  return '<div class="tech-research" data-tier-path="'+group.branch+'"><div><strong>'+group.label+' research</strong><span>'+lab+
-    '</span><button type="button" class="bt" onclick="openTechnologyResearch(\''+group.branch+'\')">View research</button></div>'+
-    '<ol>'+technologyTiers.map(topic=>{
-      const status=researchStatus(state,topic.id);
-      const price=status.cost+' RP';
-      const title=tierName(topic);
-      const action=status.unlocked?'<b>✓ Unlocked</b>':
-        '<button type="button" class="bt'+(status.available?' on':'')+'" data-research-tech="'+topic.id+
-        '" onclick="researchTopic(\''+topic.id+'\')"'+(status.available?'':' disabled')+
-        ' aria-label="Research '+group.label+' '+title+' for '+price+'">'+
-        (status.available?'Research':status.missing.length?'Requires '+tierName(technologyTiers[topic.tier-2]):'Need RP')+
-        ' · '+price+'</button>';
-      return '<li class="'+(status.unlocked?'is-done':status.available?'is-next':'')+'">'+
-        '<strong>'+title+'</strong><small>'+esc(status.topic.effectDescription)+'</small>'+action+'</li>';
-    }).join('')+'</ol></div>';
+function researchPanel(state,group,tiers){
+  return '<div class="tech-research" data-tier-path="'+group.branch+'"><div><strong>'+group.label+' research</strong>'+
+    '<span>'+projectResearch(state)+' RP available</span><button type="button" class="bt" '+
+    'onclick="openTechnologyResearch(\''+group.branch+'\')">View research</button></div>'+
+    studyRows(state,tiers,{allowed:true})+'</div>';
 }
 const lockIcon=uiIcon('lock');
 
@@ -76,7 +62,7 @@ function techOption(ctx,item){
   const disabled=locked || gated || (!level && shipped) || missing || (level && (active || item.cost<floor.cost));
   const cost=item.cost-(floor?.cost||0),work=item.work-(floor?.work||0);
   const caption=shipped?'In game':gated?
-    (ctx.live?tierName(topic)+' · '+researchStatus(state,topic.id).cost+' RP':'After launch · '+tierName(topic)):missing?'Requires DLSS':cost>0?quoteLabel(state,cost,work):'Included';
+    (ctx.live?'Learn in '+tierName(topic):'After launch · '+tierName(topic)):missing?'Requires DLSS':cost>0?quoteLabel(state,cost,work):'Included';
   const label=section==='text'?'Text':section==='voice'?'Voice':item.label;
   const accessible=label===item.label?label:item.label+' '+label.toLowerCase();
   return '<button type="button" class="bt tech-option" data-tech-option="'+id+'" aria-label="'+esc(accessible)+
@@ -168,8 +154,8 @@ function technologyPanels(state,plan=null,{history=null,areas=null}={}){
     const effect=incrementalImpact(before,mergeTechnology(before,selected));
     const benefits=[effect.reach?'+'+effect.reach+'% audience reach':'',
       effect.satisfaction?'+'+effect.satisfaction+' satisfaction':''].filter(Boolean);
-    const unlocked=tiersFor(branch).filter(topic=>hasTechnology(state,topic));
-    const level=unlocked.length?tierName(unlocked.at(-1)):'Basic';
+    const tiers=tierProgress(state,branch);
+    const level=tierBadge(tiers);
     const error=state.ui?.technologyErrorGroup===id && state.ui.technologyError;
     const summary=summaries[id].join(' · ');
     panels[area]='<details class="c tech-panel" data-tech-track="'+branch+'" data-detail-key="tech:'+
@@ -178,7 +164,7 @@ function technologyPanels(state,plan=null,{history=null,areas=null}={}){
       (selected.length && editing?'<div class="tech-impact" role="status"><span>Options · '+
         quoteLabel(state,cost,work)+'</span><b>'+benefits.join(' · ')+'</b></div>':'')+
       (error?'<p class="bad" role="alert">'+esc(error)+'</p>':'')+
-      (live && editing?tierProgress(state,group):'')+techGroup(context,group)+'</details>';
+      (live && editing?researchPanel(state,group,tiers):'')+techGroup(context,group)+'</details>';
   }
   return panels;
 }

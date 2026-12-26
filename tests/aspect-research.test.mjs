@@ -26,7 +26,7 @@ function draft(t){
   return {state,plan};
 }
 
-test('each launch group has three Basic features and three live-only unlocks',t=>{
+test('each launch group has three Basic features and three sets of three live-only features',t=>{
   const {state}=gameFixture(t,0);
   state.research.points=1000;
   assert.equal(aspectGroups.length,30);
@@ -34,10 +34,10 @@ test('each launch group has three Basic features and three live-only unlocks',t=
   for(const group of aspectGroups){
     const tiers=tiersFor(group.path);
     assert.deepEqual(tiers.map(topic=>topic.tier),[1,2,3]);
-    assert.deepEqual(group.features.map(item=>item.researchTier),[0,0,0,1,2,3]);
+    assert.deepEqual(group.features.map(item=>item.researchTier),[0,0,0,1,1,1,2,2,2,3,3,3]);
     for(const item of group.features){
       const topic=featureTopic(item.id);
-      assert.equal(topic,tiers[item.researchTier-1]);
+      assert.equal(topic,tiers[item.researchTier-1]?.studies.find(study=>study.features.includes(item.id)));
       assert.equal(setLaunchSelection(state,[item.id]),!topic,item.id);
       if(topic)assert.equal(unlockResearch(state,topic.id).ok,false);
     }
@@ -51,35 +51,38 @@ test('each launch group has three Basic features and three live-only unlocks',t=
 test('the laboratory and group tiers gate player and manager choices independently',t=>{
   const {state,plan}=draft(t);
   const [first,second,third]=tiersFor(aspectGroups[0].path);
-  const [one,two,three]=aspectGroups[0].features.slice(3);
   const cash=state.cash,points=state.research.points;
-  const budget=researchUnlockBudget(state,third.id,RESEARCH);
-  assert.deepEqual(budget.path,['events','feature-lab',first.id,second.id,third.id]);
-  assert.deepEqual(budget.pathCosts.map(step=>step.cost),[5,40,13,21,30]);
-  assert.ok(!unlockResearch(state,first.id).ok);
-  assert.ok(!toggleFeaturePick(state,plan,one.id).ok);
+  const budget=researchUnlockBudget(state,third.studies[0].id,RESEARCH);
+  assert.deepEqual(budget.path,['events','feature-lab',...[first,second].flatMap(t=>t.studies.map(s=>s.id)),third.studies[0].id]);
+  assert.deepEqual(budget.pathCosts.map(step=>step.cost),[5,40,13,18,23,31,36,41,50]);
+  assert.ok(!unlockResearch(state,first.studies[0].id).ok);
   for(const id of ['events','feature-lab'])assert.ok(unlockResearch(state,id).ok);
   assert.equal(availableManagerFeatures(state,plan).filter(item=>item.aspectTrack).length,90);
-  assert.equal((featureCards().match(/data-research-tech="aspect-/g)||[]).length,30);
+  assert.equal((featureCards().match(/data-research-tech="learn-aspect-/g)||[]).length,90);
   for(const item of aspectFeatures.filter(item=>item.researchTier)){
     assert.ok(!canDevelopFeature(state,item.id));
     assert.ok(!toggleFeaturePick(state,plan,item.id).ok);
   }
-  assert.ok(!unlockResearch(state,second.id).ok);
-  for(const [topic,item] of [[first,one],[second,two],[third,three]]){
-    assert.ok(researchStatus(state,topic.id).available);
-    assert.ok(unlockResearch(state,topic.id).ok);
-    assert.ok(!unlockResearch(state,topic.id).ok);
-    assert.ok(canDevelopFeature(state,item.id));
-    assert.ok(availableManagerFeatures(state,plan).some(option=>option.id===item.id));
-    assert.ok(!canDevelopFeature(state,aspectGroups[1].features[3].id));
+  for(const [tier,next] of [[first,second],[second,third]]){
+    for(const study of [...tier.studies].reverse()){
+      for(const locked of next.studies)assert.ok(!unlockResearch(state,locked.id).ok);
+      assert.ok(researchStatus(state,study.id).available);
+      assert.ok(unlockResearch(state,study.id).ok);
+      assert.ok(!unlockResearch(state,study.id).ok);
+      assert.ok(canDevelopFeature(state,study.features[0]));
+      assert.ok(availableManagerFeatures(state,plan).some(option=>option.id===study.features[0]));
+      assert.ok(!canDevelopFeature(state,aspectGroups[1].features[3].id));
+    }
   }
+  assert.ok(unlockResearch(state,third.studies[0].id).ok);
+  const id=third.studies[0].features[0];
   assert.equal(state.research.points,points-budget.totalCost);
   assert.equal(plan.featurePicks?.length||0,0);
-  assert.ok(toggleFeaturePick(state,plan,three.id).ok);
+  assert.ok(toggleFeaturePick(state,plan,id).ok);
   assert.equal(state.cash,cash);
   const saved=parseGameSave(JSON.stringify(state));
-  assert.ok(canDevelopFeature(saved,three.id));
+  assert.ok(canDevelopFeature(saved,id));
+  assert.ok(!canDevelopFeature(saved,third.studies[1].features[0]));
   assert.ok(!canDevelopFeature(saved,aspectGroups[1].features[3].id));
   assert.equal(saved.research.points,state.research.points);
 });

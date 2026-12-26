@@ -21,7 +21,7 @@ export function migrateFeatureProduction(state) {
     if(plan.status!=='draft' || !plan.featurePicks?.length)continue;
     const retained=plan.featurePicks.filter(id=>{
       const topic=featureTopic(id);
-      return topic?.track && !hasTechnology(state,topic);
+      return topic?.branch.startsWith('area-') && !hasTechnology(state,topic);
     });
     if(retained.length)plan.retainedAspectPicks=retained;
   }

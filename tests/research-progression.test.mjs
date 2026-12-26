@@ -22,8 +22,8 @@ test('22 advanced technologies form prerequisite branches with ten distinct feat
   assert.equal(ADVANCED_FEATURES.length, 10);
   assert.equal(RESEARCH_BRANCHES.length, 14);
   for (const id of ['graphics','sound','languages']) {
-    assert.deepEqual(RESEARCH_BRANCHES.find(branch => branch.id === id).topics,
-      [1,2,3].map(tier => id+'-'+tier));
+    const topics=RESEARCH_BRANCHES.find(branch=>branch.id===id).topics.map(key=>RESEARCH.find(t=>t.id===key));
+    for(const tier of [1,2,3])assert.ok(topics.filter(topic=>topic.tier===tier).length>=3);
   }
   assert.equal(new Set(allIds()).size, catalog.length);
   for (const topic of catalog) {

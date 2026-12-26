@@ -5,7 +5,7 @@ import { uiIcon } from './ui-icons.js';
 import { runtime } from './state.js';
 import { $, esc } from './utils.js';
 import { advisorStatus } from './advisor-engine.js';
-import { advisorDate, advisorMessages, ADVISOR_QUESTION_LIMIT } from './advisor-chat.js';
+import { advisorDate, advisorMessages, unreadTiers, ADVISOR_QUESTION_LIMIT } from './advisor-chat.js';
 import { ceoTemplate } from './ceo-events.js';
 import { replyToStudioRequest, studioChannelEntries, studioRequests } from './studio-inbox.js';
 import { save } from './storage.js';
@@ -65,7 +65,8 @@ function advisorChatBubble(message, showDate) {
       (researchPicks ? '' : '<strong>What to do next</strong>') + '<ol>' +
       message.steps.map(step => '<li>' + esc(step) + '</li>').join('') + '</ol></div>' : '') +
     (message.actionTab && !(remote && runtime.modalOpen) ? '<button class="bt on advisor-chat-jump" type="button" ' +
-      'onclick="advisorChatJump(\'' + message.actionTab + '\')">Open ' +
+      'onclick="advisorChatJump(\'' + message.actionTab + '\'' +
+      (message.researchId?','+message.id:'') + ')">Open ' +
       (message.actionTab === 'overview' ? 'Overview' :
         message.actionTab === 'events' ? 'Events' :
         message.actionTab === 'research' ? 'Research' : 'Features') +
@@ -106,7 +107,7 @@ function eventBubble({entry, game}) {
 function advisorChatPanel(requests) {
   const state = runtime.S, status = advisorStatus(state), messages = advisorMessages(conversationGame(state));
   const advisor = selectedChannel === 'advisor';
-  const counts = {};
+  const counts = {advisor:unreadTiers(state)+unreadTiers(state.otherGame)};
   for (const {entry} of requests) counts[entry.channel] = (counts[entry.channel] || 0) + 1;
   const activeName = CHAT_CHANNELS.find(([id]) => id === selectedChannel)?.[1] || 'Advisor';
   const conversation = advisor ? (messages.length ? messages.map((message, i) => advisorChatBubble(message,
@@ -133,12 +134,12 @@ function advisorChatPanel(requests) {
     CHAT_CHANNELS.map(([id, name]) => '<button type="button" class="studio-chat-tab' +
       (id === selectedChannel ? ' is-selected' : '') + '" onclick="selectChatChannel(\'' + id +
       '\')" aria-pressed="' + (id === selectedChannel) + '">' + name +
-      (counts[id] ? '<span class="studio-chat-pending" aria-label="Decision required">' +
+      (counts[id] ? '<span class="studio-chat-pending" aria-label="' + (id==='advisor'?'Research complete':'Decision required') + '">' +
         (counts[id] > 1 ? counts[id] : '!') + '</span>' : '') +
       '</button>').join('') + '</nav>' +
     '<div class="advisor-chat-channel"><b>' + esc(activeName) + '</b><span>' +
       (advisor ? (status.hired ? esc(status.advisor.name) + ' · Skill ' + status.skill + '/5' :
-        'Advisor not hired · Recruitment') :
+        messages.some(m=>m.context==='research-tier')?'Research notices':'Advisor not hired · Recruitment') :
       (counts[selectedChannel] ? 'Choose a response to continue' : 'Decision history')) + '</span></div>' +
     (advisor ? advisorPicker(state) : '') +
     '<div class="advisor-chat-thread" id="advisor-chat-thread" role="log" aria-live="polite" aria-relevant="additions">' +
@@ -186,7 +187,9 @@ function renderAdvisorChat(force = false) {
   const messages = advisorMessages(target);
   const requests = studioRequests(state);
   const pending = requests.length;
-  const next = [open, selectedChannel, gameId, advisorGame, target.advisorChat?.nextId || 0, messages.length,
+  if(open && selectedChannel==='advisor')for(const entry of messages)if(entry.unreadTier)delete entry.unreadTier;
+  const unread=unreadTiers(state)+unreadTiers(state.otherGame);
+  const next = [open, unread, selectedChannel, gameId, advisorGame, target.advisorChat?.nextId || 0, messages.length,
     status.advisor?.id || 0, status.skill, applyId || 0, eventError,
     state.ceoEvents?.nextId, state.otherGame?.ceoEvents?.nextId,
     ...requests.map(({game, entry}) => [game.gameId, entry.id, open && projectCash(game)])].join(':');
@@ -202,6 +205,7 @@ function renderAdvisorChat(force = false) {
     '" aria-expanded="' + open + '" aria-controls="advisor-chat-panel">' +
       uiIcon('chat') + '<small>Chat</small>' +
       (pending ? '<i class="studio-chat-bang" aria-label="Attention required">' + (pending > 1 ? pending : '!') + '</i>' :
+        unread ? '<i class="studio-chat-bang" aria-label="Research complete">'+unread+'</i>' :
         messages.length && !open ? '<i class="advisor-chat-dot" aria-hidden="true"></i>' : '') + '</button>' +
     '<div id="advisor-chat-panel"' + (open ? '' : ' hidden') + '>' +
       (open ? advisorChatPanel(requests) : '') + '</div>';
@@ -243,7 +247,13 @@ function selectChatChannel(channel) {
 function openStudioChat() {
   if (!runtime.S?.g) return false;
   if (stateRef !== runtime.S) renderAdvisorChat();
-  return selectChatChannel(studioRequests(runtime.S)[0]?.entry.channel || selectedChannel);
+  const request=studioRequests(runtime.S)[0];
+  const notice=[runtime.S,runtime.S.otherGame].find(game=>unreadTiers(game));
+  if(!request && notice){
+    advisorGame=notice.gameId||1;
+    return selectChatChannel('advisor');
+  }
+  return selectChatChannel(request?.entry.channel || selectedChannel);
 }
 function openAdvisorChat() {
   if (!runtime.S?.g) return false;
@@ -303,12 +313,15 @@ function advisorChatKeyDown(event) {
   }
   return true;
 }
-function advisorChatJump(tab) {
+function advisorChatJump(tab,messageId) {
   if (!['overview', 'features', 'events', 'research'].includes(tab)) return false;
   const id = selectedAdvisorGame();
   if (id !== (runtime.S.gameId || 1) && !window.openGameOffice?.(id)) return false;
   closeAdvisorChat();
-  if (tab === 'research') window.selectTab?.('research');
+  if(tab==='research'){
+    const study=advisorMessages(runtime.S).find(entry=>entry.id===messageId)?.researchId;
+    if(!study || !window.openReleaseResearch?.(study))window.selectTab?.('research');
+  }
   else window.selectLiveTab?.(tab);
   return true;
 }

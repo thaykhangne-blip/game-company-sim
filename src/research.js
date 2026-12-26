@@ -1,5 +1,7 @@
+import { appendAdvisorChat } from './advisor-chat.js';
+import { advisorStatus } from './advisor-profile.js';
 import { consumeReserve, projectResearch, reservedElsewhere } from './company-resources.js';
-import { migrateTechnologyTiers, technologyTiers, aspectTiers, featureTopic, hasTechnology } from './technology-research.js';
+import { migrateTechnologyTiers, tierStudies, tierName, tiersFor, featureTopic, hasTechnology } from './technology-research.js';
 import { LIVE_FEATURES } from './config.js';
 import { ADVANCED_RESEARCH } from './research-progression.js';
 import { POLISH_RESEARCH_ID, POLISH_RESEARCH_COSTS, MAX_POLISH_RESEARCH_LEVEL,
@@ -9,7 +11,7 @@ import { completedResearchUpgrades, researchPrice } from './research-pricing.js'
 const featuresById=new Map(LIVE_FEATURES.map(feature=>[feature.id,feature]));
 
 // One-time research unlocks. The balance values belong to the simulation.
-const RESEARCH = [
+const RESEARCH = Object.freeze([
   { id: 'roster-expansion', name: 'Roster expansion', cost: 5, requires: [],
     description: 'Develop new characters and weapons after launch, using their individual production pipelines.',
     unlocks: ['character', 'weapon', 'roster'] },
@@ -31,12 +33,16 @@ const RESEARCH = [
     description: 'Design seasonal high-difficulty challenges, tune enemies and objectives and learn from player clear-rate feedback.',
     unlocks: ['endgame'] },
   ...ADVANCED_RESEARCH,
-  ...aspectTiers,
-  ...technologyTiers.map(topic=>({...topic,effectDescription:topic.description+(topic.features.length ?
-    ' Also unlocks '+topic.features.map(id=>featuresById.get(id).name).join(', ')+'.':'')}))
-];
+  ...tierStudies.map(topic=>{
+    const name=featuresById.get(topic.features[0])?.name??topic.name;
+    const description=topic.groupName+' · '+tierName(topic);
+    return {...topic,name,description,effectDescription:description};
+  })
+]);
 
 const researchById=new Map(RESEARCH.map(topic=>[topic.id,topic]));
+export const researchByKey=id=>researchById.get(id);
+const requiredByKind=new Map(RESEARCH.flatMap(topic=>topic.unlocks.map(key=>[key,topic.id])));
 const nonnegative = value => Number.isFinite(value) ? Math.max(0, value) : 0;
 const unlockedTopics = state => {
   const unlocked = state?.research?.unlocked;
@@ -68,7 +74,7 @@ function migrateResearchState(state) {
 }
 
 function requiredResearch(kind) {
-  return RESEARCH.find(topic => topic.unlocks.includes(kind))?.id ?? null;
+  return requiredByKind.get(kind)??null;
 }
 
 function researchStatus(state, id) {
@@ -76,14 +82,35 @@ function researchStatus(state, id) {
   const points = nonnegative(projectResearch(state));
   if (!topic) return { id, topic: null, unlocked: false, available: false, cost: 0, missing: [], points, reason: 'Unknown research topic.' };
   const level = topic.maxLevel ? polishResearchLevel(state) : 0;
-  const unlocked = topic.maxLevel ? level >= topic.maxLevel : unlockedTopics(state)[id] === true;
+  const owned=unlockedTopics(state);
+  const unlocked = topic.maxLevel ? level >= topic.maxLevel : owned[id] === true ||
+    !!topic.track && (owned[topic.tierId]===true || owned['game-tech-'+topic.tier]===true) && hasTechnology(state,topic);
   const cost = researchPrice(state, topic, 0, RESEARCH);
-  const missing = topic.requires.filter(required => unlockedTopics(state)[required] !== true);
+  const missing = topic.requires.filter(required => owned[required] !== true);
   const available = state?.ph === 3 && !unlocked && !missing.length && points >= cost;
   const reason = unlocked ? 'Research completed.' : state?.ph !== 3 ? 'Research unlocks after the game goes live.' :
     missing.length ? 'Complete prerequisite research first.' : points < cost ? (reservedElsewhere(state,'research') ? 'Check the other project’s RP reservation.' : 'More research points are needed.') : '';
   return { id, topic, unlocked, available, cost, missing, points, reason,
     level, maxLevel: topic.maxLevel || 1, nextLevel: topic.maxLevel ? Math.min(level+1,topic.maxLevel) : 1 };
+}
+
+// Only the last successful purchase posts a message. Loading a save,
+// computing a quote or rendering the lab never replays a notification.
+function reportTier(state,topic) {
+  const tiers=tiersFor(topic.track);
+  const current=tiers[topic.tier-1];
+  if(!current.studies.every(study=>state.research.unlocked[study.id]))return;
+  const next=tiers[topic.tier];
+  const {advisor,skill}=advisorStatus(state);
+  const names=next?.studies.map(study=>researchById.get(study.id).name);
+  appendAdvisorChat(state,{
+    role:'advisor',name:advisor?.name||'Game advisor',skill:skill||undefined,
+    context:'research-tier',title:topic.groupName+' · '+tierName(topic)+' complete',
+    text:'We’ve learned all '+current.studies.length+' features for '+state.g?.n+'. '+
+      (next?tierName(next)+' is open. Which feature should we learn next?':
+        'This group is complete. Choose another group to research.'),
+    details:names?.join(' · '),actionTab:'research',researchId:next?.studies[0].id||topic.id
+  });
 }
 
 function unlockResearch(state, id) {
@@ -99,6 +126,7 @@ function unlockResearch(state, id) {
     research.levels[id] = status.nextLevel;
     if (status.nextLevel >= status.maxLevel) research.unlocked[id] = true;
   } else research.unlocked[id] = true;
+  if(status.topic.track)reportTier(state,status.topic);
   return { ok: true, topic: status.topic, level: status.nextLevel,
     maxLevel: status.maxLevel, bonus: id === POLISH_RESEARCH_ID ? polishResearchBonus(state) : undefined };
 }

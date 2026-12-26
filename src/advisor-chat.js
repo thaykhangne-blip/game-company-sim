@@ -29,6 +29,8 @@ function validAdvisorChat(state) {
         !validDay(message.day) || message.day > state.d ||
         !['player', 'advisor', 'system'].includes(message.role) ||
         !validLine(message.text, ADVISOR_TEXT_LIMIT) ||
+        !optionalLine(message.researchId, 100) ||
+        (message.unreadTier!=null && typeof message.unreadTier!=='boolean') ||
         !optionalLine(message.name, 80) || !optionalLine(message.title, 160) ||
         !optionalLine(message.details, 700) || !optionalLine(message.context, 32) ||
         (message.actionTab != null && !['overview', 'features', 'events', 'research'].includes(message.actionTab)) ||
@@ -51,6 +53,10 @@ function appendAdvisorChat(state, draft) {
     day: state.d, role: draft.role,
     text: String(draft.text || '').trim().slice(0, ADVISOR_TEXT_LIMIT)
   };
+  if(draft.context==='research-tier' && draft.researchId){
+    entry.researchId=String(draft.researchId).slice(0,100);
+    entry.unreadTier=true;
+  }
   if (draft.name) entry.name = String(draft.name).slice(0, 80);
   if (draft.title) entry.title = String(draft.title).slice(0, 160);
   if (draft.details) entry.details = String(draft.details).slice(0, 700);
@@ -72,6 +78,10 @@ function appendAdvisorChat(state, draft) {
 }
 function advisorMessages(state) {
   return Array.isArray(state?.advisorChat?.messages) ? state.advisorChat.messages : [];
+}
+
+export function unreadTiers(state) {
+  return advisorMessages(state).filter(entry=>entry.unreadTier).length;
 }
 
 export { ADVISOR_CHAT_LIMIT, ADVISOR_QUESTION_LIMIT, advisorDate, validAdvisorChat,

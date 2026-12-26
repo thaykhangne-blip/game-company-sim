@@ -603,14 +603,14 @@ try {
     const groups=get('.feature-study-controls select');
     groups.value='sound';
     groups.dispatchEvent(new Event('change'));
-    get('.feature-research-drawer [data-research-topic="sound-1"] button').click();
+    get('.feature-research-drawer [data-research-topic="learn-surround"] button').click();
     const drawer=get('.feature-research-drawer');
     return {path,points:s.research.points,tab:s.ui.liveTab,category:s.ui.featureArea,
       unlocked:!!get('[data-pick-feature="dynamic-weather"]:enabled'),
-      sound:!!s.research.unlocked['sound-1'],open:drawer.open,fit:drawer.scrollWidth<=drawer.clientWidth+2,
+      sound:!!s.research.unlocked['learn-surround'],open:drawer.open,fit:drawer.scrollWidth<=drawer.clientWidth+2,
       untouched:JSON.stringify(plan)===before && cash===s.cash};
   })()`);
-  assert.deepEqual(study,{path:['events','feature-lab','graphics-1','weather-rendering'],
+  assert.deepEqual(study,{path:['events','feature-lab','learn-hdr','weather-rendering'],
     points:351,tab:'features',category:'art',unlocked:true,sound:true,open:true,fit:true,untouched:true},
     'Inline research and category filters work on mobile without changing the approved scope');
   const socialSwitch=await evaluate(`(async()=>{
