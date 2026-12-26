@@ -14,6 +14,7 @@ test('each renewable feature button sends its own feature ID to the commission h
   const { state } = gameFixture(t,3);
   state.cash = 1000000;
   state.research.unlocked['feature-lab'] = true;
+  state.research.unlocked['world-expansion'] = true;
   const created = createUpdatePlan(state,'The next season','major');
   assert.equal(created.ok,true,created.error);
   const html = featureCards();

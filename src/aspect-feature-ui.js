@@ -2,7 +2,9 @@ import { aspectTracks, aspectSelections, aspectPrice, aspectScore, plannedAspect
 import { featurePanelSummary } from './feature-area-ui.js';
 import { developmentCost } from './development-costs.js';
 import { liveFeatureQuote } from './live-feature-plan.js';
-import { canDevelopLive } from './research.js';
+import { canDevelopLive, researchStatus } from './research.js';
+import { tiersFor, featureTopic, tierName, hasTechnology } from './technology-research.js';
+import { uiIcon } from './ui-icons.js';
 import { researchStep } from './feature-research-ui.js';
 import { esc, $f } from './utils.js';
 
@@ -17,6 +19,21 @@ const icons={
 const points=value=>Number(value.toFixed(2)).toString();
 export const qualityText=value=>value.toFixed(2).replace(/(\.\d)0$/,'$1');
 
+function lockedOption(state,item,topic,allowResearch) {
+  const live=state.ph===3;
+  const status=live?researchStatus(state,topic.id):null;
+  const missing=status?.missing.length;
+  const label=!live?'Research after launch':missing?
+    (topic.tier===1?'Requires Feature laboratory':'Requires '+tierName(tiersFor(topic.track)[topic.tier-2])):
+    status.available?status.cost+' RP':'Need '+(status.cost-status.points)+' more RP';
+  const action=allowResearch && !missing;
+  return '<button class="bt tech-option" type="button" data-tier-locked data-aspect-option="'+item.id+'" '+
+    (action?'data-research-tech="'+topic.id+'" onclick="researchTopic(\''+topic.id+'\')" ':'')+
+    (action && status.available?'':'disabled')+'><small>'+tierName(topic)+'</small><strong>'+
+    esc(item.name)+'<span aria-hidden="true">'+uiIcon('lock')+'</span></strong><small>'+
+    (action && status.available?'Research · ':'')+esc(label)+'</small></button>';
+}
+
 // Selections share the regular catalog, approval and package paths. Each
 // button quotes the change to the current plan, including integration work.
 export function aspectPanels(state,group,{area,plan,history,editing,panels}){
@@ -28,7 +45,9 @@ export function aspectPanels(state,group,{area,plan,history,editing,panels}){
   const choices=live?aspectSelections(plan?.featurePicks,group):area.features;
   const selected=new Set(choices.map(item=>item.id));
   const score=aspectScore(base,[...pending,...choices]);
-  const research=live && editing && !canDevelopLive(state,'feature')?researchStep(state,'feature-lab'):null;
+  const studying=live && (editing || !plan);
+  const lab=live && canDevelopLive(state,'feature');
+  const research=studying && !lab?researchStep(state,'feature-lab'):null;
   const capped=score>=5;
   const technology=panels[group]||'';
   const table=aspectTracks(group).map((track,index)=>{
@@ -39,16 +58,21 @@ export function aspectPanels(state,group,{area,plan,history,editing,panels}){
     const status=[owned.length && owned.length+' in game',active.length && active.length+' in production',
       chosen.length && chosen.length+' selected'].filter(Boolean).join(' · ');
     const included=[...chosen,...active,...owned];
-    const preview=included.length?included:track.features;
-    const summary=preview.slice(0,3).map(item=>item.name).join(' · ')+
-      (preview.length>3?' · +'+(preview.length-3)+' more':'');
+    const current=tiersFor(track.path).filter(topic=>hasTechnology(state,topic)).at(-1);
+    const badge=current?tierName(current):'Basic';
+    const preview=included.length?included:track.features.slice(0,3);
+    const summary=[status,...preview.slice(0,3).map(item=>item.name),
+      preview.length>3?'+'+(preview.length-3)+' more':''].filter(Boolean).join(' · ');
     const cards=track.features.map(item=>{
       const {id,name}=item;
       const picked=selected.has(id);
       const existing=history?.active.get(id);
       const shipped=history?.shipped.has(id);
       if(!live && !editing && !picked)return '';
-      const enabled=editing && !existing && !shipped && !research;
+      const topic=featureTopic(id);
+      if(topic && !hasTechnology(state,topic) && !picked && !shipped && !existing)
+        return lockedOption(state,item,topic,studying && lab);
+      const enabled=editing && !existing && !shipped && (!live || lab);
       const attr=live?'data-pick-feature':'data-feature';
       const action=live?"toggleLiveFeature("+plan?.id+",'"+id+"')":"toggleLaunchFeature('"+id+"')";
       // Picked cards show their share of the approved total in selection
@@ -66,13 +90,14 @@ export function aspectPanels(state,group,{area,plan,history,editing,panels}){
       }
       return '<button type="button" class="bt tech-option" data-aspect-option="'+id+'" '+
         (enabled?attr+'="'+id+'" onclick="'+action+'"':'disabled')+
-        ' aria-pressed="'+!!(picked||existing||shipped)+'"><strong>'+esc(name)+
+        ' aria-pressed="'+!!(picked||existing||shipped)+'">'+
+        (topic?'<small>'+tierName(topic)+'</small>':'')+'<strong>'+esc(name)+
         '<span aria-hidden="true">'+(picked||existing||shipped?'✓':enabled?'＋':'')+'</span></strong>'+
         '<small>'+detail+'</small></button>';
     }).join('');
     return '<details class="c tech-panel aspect-track" data-aspect-track="'+track.key+
       '" data-detail-key="aspect:'+(plan?.id||'launch')+':'+track.key+'">'+
-      featurePanelSummary(icons[group][index],track.title,status||track.features.length+' options',summary,editing)+
+      featurePanelSummary(icons[group][index],track.title,badge,summary,editing)+
       '<div class="tech-options">'+cards+'</div></details>';
   }).join('');
   if(!table)return technology;
@@ -81,7 +106,7 @@ export function aspectPanels(state,group,{area,plan,history,editing,panels}){
     (live && score!==(state.q?.[group]||0)?qualityText(state.q?.[group]||0)+' → ':'')+
     qualityText(score)+' / 5</b></div>'+
     '<div class="aspect-meter" aria-hidden="true"><i style="width:'+score*20+'%"></i></div>'+
-    (research?'<div class="workspace-actions">'+research.button+'</div>':
+    (research?'<div class="workspace-actions"><small>'+esc(research.label)+'</small>'+research.button+'</div>':
     editing?'<small class="mu">'+(live?'Before release maintenance. ':'')+
       'Each extra feature takes more work and costs more. Gains taper near 5.</small>':'')+
     technology+table+'</div>';

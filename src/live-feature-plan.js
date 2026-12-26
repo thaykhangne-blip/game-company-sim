@@ -53,7 +53,9 @@ function featureBlocker(state,plan,feature,history=featureHistory(state)) {
     return 'This feature is already in development or released.';
   if(feature.buildsOn && !history.shipped.has(feature.buildsOn))
     return 'Release '+features.get(feature.buildsOn).name+' first';
-  if(!canDevelopFeature(state,feature.id)){
+  const retained=feature.researchTier && plan?.retainedAspectPicks?.includes(feature.id) &&
+    plan.featurePicks?.includes(feature.id) && state.research?.unlocked?.['feature-lab'];
+  if(!retained && !canDevelopFeature(state,feature.id)){
     const id=state.research?.unlocked?.['feature-lab'] ? feature.research || featureTopic(feature.id)?.id : requiredResearch('feature');
     return 'Complete '+(RESEARCH.find(topic=>topic.id===id)?.name||'Feature laboratory')+' in Research first.';
   }
@@ -202,6 +204,7 @@ function toggleFeaturePick(state,plan,id) {
 }
 function applyPicks(plan,picks,assigned){
   plan.featurePicks=[...picks];
+  if(plan.retainedAspectPicks)plan.retainedAspectPicks=plan.retainedAspectPicks.filter(id=>picks.has(id));
   const auth=plan.executive;
   auth.directives.targets.features=Math.max(plan.versionBump==='major'?5:0,assigned+picks.size);
   if(auth.status==='approved')auth.status='revision';

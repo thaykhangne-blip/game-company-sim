@@ -16,7 +16,7 @@ function catalog(t){
   state.ph=3;
   state.ui.tab='live';
   state.ui.liveTab='features';
-  state.research.unlocked={events:true,'feature-lab':true};
+  state.research.unlocked={events:true,'feature-lab':true,'aspect-gameplay-1-1':true};
   migrateExecutivePlanning(state);
   const {plan}=createUpdatePlan(state,'New ways to play','major','minor',21);
   return {state,launch,plan};
@@ -35,12 +35,12 @@ test('all 30 aspect groups and 3 technology groups share an icon, badge, preview
     }
     const comm=html.slice(html.indexOf('id="catalog-comm"'));
     assert.ok(comm.indexOf('aspect-score')<comm.indexOf('data-tech-track="languages"'));
-    assert.match(comm,/Player feedback<em>6 options<\/em>/);
+    assert.match(comm,/Player feedback<em>Basic<\/em>/);
   }
-  assert.match(launch,/Combat modes<em>1 selected<\/em>/);
-  assert.match(featureCards(),/Combat modes<em>1 in game<\/em>/);
+  assert.match(launch,/Combat modes<em>Basic<\/em>.*?1 selected/);
+  assert.match(featureCards(),/Combat modes<em>Tier I<\/em>.*?1 in game/);
   assert.ok(toggleFeaturePick(state,plan,'aspect-gameplay-tactical-grid').ok);
-  assert.match(featureCards(),/Combat modes<em>1 in game · 1 selected<\/em>/);
+  assert.match(featureCards(),/Combat modes<em>Tier I<\/em>.*?1 in game · 1 selected/);
 });
 
 test('one table per area covers shipped, active, ready and selectable features with live progress',t=>{

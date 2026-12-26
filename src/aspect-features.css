@@ -10,3 +10,9 @@
 @media(max-width:860px) {
   #main .tech-panel.aspect-track .tech-options {grid-template-columns:repeat(2,minmax(0,1fr));padding:10px;gap:7px}
 }
+#main .aspect-track .tech-option>small:first-child{margin:0 0 4px;font-size:11px;font-weight:650;color:var(--tech-ink)}
+#main .aspect-track [data-research-tech]:enabled{background:var(--tech-tint);border-color:var(--tech-accent)}
+#main .aspect-track [data-research-tech]:enabled small:last-child{font-weight:650}
+#main .aspect-track .tech-option[data-tier-locked] strong{color:var(--mu)}
+#main .aspect-track .tech-option[data-research-tech]:enabled strong{color:var(--tx)}
+#main .aspect-features>.workspace-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px}

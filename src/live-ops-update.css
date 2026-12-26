@@ -325,8 +325,9 @@ html[data-appearance="light"] #main .live-feature-catalog{--feature-accent:#005e
 #main .live-feature-catalog .feature-table td .feature-pick{min-width:min(100%,100px)}
 #main .live-feature-catalog .feature-table .is-picked td{
   background:color-mix(in srgb,var(--ui-active-border) 10%,transparent)}
-#main .live-feature-catalog .feature-table th:first-child{width:43%}
-#main .live-feature-catalog .feature-table th:nth-child(2){width:18%}
+#main .live-feature-catalog .feature-table th:first-child{width:40%}
+#main .live-feature-catalog .feature-table th:nth-child(2){width:25%}
+#main .live-feature-catalog .feature-table th:nth-child(3){width:18%}
 #main .live-feature-catalog .feature-table th:nth-child(4){width:17%}
 #main .live-feature-catalog .feature-table td:last-child,
 #main .live-feature-catalog .feature-table th:last-child{text-align:right}
@@ -345,12 +346,17 @@ html[data-appearance="light"] #main .live-feature-catalog{--feature-accent:#005e
   #main .live-feature-catalog .feature-table tbody td{
     display:block;width:auto;white-space:normal;border:0;min-width:0;padding:5px 6px;overflow-wrap:anywhere}
   #main .live-feature-catalog .feature-table td:first-child{grid-column:1/-1}
-  #main .live-feature-catalog .feature-table td:nth-child(3){grid-row:3;grid-column:1/-1}
+  #main .live-feature-catalog .feature-table td:nth-child(2){grid-column:1/-1}
+  #main .live-feature-catalog .feature-table td:nth-child(3){grid-area:3/1;align-self:center}
+  #main .live-feature-catalog .feature-table td:last-child{grid-area:3/2}
+  #main .live-feature-catalog .feature-table .feature-table-cost :is(strong,small){display:inline}
+  #main .live-feature-catalog .feature-table .feature-table-cost small:before{content:" · "}
   #main .live-feature-catalog .feature-table td:last-child{max-width:120px;align-self:center}
   #main .live-feature-catalog .feature-table td small{white-space:normal}
   #main .live-feature-catalog .feature-table tr[data-feature-state] td:nth-child(2){align-self:center}
   #main .live-feature-catalog .feature-table tr[data-feature-state] td:last-child{max-width:140px}
   #main .live-feature-catalog .feature-table tr[data-feature-state="shipped"] td:last-child{display:none}
+  #main .live-feature-catalog .feature-table tr[data-feature-state="shipped"] td:nth-child(2){grid-area:2/1}
   #main .live-feature-catalog .feature-table tr[data-feature-state="shipped"] td:nth-child(3){grid-area:2/2;text-align:right}
   #main .live-feature-catalog .feature-table .is-picked{
     background:color-mix(in srgb,var(--ui-active-border) 9%,transparent)}
@@ -363,6 +369,17 @@ html[data-appearance="light"] #main .live-feature-catalog{--feature-accent:#005e
   #main .live-feature-catalog .workspace-actions .bt{font-size:12px;padding:9px 11px;margin:0}
 }
 
+/* Keep filters for a feature's current status separate from its type. */
+#main .feature-toolbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:9px;margin:14px 0}
+#main .feature-toolbar .feature-filters{margin:0}
+#main .feature-toolbar select{width:auto;min-height:36px;font-size:13px;margin:0;padding:7px 30px 7px 11px}
+#main .feature-table .feature-table-cost{font-variant-numeric:tabular-nums}
+#main .live-feature-catalog .feature-table .research-status{font-size:12px;font-weight:600;background:none;border:none;padding:0}
+#main .feature-table [data-feature-state="selected"] .research-status{color:var(--feature-accent)}
+#main .feature-table [data-feature-state="available"] .research-status{color:var(--ok)}
+#main .feature-table [data-feature-state="locked"] .research-status{color:var(--g)}
+#main .live-feature-catalog .feature-table .bt{font-size:13px;min-height:34px;padding:7px 12px}
+#main .live-feature-catalog .feature-table .feature-pick:not(:disabled)[aria-pressed="false"]{color:var(--feature-accent)}
 /* Feature catalog navigation and the lab share the active project's colors. */
 #main .feature-filters,#main .feature-study-controls{
   display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:12px 0}

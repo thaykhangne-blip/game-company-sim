@@ -216,7 +216,7 @@ test('previously approved feature budgets keep their original cost and work unti
   assert.equal(runtime.S.jobs['a:gameplay'].launchQuality,5);
 });
 
-test('every former aspect choice is selectable at launch, with six increasing prices per group',async t=>{
+test('three Basics per group are selectable at launch and existing advanced choices survive reload',async t=>{
   const {aspectTracks,aspectFeatures}=await import('../src/aspect-features.js');
   const {STAGE_DESIGNS}=await import('../src/design-catalog.js');
   const state=fresh(t);
@@ -229,7 +229,8 @@ test('every former aspect choice is selectable at launch, with six increasing pr
         STAGE_DESIGNS[track.key].options.map(option=>'aspect-'+area.key+'-'+option.id).sort());
       let previous={cost:0,work:0,points:0};
       for(const item of track.features){
-        assert.ok(setLaunchSelection(state,[item.id]));
+        assert.equal(setLaunchSelection(state,[item.id]),item.level<=3);
+        if(item.level>3)continue;
         const quote=launchQuote(state);
         assert.ok(quote.cost>previous.cost && quote.work>previous.work && quote.points>previous.points);
         previous=quote;
@@ -237,12 +238,20 @@ test('every former aspect choice is selectable at launch, with six increasing pr
       }
     }
   }
-  assert.equal(new Set(choices).size,180);
+  assert.equal(new Set(choices).size,90);
   assert.equal(aspectFeatures.length,180);
   assert.ok(setLaunchSelection(state,choices));
+  // Simulate a pre-tier studio whose original launch scope included all 180.
+  for(const item of aspectFeatures.filter(item=>item.researchTier)){
+    state.launchFeatures.push(item.id);
+    state.inv[item.group]++;
+  }
+  state.executivePlanning.launch.directives.targets.features=180;
   assert.ok(validLaunchFeatures(state));
   assert.ok(load(JSON.stringify(state)),runtime.lastLoadError?.message);
-  assert.deepEqual(runtime.S.launchFeatures,choices);
+  assert.deepEqual(runtime.S.launchFeatures,state.launchFeatures);
+  assert.ok(setLaunchSelection(runtime.S,choices));
+  assert.equal(setLaunchSelection(runtime.S,state.launchFeatures),false);
 });
 
 test('same-area features take more work for smaller gains and production honors one quote across reload',async t=>{

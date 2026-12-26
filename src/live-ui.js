@@ -488,6 +488,7 @@ function showFeatureArea(area) {
   const {ui}=runtime.S;
   ui.featureArea=area;
   if(ui.featureFilters)delete ui.featureFilters[area];
+  if(ui.featureStatuses)delete ui.featureStatuses[area];
 }
 
 function openLiveProject(action, id = 0, type = '') {

@@ -61,6 +61,7 @@ function publish(state,plan,keys) {
 }
 test('Feature catalog embeds both recurring options, preserves six tables, and removes commission drawer',t=>{
   const state=fixture(t);
+  Object.assign(state.research.unlocked,{events:true,'feature-lab':true,'world-expansion':true});
   const recurring=LIVE_FEATURES.filter(feature=>feature.recurring);
   assert.deepEqual(recurring.slice(0,2).map(feature=>[feature.id,feature.updateType]),
     [['quality-patch','patch'],['story-chapter','chapter']]);

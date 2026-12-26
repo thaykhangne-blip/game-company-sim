@@ -1,5 +1,6 @@
 // These are base prices. Completed research purchases add a shared RP increase
 // through research-pricing.js. Production still pays for settings that ship.
+import { aspectGroups } from './aspect-features.js';
 const numerals = ['', 'I', 'II', 'III'];
 function path(id, label, levels, branch = id) {
   return levels.map(([cost, description, options, features = []], index) => ({
@@ -32,16 +33,32 @@ const technologyTiers = [
   ], 'game-systems')
 ];
 
-const featureTopics = new Map(technologyTiers.flatMap(topic => topic.features.map(id => [id,topic])));
+// Each group has an independent path. The six area branches only organize
+// these studies in the lab, so one group's tier never grants another's.
+const aspectTiers=aspectGroups.flatMap(group=>{
+  const upgrades=group.features.filter(item=>item.researchTier);
+  const levels=upgrades.map(item=>[[3,6,10][item.researchTier-1],'Unlock '+item.name+'.',[],[item.id]]);
+  return path(group.path,group.title,levels,'area-'+group.group).map(topic=>({
+    ...topic,track:group.path,requires:topic.tier===1?['feature-lab']:topic.requires,
+    effectDescription:topic.description
+  }));
+});
+const tierPaths=new Map();
+for(const topic of [...technologyTiers,...aspectTiers]){
+  const key=topic.track||topic.branch;
+  if(!tierPaths.has(key))tierPaths.set(key,[]);
+  tierPaths.get(key).push(topic);
+}
+const featureTopics = new Map([...technologyTiers,...aspectTiers].flatMap(topic => topic.features.map(id => [id,topic])));
 const optionTopics = new Map(technologyTiers.flatMap(topic => topic.options.map(id => [id,topic])));
 const featureTopic = id => featureTopics.get(id);
 const optionTopic = id => optionTopics.get(id);
 const tierName = topic => 'Tier ' + numerals[topic.tier];
-const tiersFor = branch => technologyTiers.filter(topic => topic.branch === branch);
+const tiersFor = branch => tierPaths.get(branch)||[];
 
 // Old saves are checked before migration, including any pending feature picks.
 function ownsTier(unlocked, topic) {
-  return unlocked?.[topic.id] === true || unlocked?.['game-tech-' + topic.tier] === true;
+  return unlocked?.[topic.id] === true || !topic.track && unlocked?.['game-tech-' + topic.tier] === true;
 }
 function migrateTechnologyTiers(unlocked) {
   for (const topic of technologyTiers) {
@@ -50,7 +67,7 @@ function migrateTechnologyTiers(unlocked) {
   for (const tier of [1,2,3]) delete unlocked['game-tech-' + tier];
 }
 function hasTechnology(state,topic) {
-  return !topic || state?.ph === 3 && tiersFor(topic.branch).every(entry =>
+  return !topic || state?.ph === 3 && tiersFor(topic.track||topic.branch).every(entry =>
     entry.tier > topic.tier || ownsTier(state.research?.unlocked, entry));
 }
 function lockedTechnology(state,ids=[]) {
@@ -60,5 +77,5 @@ function lockedTechnology(state,ids=[]) {
   }
   return null;
 }
-export { technologyTiers, tiersFor, featureTopic, optionTopic, tierName, hasTechnology,
+export { technologyTiers, aspectTiers, tiersFor, featureTopic, optionTopic, tierName, hasTechnology,
   lockedTechnology, migrateTechnologyTiers };

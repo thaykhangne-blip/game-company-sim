@@ -305,6 +305,7 @@ function commissionOnCopy(state,plan) {
       spent+=job.cost;
     }
     plan.featurePicks=[];
+    delete plan.retainedAspectPicks;
     if(plan.technologyPicks)plan.technologyPicks=[];
     counts.features=selection.selected.length;
   }
