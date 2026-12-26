@@ -9,6 +9,7 @@ import { tiersFor, technologyTiers, hasTechnology, optionTopic } from '../src/te
 import { researchStatus, unlockResearch, canDevelopFeature, RESEARCH } from '../src/research.js';
 import { researchUnlockBudget } from '../src/research-progression.js';
 import { selectDepartment, selectDepartmentTab, selectTab } from '../src/navigation.js';
+import { setResearchFocus } from '../src/training-ui.js';
 import { departmentWorkspace } from '../src/department-workspace.js';
 import { featureSelectionQuote, planTechnology, toggleFeaturePick, availableManagerFeatures,
   liveFeatureById } from '../src/live-feature-plan.js';
@@ -65,6 +66,7 @@ test('live research uses RP, respects prerequisites and persists across saves',t
   const plan=update(state);
   selectDepartment('development');
   assert.ok(selectDepartmentTab('research'));
+  assert.ok(setResearchFocus('area-tech'));
   assert.match(departmentWorkspace(state),/Graphics · Tier III/);
   assert.match(technologyPanels(state,plan).tech,/Learn · 16 RP/);
   assert.equal(unlockResearch(state,'learn-uhd').ok,false);

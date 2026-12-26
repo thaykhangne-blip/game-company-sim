@@ -287,9 +287,10 @@ test('an advanced feature goes through real stages, QA and complete modern publi
 
 test('Training displays branch budgets and concrete benefits without changing research or game state', t => {
   const { state } = gameFixture(t); state.research.points = state.research.earned = 40;
+  state.ui.researchFocus='studio';
   const before = JSON.stringify(state), html = researchScreen();
   for (const label of ['Production methods', 'Roster development', 'Live operations', 'Game systems and stories',
-    'Bond stories', 'Branching quests', 'Cooperative raids', 'Endless expeditions', 'View unlock path', 'Remaining path: 250 RP', 'Technology roadmap']) {
+    'Bond stories', 'Branching quests', 'Cooperative raids', 'Endless expeditions', 'View unlock path', 'Remaining path: 250 RP', 'Studio research']) {
     assert.ok(html.includes(label), label + ' appears in Training');
   }
   assert.match(html, /12\.6%/); assert.match(html, /10% less engineer work/);

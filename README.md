@@ -64,7 +64,11 @@ Launch choices stay marked **In game**. Pick additional features from the same g
 
 The **Features** table puts your selections and commissions first. Filter by status to check progress, review shipped features or see what’s locked. Use the type menu to narrow those results. Learn individual features from their cards, open **Research** to browse all branches, or use a locked row’s **Research** button to buy the next prerequisite at the displayed RP price. Each purchase raises remaining prices by 5 RP. Select the unlocked feature separately to include it in your update.
 
-**Graphics**, **Sound**, **Languages** and **Game systems** follow the same rule. The progress count shows how many features you’ve learned in the current tier. Finishing a set sends an Advisor message in Studio Chat with a link to Research. Older saves keep each paid tier and its original purchase cost.
+In **R&D Lab → Research**, choose a feature area just like in **Production → Features**. Each group shows how many features you’ve learned in Tiers I, II and III. Expand a group to learn a feature or check the prerequisites for the next tier. Find Graphics in Game Technology, Sound in Audio & Music, Languages in Community & Support and Game systems in Gameplay.
+
+Use **Studio research** for upgrades such as roster expansion, event development and release polish. Open **Technology portfolio** to review your production savings.
+
+Finishing a set sends an Advisor message in Studio Chat with a link to Research. Older saves keep each paid tier and its original purchase cost.
 
 Development managers consider learned options when filling the feature count in an approved brief. To delegate RP purchases, enable **Learn features with RP** in the Development manager’s permissions. Autonomous managers learn up to one feature per live week using available project RP. In Supervised mode you approve each purchase. Managers prioritize unfinished sets and weaker areas.
 
