@@ -6,6 +6,9 @@ For the current game state and upcoming work, see the [README](README.md) and [R
 
 ## Unreleased
 
+- Search across research and production, track one goal per game and see the remaining steps and RP cost. Quick research uses the same tier groups as R&D Lab. Learned features link back to the matching production choice.
+- Launch and update drafts now show costs and work by area, highlight affordable options with the best gain per work point and let you review or remove picks in one place.
+
 - R&D Lab now groups feature research by the six Production areas. Each group shows all three tier counts, even when closed. Studio research keeps the other upgrades together.
 
 - Each of the 30 groups has three Basic choices and three sets of three researchable features. Graphics, Sound, Languages and Game systems also use sets. Learn every feature in a tier to open the next one. Existing saves keep completed tiers and paid production.

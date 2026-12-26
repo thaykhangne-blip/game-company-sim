@@ -60,29 +60,18 @@ function unlockPath(state,tier){
     'View '+esc(researchByKey(steps[0].id).name)+'</button></details>';
 }
 
-function featureGroup(state,group){
+export function featureGroup(state,group,open=false){
   const {path,title,icon,tiers,count,total}=group;
   const allowed=tiers[0].studies[0].requires.every(id=>state.research?.unlocked?.[id]);
   const meters=tiers.map(tier=>meter(title,tierName(tier),tier.count,tier.total)).join('');
   return '<details class="c tech-panel lab-group" data-research-track="'+path+
-    '" data-detail-key="lab:'+path+'">'+groupSummary(title,icon,count,total,meters)+
-    studyRows(state,tiers,{allowed,unlockPath})+
+    '" data-detail-key="lab:'+path+'"'+(open?' open':'')+'>'+groupSummary(title,icon,count,total,meters)+
+    studyRows(state,tiers,{allowed,unlockPath,tracking:true})+
     '</details>';
 }
 
-function labRequirement(state){
-  const id=state.research?.unlocked?.events?'feature-lab':'events';
-  const {topic,cost,available,points}=researchStatus(state,id);
-  return '<div class="lab-prerequisite"><span>'+uiIcon('lock')+
-    (id==='events'?'Unlock the five core groups in each area with Live event development → Feature laboratory.':
-      'Feature laboratory unlocks the five core groups in each area.')+'</span>'+
-    '<button type="button" class="bt" onclick="researchTopic(\''+id+'\')"'+(available?'':' disabled')+'>'+
-    'Research '+esc(topic.name)+' · '+cost+' RP</button>'+
-    (available?'':'<small>Need '+(cost-points).toLocaleString('en-US')+' more RP</small>')+'</div>';
-}
-
-export function featureResearchProgress(state){
-  return tracks.map(track=>{
+export function featureResearchProgress(state,branch){
+  return tracks.filter(track=>!branch || (track.path.startsWith('aspect-')?'area-'+track.area:track.path)===branch).map(track=>{
     const tiers=tierProgress(state,track.path);
     return {...track,tiers,count:tiers.reduce((sum,t)=>sum+t.count,0),
       total:tiers.reduce((sum,t)=>sum+t.total,0)};
@@ -90,14 +79,13 @@ export function featureResearchProgress(state){
 }
 
 export function featureResearchGroups(state,area,groups){
-  const lab=!!state.research?.unlocked?.['feature-lab'];
   const buttons=ASP.map(([id,name,icon])=>{
     const list=groups.filter(group=>group.area===id);
     const count=list.reduce((sum,t)=>sum+t.count,0), total=list.reduce((sum,t)=>sum+t.total,0);
     return areaButton(id,name,icon,area===id,count+'/'+total+' learned',false,true);
   }).join('');
   return '<div class="live-feature-areas" role="group" aria-label="Feature category">'+buttons+'</div>'+
-    (lab?'':labRequirement(state))+'<div id="research-groups">'+groups.filter(group=>group.area===area)
+    '<div id="research-groups">'+groups.filter(group=>group.area===area)
       .map(group=>featureGroup(state,group)).join('')+'</div>';
 }
 

@@ -1,0 +1,79 @@
+/* Shared by the Lab and both feature catalogs. Keep search results in flow
+   so they never cover a Learn, Remove or approval button. */
+#main .catalog-finder{margin:14px 0;min-width:0}
+#main .catalog-finder label{display:flex;align-items:center;gap:10px;padding:0 13px;border-radius:12px;
+  border:1px solid var(--ui-edge-strong);background:var(--pn);color:var(--mu)}
+#main .catalog-finder label:focus-within{border-color:var(--ui-active-border);box-shadow:0 0 0 2px var(--ui-active)}
+html[data-appearance] #main .live-feature-catalog .catalog-finder label input[type=search]{background:none;border:0;box-shadow:none;outline:0;
+  padding:11px 0;color:var(--tx);min-width:0;flex:1;font-size:14px;line-height:1.35;margin:0}
+#main .catalog-finder input::placeholder{color:var(--mu)}
+#main .catalog-matches{padding:8px 12px;max-height:min(380px,42vh);overflow:auto;overscroll-behavior:contain;
+  background:var(--pn);border:1px solid var(--ui-edge);border-radius:12px;margin-top:6px}
+#main .catalog-matches>div{display:flex;align-items:center;gap:6px}
+#main .catalog-matches>div+div{border-top:1px solid var(--ui-edge)}
+#main .catalog-matches .catalog-result{flex:1;min-width:0;display:grid;gap:3px;line-height:1.4;text-align:left;
+  padding:10px 4px;margin:0;font-size:14px;color:var(--tx);background:none;border:0;cursor:pointer}
+#main .catalog-result:hover strong,#main .review-choice button:hover{color:var(--feature-accent)}
+#main .catalog-matches small,#main .catalog-guide small,#main .review-area small{color:var(--mu);font-size:12px}
+#main .catalog-matches .bt,#main .catalog-guide .bt{margin:0;white-space:normal;font-size:13px}
+#main .live-feature-catalog .catalog-link{display:inline;padding:3px 1px;margin:0;border:0;background:none;
+  color:var(--feature-accent);font-size:13px;font-weight:600;cursor:pointer;line-height:1.4;white-space:normal}
+#main .catalog-link:hover{text-decoration:underline;text-underline-offset:3px}
+#main .feature-table td>.bt+.catalog-link{display:block;margin:4px 0 0 auto}
+#main .catalog-guide,#main .guide-actions{display:flex;flex-wrap:wrap;align-items:center;gap:9px 16px}
+#main .catalog-guide{justify-content:space-between;background:var(--pn);padding:12px 16px;
+  border-radius:12px;border:1px solid var(--ui-edge);margin:12px 0}
+#main .catalog-guide.is-tracked{background:color-mix(in srgb,var(--ui-active-border) 8%,var(--pn));
+  border-color:color-mix(in srgb,var(--ui-active-border) 50%,var(--ui-edge))}
+#main .catalog-guide>div:first-child{display:grid;min-width:0;gap:4px;overflow-wrap:anywhere}
+#main .catalog-guide strong{display:flex;gap:7px;align-items:center;font-size:15px}
+#main .catalog-guide .ui-icon{color:var(--feature-accent)}
+#main .goal-steps,#main .catalog-future,#main .catalog-review,#main .review-empty{font-size:13px}
+#main :is(.goal-steps,.catalog-future)>summary{cursor:pointer;color:var(--feature-accent);font-weight:600}
+#main .goal-steps ol{padding-left:19px;line-height:1.7;margin:7px 0}
+#main .catalog-future .tech-options{padding:0 12px 14px}
+#main .tech-group .catalog-future{margin-top:15px}
+#main .tech-panel .tech-research{border-top:1px solid var(--ui-edge);border-bottom:0}
+#main .tech-panel .tech-research>summary{color:var(--tech-ink);font-weight:600;cursor:pointer}
+#main .tech-panel .tech-research[open]>summary{margin-bottom:8px}
+#main .catalog-future{border-top:1px solid var(--ui-edge)}
+#main .catalog-future>summary{padding:12px 16px}
+#main .catalog-future .study-tier.is-compact{padding-top:6px}
+#main .catalog-review,#main .review-empty{margin:14px 0 0;border-block:1px solid var(--ui-edge)}
+#main .catalog-review>summary,#main .review-empty{display:flex;align-items:center;flex-wrap:wrap;
+  gap:6px 14px;padding:11px 0;font-variant-numeric:tabular-nums;color:var(--mu)}
+#main .catalog-review>summary{list-style:none;cursor:pointer}
+#main .catalog-review>summary::-webkit-details-marker{display:none}
+#main .catalog-review>summary strong{color:var(--feature-accent)}
+#main .catalog-review>summary strong::before{content:'▸ ';display:inline-block;margin-right:6px}
+#main .catalog-review[open]>summary strong::before{transform:rotate(90deg)}
+#main .catalog-review>summary span:last-child,#main .review-empty span:last-child{margin-left:auto;font-weight:600}
+#main .review-area{display:grid;grid-template-columns:minmax(145px,20%) minmax(0,1fr);align-items:center;
+  gap:9px;border-top:1px solid var(--ui-edge);padding:10px 0}
+#main .review-area small{display:block;margin-top:3px}
+#main .review-area>div+div{display:flex;flex-wrap:wrap;gap:6px}
+#main .review-choice{display:flex;align-items:stretch;background:var(--pn2);border-radius:9px;max-width:100%}
+#main .review-choice button{background:none;color:var(--tx);border:0;cursor:pointer;text-align:left;
+  font-size:13px;min-width:0;overflow-wrap:anywhere;padding:8px 10px}
+#main .review-choice button+button{border-left:1px solid var(--ui-edge);font-size:16px;flex-shrink:0}
+#main .launch-feature-category .launch-feature-option>span:first-child{display:grid;gap:6px;
+  color:var(--tx);font-size:14px;text-align:left;line-height:1.35}
+#main .launch-feature-option>span:first-child small{font-size:12px;font-weight:450;color:var(--mu)}
+#main .launch-feature-option[aria-pressed=true] strong{color:var(--feature-accent)}
+#main .launch-feature-category .launch-feature-options .bt{align-items:flex-start}
+#main details[data-reveal]::details-content{transition:none}
+#main .live-feature-catalog .tech-option.catalog-highlight,
+#main .live-feature-catalog .catalog-focus:focus{outline:2px solid var(--feature-accent);outline-offset:-2px}
+#main .live-feature-catalog :is(.catalog-link,.catalog-result,.review-choice button):focus-visible{
+  outline:2px solid var(--feature-accent);outline-offset:1px}
+#main .live-feature-catalog .tier-learned{gap:3px}
+@media(max-width:740px){
+  #main .review-area{grid-template-columns:1fr}
+  #main .catalog-review>summary span:last-child,#main .review-empty span:last-child{margin-left:0}
+  #main .catalog-review>summary,#main .review-empty{justify-content:space-between}
+  #main .catalog-guide{padding:11px 12px}
+  #main .catalog-finder input[type=search]{font-size:16px}
+  #main .catalog-finder input::placeholder{font-size:13px}
+  #main .feature-table td>.bt+.catalog-link{margin:5px auto 0}
+  #main .review-choice button{min-height:39px}
+}

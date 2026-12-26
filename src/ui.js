@@ -3,6 +3,7 @@ import { launchProduction, launchEvents } from './launch-workflow.js';
 import { MAX_EVENT_WEEK } from './live-event-calendar.js';
 import { bannerDrafts } from './banner-drafts.js';
 import { releasedRosterIndex } from './released-roster.js';
+import { captureFinder, restoreFinder } from './catalog-finder.js';
 import { collectionShortcut, releasedCollection, captureCollectionFocus, restoreCollectionFocus } from './released-roster-ui.js';
 import { postProduction, unpackagedReleaseContent } from './production-phase.js';
 import { applyLaunchFeatureProposal } from './manager-launch-features.js';
@@ -1391,6 +1392,7 @@ function projectAlerts(state) {
 function R({ persist = true } = {}) {
   const scrollSnapshot = captureWorkspaceScroll($('#main'));
   const collectionFocus = captureCollectionFocus();
+  const finder = captureFinder();
   const scrollView = (runtime.S.gameId || 1)+'/'+workspaceScrollKey(runtime.tab, runtime.S.ui);
   const previousScrollView = lastScrollView;
   // Carry the rail across sibling tabs, even with movement disabled. Reset
@@ -1509,7 +1511,10 @@ function R({ persist = true } = {}) {
       }
     }
   }
-  if (previousScrollView===scrollView) restoreCollectionFocus(collectionFocus);
+  if (previousScrollView===scrollView) {
+    restoreCollectionFocus(collectionFocus);
+    restoreFinder(finder);
+  }
   lastScrollView = scrollView;
   bindStickyBackdrop();
   markViewTransition(main, motionView, lastMotionView, reducedMotion, fromTab);

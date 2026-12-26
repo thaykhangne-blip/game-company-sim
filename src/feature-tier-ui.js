@@ -1,5 +1,6 @@
 import { esc } from './utils.js';
 import { uiIcon } from './ui-icons.js';
+import { productionLink } from './research-guide.js';
 import { tierName } from './technology-research.js';
 import { researchByKey, researchStatus } from './research.js';
 
@@ -10,7 +11,7 @@ export function tierBadge(tiers){
 
 // One row per tier. Future sets preview their names without presenting a
 // purchase action. A learned aspect becomes a normal production choice.
-export function studyRows(state,tiers,{allowed,production,retained,unlockPath}={}){
+export function studyRows(state,tiers,{allowed,production,retained,unlockPath,tracking=false}={}){
   const live=state.ph===3;
   const lab=!!unlockPath;
   return tiers.map((tier,i)=>{
@@ -26,19 +27,24 @@ export function studyRows(state,tiers,{allowed,production,retained,unlockPath}={
     const retainedItems=studies.filter(topic=>retained?.(topic));
     const compact=(locked && !count && !retainedItems.length) || (complete && !production);
     const items=studies.map(topic=>{
-      const name=esc(researchByKey(topic.id).name);
+      const study=researchByKey(topic.id);
+      const name=esc(study.name);
       const target=html=>lab?'<span class="lab-study" data-research-topic="'+topic.id+'">'+html+'</span>':html;
-      if(compact)return target(name);
+      const preview=tracking && locked?
+        '<button type="button" class="catalog-link" data-study="'+topic.id+'" aria-label="Track '+name+
+        '" onclick="trackResearch(\''+topic.id+'\')">'+name+'</button>':name;
+      if(compact)return target(lab && complete?productionLink(state,study,study.name):preview);
       const info=researchStatus(state,topic.id);
       if(info.unlocked && production)return production(topic);
-      if(info.unlocked)return target('<span class="tier-learned">'+name+' ✓</span>');
+      if(info.unlocked)return target('<span class="tier-learned">'+name+' ✓'+
+        (lab?productionLink(state,topic):'')+'</span>');
       const canLearn=allowed && info.available;
       const label=locked|| (canLearn?'Learn · '+info.cost+' RP':
         (lab?info.cost+' RP · ':'')+'Need '+(info.cost-info.points)+' more RP');
-      const button='<button type="button" class="bt tech-option" data-tier-locked '+
+      const button='<button type="button" class="bt tech-option" data-tier-locked data-study="'+topic.id+'" '+
         (allowed && !gated?'data-research-tech="'+topic.id+'" ':'')+
         (canLearn?'onclick="researchTopic(\''+topic.id+'\')"':'disabled')+
-        '><strong>'+name+'<span aria-hidden="true">'+uiIcon(lab && canLearn?'research':'lock')+'</span></strong><small>'+
+        '><strong>'+name+'<span aria-hidden="true">'+uiIcon(canLearn?'research':'lock')+'</span></strong><small>'+
         esc(label)+'</small></button>';
       return retainedItems.includes(topic)?'<div class="tier-retained">'+production(topic)+
         (live && !locked?button:'')+'</div>':target(button);
@@ -46,7 +52,7 @@ export function studyRows(state,tiers,{allowed,production,retained,unlockPath}={
     return '<section class="study-tier'+(compact?' is-compact':'')+'" data-tier-level="'+tier.tier+'">'+
       '<div class="tier-heading"><strong>'+tierName(tier)+'</strong><span>'+status+'</span>'+
       (lab && locked?unlockPath(state,tier):'')+'</div>'+
-      (compact?'<small>'+items.join(' · ')+'</small>':
+      (compact?'<small>'+(tracking && locked?'Track a goal · ':'')+items.join(' · ')+'</small>':
         '<div class="tech-options" style="--tier-size:'+total+'">'+items.join('')+'</div>')+'</section>';
   }).join('');
 }

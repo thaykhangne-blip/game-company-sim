@@ -50,7 +50,7 @@ details[open]>summary .rnd-nav-chevron{transform:translateY(2px) rotate(225deg)}
 
 /* Research follows the Production catalog. Keep all three counts visible
    when a group is closed, including on narrow screens. */
-#main .lab-toolbar,#main .lab-prerequisite{display:flex;align-items:center;flex-wrap:wrap;gap:10px 18px}
+#main .lab-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:10px 18px}
 #main .lab-views{display:flex;gap:4px;padding:4px;background:var(--pn);border:1px solid var(--ui-edge);
   border-radius:14px;max-width:100%}
 #main .lab-views .bt{margin:0;min-width:0;background:transparent;border:1px solid transparent;white-space:normal;
@@ -62,14 +62,10 @@ details[open]>summary .rnd-nav-chevron{transform:translateY(2px) rotate(225deg)}
 #main .lab-balance strong{font-size:15px;font-variant-numeric:tabular-nums}
 #main .lab-balance small{font-size:12px;color:var(--mu)}
 #main .lab-toolbar :is(.advisor-inline,.advisor-mini){padding:0;margin:0;border:0;background:transparent}
-#main .lab-toolbar .advisor-call,#main .lab-prerequisite .bt{margin:0;font-size:13px;white-space:normal}
-#main .lab-prerequisite{margin:14px 0;border-radius:12px;background:var(--pn);padding:12px 16px;font-size:14px}
-#main .lab-prerequisite>span{display:flex;align-items:center;gap:8px;margin-right:auto}
-#main .lab-prerequisite .ui-icon{color:var(--feature-accent);flex-shrink:0}
-#main .lab-prerequisite small,#main .lab-ready{font-size:13px;color:var(--mu)}
+#main .lab-toolbar .advisor-call{margin:0;font-size:13px;white-space:normal}
+#main .lab-ready{font-size:13px;color:var(--mu)}
 #main .tech-panel.lab-group>summary{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:22px}
 #main .tech-panel.lab-group>summary>.lab-name,#main .tech-panel.lab-group>summary>.rnd-nav-chevron{display:block}
-#main details.lab-group[data-reveal]::details-content{transition:none}
 #main .tech-panel.lab-group>summary>.lab-meters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(12px,2vw,28px)}
 #main .lab-tier-meter{display:grid;grid-template-columns:auto auto;align-items:baseline;
   gap:6px 2px;justify-content:space-between;font-size:12px;font-weight:600;color:var(--mu);white-space:nowrap}
