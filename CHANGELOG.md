@@ -6,6 +6,11 @@ For the current game state and upcoming work, see the [README](README.md) and [R
 
 ## Unreleased
 
+- Compare Feature and Major updates with separate pitch edits, dates and production estimates. The CEO Brief previews the approval charge, remaining cash, payroll and Polish. Edit the date before first approval.
+- Manager proposals use comparable updates for scope history. An available Development Manager can cover event orders when Live Operations is vacant.
+- Select this update’s unassigned commissions together, review outstanding design stages in one batch and check below-target work before QA locks production.
+- After QA, check bookings under the readiness rings and fill missing event dates in one pass. Banner progress distinguishes the release minimum from the planned lineup. Small screens group the rings by phase.
+
 - The launch CEO Brief now estimates spending and remaining cash as you edit. It flags staffing gaps and links to recruitment and roster setup.
 - Review outstanding feature and gacha stages together in Release Planner. The readiness rings wrap on smaller screens and show partial scheduling progress.
 - Check for missing event commissions before QA locks production. Moving release week now keeps launch events, banners and the livestream on the same relative schedule.

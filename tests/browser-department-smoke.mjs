@@ -515,6 +515,7 @@ try {
   assert.equal(await evaluate('/^Update [0-9]+[.][0-9]+[.][0-9]+$/.test(document.querySelector("#main h2")?.textContent||"")'),true);
   assert.equal(await evaluate('!!document.querySelector("#main [data-ceo-approval] .ceo-brief-summary-grid")'),true);
   assert.equal(await evaluate('!!document.querySelector("[data-ceo-directives=live]")'),true);
+  assert.equal(await evaluate('!!document.querySelector("[data-update-estimate]")'),true);
   const briefReview=await evaluate('(() => {' +
     'const subtab=[...document.querySelectorAll("#main .subnav button")].find(b=>b.textContent.startsWith("CEO Brief"));' +
     'const panel=document.querySelector("[data-ceo-approval]");' +
@@ -546,6 +547,10 @@ try {
   assert.equal(await evaluate('window.approveCEOReport(window.runtime.S.releasePlans.find(p=>p.status==="draft").id)'),true);
   assert.equal(await evaluate('!!document.querySelector("#live-releases [data-release-forecast]")'),true);
   assert.equal(await evaluate('document.querySelectorAll("#live-releases [data-release-next]").length'),1);
+  assert.equal(await evaluate('(() => {' +
+    'const row=document.querySelector("#live-releases .readiness-circle-scroll");' +
+    'return row.scrollWidth<=row.clientWidth+1 && row.querySelectorAll(".readiness-circle-tile").length===11;' +
+    '})()'),true,'all eleven update rings fit at phone width');
   await evaluate('window.selectLiveTab("brief")');
   const approvedReview=await evaluate('(() => {' +
     'const subtab=[...document.querySelectorAll("#main .subnav button")].find(b=>b.textContent.startsWith("CEO Brief"));' +

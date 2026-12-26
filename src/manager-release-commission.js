@@ -21,7 +21,7 @@ import { balancedRosterProfile } from './roster-profile-balance.js';
 import { frameworkIcon } from './roster-framework-icons.js';
 import { saveReleasePlan } from './release-planning.js';
 import { reportedBugList } from './live-bugfixes.js';
-import { beginEndgameRotation, endgameForPlan } from './live-endgame.js';
+import { beginEndgameRotation, endgameForPlan, ENDGAME_COST } from './live-endgame.js';
 import { recommendPromotion, quotePromotion, addPromotion } from './live-promotions.js';
 import { quoteMarketingActivity, startMarketingActivity } from './marketing-activities.js';
 import { planWatchLivestream, videoForPlan, premiereWindow } from './watch-model.js';
@@ -332,7 +332,10 @@ function commissionOnCopy(state,plan) {
     // new five-star character must have an actual signature weapon, rather
     // than leaving an ordinary five-star weapon with no relationship.
     if(key==='characters'||key==='weapons')continue;
-    if (!delegated(state,department,plan)) {
+    // Use the lead named in the proposal, including Development covering
+    // an empty Live Operations seat on this explicitly approved update.
+    const lead=key==='events'?managerForRing(state,'events')?.department:department;
+    if (!lead || !delegated(state,lead,plan)) {
       if(assigned<target) gaps.push(key+': '+assigned+'/'+target+
         ' commissioned — no available department manager; CEO can commission this scope manually');
       if(flagshipRequired&&!flagshipPackageStatus(state,plan,keys).ready)
@@ -494,7 +497,7 @@ function commissionOnCopy(state,plan) {
     else if(managerForRing(state,'endgame')){
       if(state.research?.unlocked?.['endgame-operations']!==true)
         gaps.push('End-game: manager assigned; research End-game operations first');
-      else if(remaining()<40000)
+      else if(remaining()<ENDGAME_COST)
         gaps.push('End-game: manager assigned; the approved production budget has no $40,000 room');
       else {
         const created=beginEndgameRotation(state);

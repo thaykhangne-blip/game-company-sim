@@ -12,7 +12,7 @@ function lifecycle(current,approved,mode){
     // Scope can be selected before the CEO has signed off on the brief.
     const passed=index<current && (index!==0 || approved);
     const status=index===current?' aria-current="step"':passed?' class="passed"':'';
-    const number=mode==='launch'?' data-stage="'+(index+1)+'"':'';
+    const number=' data-stage="'+(index+1)+'"';
     return '<li'+number+status+'><span aria-hidden="true">'+(passed?'✓':index+1)+'</span>'+label+'</li>';
   });
   return '<ol class="release-steps" aria-label="Release stages">'+items.join('')+'</ol>';
@@ -59,7 +59,7 @@ export function launchScheduleView(state,f) {
       remaining*C.bannerCost>projectCash(state)?'risk':'')+'</dl>';
 }
 
-function forecastView(f) {
+function forecastView(f,cleared=null) {
   const gap=f.buffer;
   const funds=f.budget!=null;
   const over=funds && f.cost>f.budget;
@@ -68,13 +68,17 @@ function forecastView(f) {
   return '<dl class="release-forecast" data-release-forecast="'+(f.launch?'launch':'update')+'">'+
     metric('budget',booked,$f(f.cost),funds?(over?$f(f.cost-f.budget)+' over budget':'of '+$f(f.budget)+' budget'):'Selected scope',over?'risk':'')+
     metric('bars','Workload',f.work+' WP',f.left+' WP left')+
+    (cleared?
+      metric('qa','Release QA','Passed','Production locked','ahead')+
+      metric('planner','Release week',cleared.targetWeek?'Week '+cleared.targetWeek:'Choose week',
+        cleared.autoPublish||cleared.delayCount?'Automatic release':'Manual release'):
     metric('planner','Est. finish',staffing?'Needs staff':f.long?'Over 520 weeks':f.finish?'Week '+f.finish:'—',
       staffing||(!f.finish?'Awaiting scope':f.partial?'Excludes uncommissioned roster':'Current scope + QA'),staffing?'risk':'')+
     metric('clock','Schedule buffer',gap==null?'—':gap===0?'On target':
       Math.abs(gap)+(Math.abs(gap)===1?' week':' weeks')+(gap<0?' late':' spare'),
-      gap==null?'Awaiting schedule':'After QA',gap<0?'risk':gap>0?'ahead':'')+
+      gap==null?'Awaiting schedule':'After QA',gap<0?'risk':gap>0?'ahead':''))+
     (f.launch?metric('qa','Release QA',f.testing?f.testing+' WP':'Passed',f.testing?'Testing remaining':'Ready for setup'):
-      metric('star','Polish',f.polish==null?'Pending':f.polish+'/100',f.testing==null?'After packaging':f.testing+' QA points left'))+
+      metric('star','Polish',f.polish==null?'Pending':f.polish+'/100',cleared?'Final build':f.testing==null?'After packaging':f.testing+' QA points left'))+
     '</dl>';
 }
 

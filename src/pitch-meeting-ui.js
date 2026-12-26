@@ -2,9 +2,8 @@ import { runtime } from './state.js';
 import { $, esc, $f } from './utils.js';
 import { modal } from './ui.js';
 import { uiIcon } from './ui-icons.js';
-import { pitchAgenda, pitchProblem, preparePitch } from './pitch-meeting.js';
+import { pitchAgenda, pitchProblem, preparePitch, pitchEstimate } from './pitch-meeting.js';
 import { nextVersion } from './releases.js';
-import { releasePolish } from './update-timing.js';
 import { crewCost } from './game-portfolio.js';
 
 let room=null;
@@ -66,6 +65,7 @@ function readEditor(agenda) {
   agenda.values=next;
   agenda.accepted.add(area.id);
   agenda.editing=null;
+  room?.onScope?.(agenda);
   return true;
 }
 function current(session) {
@@ -107,19 +107,25 @@ export function changePitchSeries(series) {
   if(!readEditor(room.agenda))return false;
   room.agenda=room.agendas[series]??=newAgenda(room,series);
   draw(room.agenda);
+  room.onScope?.(room.agenda);
   $('#pitch-list')?.setAttribute?.('data-motion-direction',series==='major'?'forward':'back');
   return true;
 }
 function resultsMarkup(session) {
   const {plan,details,next,quote}=session.result;
   const title=plan?plan.name:next.g.n;
+  const estimate=plan?pitchEstimate(session.state,session.agenda,plan.targetWeek):null;
   const facts=plan?[next.g.n,'v'+nextVersion(next,plan.versionBump==='major'?'major':'event'),'Week '+plan.targetWeek,
-    'Projected polish '+releasePolish(next,{...plan,contentKeys:undefined}).score+'/100']:
+    estimate.count+' planned items',estimate.work+' WP', $f(estimate.cost)+' estimated production',
+    'Projected polish '+estimate.projected.score+'/100']:
     [next.studio?.name,next.studio?.ceo?'CEO '+next.studio.ceo:'',quote.work+' WP', $f(quote.cost)+' in features',
       details.hire?'Hire 5 employees · '+$f(crewCost):'',details.assign?'Assign staff after creation':''];
   const picks=quote?.areas.flatMap(a=>a.selected.map(item=>item.label))||[];
   return '<header class="pitch-report"><span>CEO Brief · Draft</span><h3>'+esc(title)+'</h3>'+
     '<p>'+esc(facts.filter(Boolean).join(' · '))+'</p>'+
+    (estimate?'<p class="mu">'+(estimate.cost>session.agenda.values.budget ?
+      'Base production exceeds the budget by '+$f(estimate.cost-session.agenda.values.budget)+'. ' : '')+
+      'Review costs and assignments in the CEO Brief. Nothing is commissioned yet.</p>':'')+
     (picks.length?'<p>'+esc(picks.join(' · '))+'</p>':'')+'</header>'+
     session.agenda.areas.map(area=>pitchRow(area,session.agenda,true)).join('')+
     action('','revise','Edit meeting');
@@ -156,10 +162,10 @@ function advance(session) {
   const error=$('#pitch-error');
   if(error)error.textContent='';
   if(!session.result) {
+    if(!readEditor(session.agenda))return false;
     const details=session.read();
     if(!details)return false;
     if(details.series && !changePitchSeries(details.series))return false;
-    if(!readEditor(session.agenda))return false;
     draw(session.agenda);
     const staged=preparePitch(session.state,session.agenda,details);
     if(staged.error)return issue(staged.error);
@@ -180,11 +186,12 @@ function advance(session) {
   session.finish(result);
   return true;
 }
-export function openPitchMeeting({title,form,mode,week,read,finish,cancel}) {
+export function openPitchMeeting({title,form,mode,week,read,finish,cancel,initialAgenda,onScope}) {
   const state=runtime.S;
   const session={state,game:state.g,gameId:state.gameId,day:state.d,cash:state.cash,phase:state.ph,
-    title:'Pitch meeting · '+title,mode,week,read,finish,agendas:{}};
-  session.agenda=session.agendas.minor=newAgenda(session,'minor');
+    title:'Pitch meeting · '+title,mode,week,read,finish,onScope,agendas:{}};
+  session.agenda=session.agendas.minor=initialAgenda||newAgenda(session,'minor');
+  session.agenda.accepted=new Set();
   session.submit=()=>advance(session);
   room=session;
   const body='<div id="pitch-room"><div class="pitch-layout"><section class="pitch-project">'+

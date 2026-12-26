@@ -2,7 +2,7 @@ import { scopeLocked } from './production-phase.js';
 import { esc } from './utils.js';
 
 function releasePackageEditor({
-  plan, token, refresh, contentOptions, bugOptions, promotionOptions, endgameOption,
+  plan, token, refresh, contentOptions, bugOptions,unassigned, promotionOptions, endgameOption,
   version, livestreamCost
 }) {
   const detailsOnly=scopeLocked(plan);
@@ -11,6 +11,8 @@ function releasePackageEditor({
     (detailsOnly ? '<p class="mu">Production locked · Your QA progress is preserved.</p>' :
     '<fieldset class="config-frame"><legend>' +
       'Content</legend>' +
+      (unassigned?'<button type="button" class="bt" onclick="includeUpdateCommissions(\''+token+'\')">'+
+        'Select this update’s '+unassigned+' unassigned commission'+(unassigned===1?'':'s')+'</button>':'')+
       '<div class="release-selection-options">' + (contentOptions ||
         '<p class="mu">Create features, characters or events first, then add them here.</p>') +
       '</div></fieldset>' +

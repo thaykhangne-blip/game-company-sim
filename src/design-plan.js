@@ -145,18 +145,33 @@ export function launchDesignKeys(state) {
   return Object.keys(state.jobs).filter(key=>(key.startsWith('a:') || key==='gacha' && state.gacha)
     && pendingDesignStages(state,key).length);
 }
+export function updateDesignKeys(state,plan) {
+  if(state.ph!==3 || !state.g || state.over || !plan || !state.releasePlans?.includes(plan) ||
+    plan.status!=='draft' || plan.executive && !['approved','legacy'].includes(plan.executive.status))return [];
+  const keys=new Set(plan.contentKeys);
+  return Object.keys(state.jobs).filter(key=>
+    (key.startsWith('u:') && keys.has(key) || key.startsWith('i:') && keys.has(state.jobs[key]?.releaseKey)) &&
+    pendingDesignStages(state,key).length);
+}
 export function quoteLaunchDesigns(state,strategy) {
+  return quoteProjectDesigns(state,strategy,null);
+}
+export function quoteProjectDesigns(state,strategy,update) {
   if(!STRATEGIES.includes(strategy))return null;
-  const keys=launchDesignKeys(state);
+  const keys=update?updateDesignKeys(state,update):launchDesignKeys(state);
   if(!keys.length)return null;
   const plans=keys.map(key=>quoteDesignPlan(state,key,strategyDesignChoices(state,key,strategy)));
   if(plans.some(plan=>!plan))return null;
   const sum=field=>plans.reduce((n,plan)=>n+plan[field],0);
-  return {strategy,plans,cost:sum('cost'),count:sum('count')};
+  return {strategy,plans,cost:sum('cost'),count:sum('count'),
+    ...(update?{planId:update.id,revision:update.executive?.revision}: {})};
 }
 export function approveLaunchDesigns(state,preview) {
+  return approveProjectDesigns(state,preview,null);
+}
+export function approveProjectDesigns(state,preview,update) {
   // Requote all rows and check the combined spend before the first write.
-  const fresh=quoteLaunchDesigns(state,preview?.strategy);
+  const fresh=quoteProjectDesigns(state,preview?.strategy,update);
   if(!fresh || JSON.stringify(fresh)!==JSON.stringify(preview))
     return {ok:false,error:'Production changed. Reopen the stage plan to review the new quote.'};
   if(!Number.isFinite(projectCash(state)) || projectCash(state)<fresh.cost)
