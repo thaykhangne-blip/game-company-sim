@@ -622,7 +622,7 @@ try {
   const trackSelection=await evaluate(`(() => {
     chooseFeatureArea('gameplay');
     const find=()=>document.querySelector('[data-aspect-track="gameplay:1"]');
-    const pick=()=>find().querySelector('[data-feature="aspect-gameplay-character-trial"]');
+    const pick=()=>find().querySelector('[data-feature="aspect-gameplay-combat-sandbox"]');
     const before=runtime.S.cash;
     find().querySelector('summary').click();
     const includesPrice=/WP/.test(pick().innerText) && /pts/.test(pick().innerText);

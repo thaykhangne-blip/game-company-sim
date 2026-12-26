@@ -47,7 +47,7 @@ function firstPitch(s) {
   s.ui.devTab='overview';
   requireStep(chooseGameTheme(s,'space'));
   requireStep(chooseGameMechanics(s,'action-rpg'));
-  requireStep(setLaunchSelection(s,[...guidedLaunchFeatures('bosses'),'aspect-gameplay-character-trial']));
+  requireStep(setLaunchSelection(s,[...guidedLaunchFeatures('bosses'),'aspect-gameplay-combat-sandbox']));
   requireStep(approveExecutivePlan(s));
   requireStep(beginProd());
 }

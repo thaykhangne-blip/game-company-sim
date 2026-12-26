@@ -55,6 +55,9 @@ function validLaunchFeatures(state) {
 function setLaunchSelection(state,list) {
   if(!state?.g || state.ph!==0 || !Array.isArray(list) || list.length>ids.size ||
      !list.every(id=>ids.has(id)))return false;
+  // Older studios may already have budgeted an advanced option. Preserve
+  // that scope until removed, without allowing a new pre-launch purchase.
+  if(list.some(id=>aspectFeature(id)?.researchTier && !state.launchFeatures?.includes(id)))return false;
   const chosen=new Set(list);
   if(chosen.size!==list.length)return false;
   const auth=state.executivePlanning?.launch;

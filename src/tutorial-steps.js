@@ -163,11 +163,11 @@ function planning(s) {
     return project(s,'features') || prompt('[data-feature-area="gameplay"] .launch-feature-options',
       'Pick a gameplay feature','The starter package fills out all six areas. Review the cost before production.');
   }
-  if(!s.launchFeatures.includes('aspect-gameplay-character-trial')){
+  if(!s.launchFeatures.includes('aspect-gameplay-combat-sandbox')){
     const route=project(s,'features');
     if(route)return route;
     if(s.ui.featureArea && s.ui.featureArea!=='gameplay')return prompt('[data-live-area="gameplay"]','Open Gameplay');
-    return prompt('[data-aspect-option="aspect-gameplay-character-trial"]','Add a character trial room',
+    return prompt('[data-aspect-option="aspect-gameplay-combat-sandbox"]','Add a combat sandbox',
       'Compare cost, work and Improvement points. Production builds these features automatically.');
   }
   return project(s,'overview') || prompt(action('openLaunchExecutiveReview()'),'Review the launch budget');

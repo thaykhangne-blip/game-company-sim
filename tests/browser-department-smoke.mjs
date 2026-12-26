@@ -588,7 +588,9 @@ try {
     window.selectLiveTab('features');
     const get=selector=>document.querySelector(selector);
     get('[data-live-area="art"]').click();
-    get('#catalog-art [data-feature-filter="advanced"]').click();
+    const kind=get('#catalog-art [data-feature-kind]');
+    kind.value='advanced';
+    kind.dispatchEvent(new Event('change'));
     const before=JSON.stringify(plan), cash=s.cash;
     const path=[];
     for(let i=0;i<4;i++){

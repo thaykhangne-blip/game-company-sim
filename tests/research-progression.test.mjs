@@ -20,7 +20,7 @@ function freezeDeep(value) {
 test('22 advanced technologies form prerequisite branches with ten distinct feature pipelines', () => {
   assert.equal(ADVANCED_RESEARCH.length, 22);
   assert.equal(ADVANCED_FEATURES.length, 10);
-  assert.equal(RESEARCH_BRANCHES.length, 8);
+  assert.equal(RESEARCH_BRANCHES.length, 14);
   for (const id of ['graphics','sound','languages']) {
     assert.deepEqual(RESEARCH_BRANCHES.find(branch => branch.id === id).topics,
       [1,2,3].map(tier => id+'-'+tier));

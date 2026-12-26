@@ -6,6 +6,9 @@ For the current game state and upcoming work, see the [README](README.md) and [R
 
 ## Unreleased
 
+- Each of the 30 feature groups starts with three Basic choices. In live updates, research Tiers I–III separately for each group to unlock three more. Existing drafts and production orders keep their selections.
+- The live feature table puts selections and commissions first. Combine status filters with the type menu and see the next prerequisite, research cost or production progress on each row.
+
 - All feature groups now use the same expandable cards as Graphics, Sound and Languages. Preview options and see selections under the area’s Improvement score.
 - In live updates, one table per area brings together commissions, progress, ready work, shipped features and available options. Filter by Commissioned or In game, and expand Details to inspect a job.
 

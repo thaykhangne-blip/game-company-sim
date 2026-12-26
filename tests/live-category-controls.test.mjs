@@ -15,7 +15,8 @@ test('Features includes recurring patch and chapter in catalog without a separat
   assert.match(html, /data-live-feature="quality-patch" data-recurring-feature="patch"/);
   assert.match(html, /data-live-feature="story-chapter" data-recurring-feature="chapter"/);
   assert.match(html, /commissionUpdate\('patch'\)/);
-  assert.match(html, /commissionUpdate\('chapter'\)/);
+  assert.match(html, /data-research-step="world-expansion"/);
+  assert.doesNotMatch(html, /commissionUpdate\('chapter'\)/);
   assert.doesNotMatch(html, /data-live-project-type="patch"|data-live-project-type="chapter"/);
   assert.doesNotMatch(html, /Commission content|data-detail-key="live:new-updates"/);
   assert.doesNotMatch(html, /\+ Commission new feature/);

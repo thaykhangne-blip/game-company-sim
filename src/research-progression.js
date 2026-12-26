@@ -1,7 +1,8 @@
 import { projectResearch } from './company-resources.js';
 // Research is still purchased by research.js. This module only describes the
 // additional branches and the bounded effects captured when new work starts.
-import { tiersFor, featureTopic } from './technology-research.js';
+import { ASP } from './feature-areas.js';
+import { tiersFor, featureTopic, aspectTiers } from './technology-research.js';
 import { completedResearchUpgrades, RESEARCH_COST_STEP, researchBaseCost } from './research-pricing.js';
 // Each study unlocks one production job. Research never ships the feature.
 const studies = [
@@ -49,7 +50,11 @@ const RESEARCH_BRANCHES = [
   ...[['graphics','Graphics','Game Technology'],['sound','Sound','Audio & Music'],
     ['languages','Languages','Community & Support']].map(([id,name,description])=>({
       id,name,description,topics:tiersFor(id).map(topic=>topic.id)
-    }))
+    })),
+  ...ASP.map(([area,name,icon])=>({
+    id:'area-'+area,name,icon,description:'Research feature groups in '+name+'.',
+    topics:aspectTiers.filter(topic=>topic.branch==='area-'+area).map(topic=>topic.id)
+  }))
 ];
 
 const ADVANCED_RESEARCH = [

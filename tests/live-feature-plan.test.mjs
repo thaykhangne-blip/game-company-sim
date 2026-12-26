@@ -246,6 +246,8 @@ test('aspect features carry over, cost more in developed areas and award points 
   const {aspectScore,aspectSelections}=await import('../src/aspect-features.js');
   const owned='aspect-gameplay-action-combat';
   const {state,plan,pick,approve}=studio(t,[owned]);
+  for(const path of ['aspect-gameplay-1','aspect-story-3'])
+    for(const tier of [1,2,3])state.research.unlocked[path+'-'+tier]=true;
   const picks=['aspect-gameplay-rhythm-combos','aspect-gameplay-tactical-grid','aspect-story-choice-quests'];
   const before=structuredClone(state.q), cash=state.cash;
   assert.equal(pick(owned).ok,false);

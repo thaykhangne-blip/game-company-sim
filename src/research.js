@@ -1,5 +1,5 @@
 import { consumeReserve, projectResearch, reservedElsewhere } from './company-resources.js';
-import { migrateTechnologyTiers, technologyTiers, featureTopic, hasTechnology } from './technology-research.js';
+import { migrateTechnologyTiers, technologyTiers, aspectTiers, featureTopic, hasTechnology } from './technology-research.js';
 import { LIVE_FEATURES } from './config.js';
 import { ADVANCED_RESEARCH } from './research-progression.js';
 import { POLISH_RESEARCH_ID, POLISH_RESEARCH_COSTS, MAX_POLISH_RESEARCH_LEVEL,
@@ -31,10 +31,12 @@ const RESEARCH = [
     description: 'Design seasonal high-difficulty challenges, tune enemies and objectives and learn from player clear-rate feedback.',
     unlocks: ['endgame'] },
   ...ADVANCED_RESEARCH,
+  ...aspectTiers,
   ...technologyTiers.map(topic=>({...topic,effectDescription:topic.description+(topic.features.length ?
     ' Also unlocks '+topic.features.map(id=>featuresById.get(id).name).join(', ')+'.':'')}))
 ];
 
+const researchById=new Map(RESEARCH.map(topic=>[topic.id,topic]));
 const nonnegative = value => Number.isFinite(value) ? Math.max(0, value) : 0;
 const unlockedTopics = state => {
   const unlocked = state?.research?.unlocked;
@@ -70,7 +72,7 @@ function requiredResearch(kind) {
 }
 
 function researchStatus(state, id) {
-  const topic = RESEARCH.find(topic => topic.id === id);
+  const topic = researchById.get(id);
   const points = nonnegative(projectResearch(state));
   if (!topic) return { id, topic: null, unlocked: false, available: false, cost: 0, missing: [], points, reason: 'Unknown research topic.' };
   const level = topic.maxLevel ? polishResearchLevel(state) : 0;

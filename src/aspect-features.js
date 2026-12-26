@@ -54,11 +54,12 @@ const topics=Object.entries(tracks).flatMap(([group,rows])=>rows.map(([title,nam
     .sort((a,b)=>a.option.cost-b.option.cost || a.option.work-b.option.work);
   const features=choices.map(({option,name},i)=>({
     id:'aspect-'+group+'-'+option.id, group, name, description:title,
-    aspectTrack:key, level:i+1, cost:10000+i*4000, need:14+i*5,
+    aspectTrack:key, level:i+1, researchTier:Math.max(0,i-2), cost:10000+i*4000, need:14+i*5,
     points:(55+15*i)/100, bonus:3
   }));
-  return {key,group,title,features};
+  return {key,group,title,features,path:'aspect-'+group+'-'+(index+1)};
 }));
+export const aspectGroups=topics;
 export const aspectFeatures=topics.flatMap(topic=>topic.features);
 const byId=new Map(aspectFeatures.map(item=>[item.id,item]));
 export const aspectFeature=id=>byId.get(id);

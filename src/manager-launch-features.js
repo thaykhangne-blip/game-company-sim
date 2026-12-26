@@ -4,9 +4,9 @@ import { launchRosterOrder } from './manager-launch-roster.js';
 import { featurePlanner, strategyFit } from './manager-feature-fit.js';
 
 const priorities={
-  'action-rpg':['bosses','aspect-gameplay-element-reactions','battle-effects','battle-music','tutorial','ultimates'],
-  'turn-based-rpg':['loadouts','aspect-gameplay-tactical-grid','tutorial','portraits','bond-stories','ultimates'],
-  'adventure-rpg':['journal','aspect-story-world-sidequests','prologue','offline','friends','bond-stories']
+  'action-rpg':['bosses','aspect-gameplay-action-combat','battle-effects','battle-music','tutorial','ultimates'],
+  'turn-based-rpg':['loadouts','aspect-gameplay-turn-based','tutorial','portraits','bond-stories','ultimates'],
+  'adventure-rpg':['journal','aspect-story-main-quest','prologue','offline','friends','bond-stories']
 };
 
 // Fill gaps around the CEO's choices. Reserve the real launch roster and
@@ -30,7 +30,7 @@ export function launchFeatureProposal(state) {
       // Build on an existing area with a feature that fits the RPG style.
       for(const id of fit){
         const extra=aspectFeature(id);
-        if(extra?.group===area.key && area.selected.length && !picks.includes(id))
+        if(extra?.group===area.key && !extra.researchTier && area.selected.length && !picks.includes(id))
           candidates.push({id,label:extra.name});
       }
       return candidates.map(item=>{

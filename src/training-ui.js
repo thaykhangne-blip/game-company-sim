@@ -24,6 +24,7 @@ const BRANCH_ICONS = { 'feature-design':'🎯', production:'⚙️', roster:'�
   graphics:'🖥️', sound:'🔊', languages:'🌐' };
 const topicBranch = topic => RESEARCH_BRANCHES.find(branch => branch.topics.includes(topic.id));
 function topicTier(topic, trail = []) {
+  if(topic.track)return topic.tier;
   if (trail.includes(topic.id)) return 1;
   const prerequisites = topic.requires.map(id => RESEARCH.find(entry => entry.id === id)).filter(Boolean);
   return Math.max(topic.tier || 1, prerequisites.length ?
@@ -81,7 +82,7 @@ function projectedEfficiency(state) {
 function branchSelector(state, statuses, focus) {
   return '<div class="research-lab-branch-grid" role="group" aria-label="Research specializations">' +
     [['all','All disciplines',RESEARCH,'🧪'],...RESEARCH_BRANCHES.map(branch =>
-      [branch.id,branch.name,RESEARCH.filter(topic => branch.topics.includes(topic.id)),BRANCH_ICONS[branch.id]])]
+      [branch.id,branch.name,RESEARCH.filter(topic => branch.topics.includes(topic.id)),branch.icon||BRANCH_ICONS[branch.id]])]
       .map(([id,label,topics,icon]) => {
         const completed = topics.filter(topic => state.research?.unlocked?.[topic.id] === true).length;
         const progress = topics.length ? Math.round(completed/topics.length*100) : 0;

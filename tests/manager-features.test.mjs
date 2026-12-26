@@ -34,7 +34,7 @@ test('launch planning follows the concept, protects the CEO selection and charge
   const expert=launchFeatureProposal(s);
   assert.ok(expert.picks.includes('journal') && expert.picks.includes('offline'));
   assert.ok(expert.picks.includes('bosses'));
-  assert.ok(expert.picks.includes('aspect-story-world-sidequests'));
+  assert.ok(expert.picks.includes('aspect-story-main-quest'));
   assert.ok(expert.picks.length>junior.picks.length);
   assert.match(launchManagerPicks(s),/Add manager picks/);
   assert.equal(JSON.stringify(s),before);

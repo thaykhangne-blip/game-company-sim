@@ -28,8 +28,8 @@ export function shippedRow(history,feature) {
   const released=history.releases.get(id);
   const source=released?.completed?'Week '+released.completed:history.launch.has(id)?'Launch':'Released';
   return '<tr data-live-feature="'+id+'" data-feature-state="shipped"><td><strong>'+esc(name)+
-    '</strong><small>'+esc(description)+'</small></td><td>'+esc(source)+'</td>'+
-    '<td><span class="research-status">✓ In game</span></td><td><span class="mu">—</span></td></tr>';
+    '</strong><small>'+esc(description)+'</small></td><td><span class="research-status">✓ In game</span></td>'+
+    '<td>'+esc(source)+'</td><td><span class="mu">—</span></td></tr>';
 }
 
 // Keep each commission addressable, including multiple patches or chapters
@@ -56,10 +56,10 @@ export function orderRows(context,feature,repeatAction='',nextPrice='') {
       '<td><strong>'+esc(label)+'</strong><details class="feature-job" data-live-project-detail="'+update.id+
       '" data-detail-key="live:update:'+update.id+'"'+(pending?' open':'')+'><summary>'+
       (pending?'Review work':'Details')+'</summary>'+info+'</details></td>'+
-      '<td><strong>'+percent+'%</strong><span class="live-work-bar" role="progressbar" aria-label="'+esc(label)+
-      '" aria-valuenow="'+percent+'" aria-valuemin="0" aria-valuemax="100"><i style="width:'+percent+'%"></i></span></td>'+
       '<td><span class="research-status'+(pending?' bad':'')+'">'+esc(status)+'</span><small>'+
-      esc(source)+booking+'</small></td><td>'+
+      esc(source)+booking+'</small></td>'+
+      '<td><strong>'+percent+'%</strong><span class="live-work-bar" role="progressbar" aria-label="'+esc(label)+
+      '" aria-valuenow="'+percent+'" aria-valuemin="0" aria-valuemax="100"><i style="width:'+percent+'%"></i></span></td><td>'+
       (repeat?repeat+'<small>'+nextPrice+'</small>':'<button class="bt" type="button" onclick="selectLiveTab(\'releases\')">Release Planner</button>')+
       '</td></tr>';
   }).join('');
