@@ -197,6 +197,8 @@ test('chapter choices prepare complete milestones in a fresh practice game only'
     if(chapter===5) {
       const plan=s.releasePlans[0];
       assert.equal(pendingDecision(s).kind,'executive-approval');
+      assert.deepEqual(plan.executive.directives.targets,
+        {features:0,patches:0,characters:1,weapons:1,events:1,improvements:0});
       assert.equal(limitedRosterStatus(s,plan).pairs.length,1);
       assert.ok(s.updates.some(event=>event.eventCategory==='flagship' && plan.contentKeys.includes('u:'+event.id)));
     }

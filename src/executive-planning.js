@@ -1,3 +1,4 @@
+import { guidedStudio } from './tutorial-model.js';
 import { MAX_UPDATE_LEAD_WEEKS, releasePolish } from './update-timing.js';
 import { validLaunchMarketing, launchMarketingCost } from './launch-marketing.js';
 import { DEPARTMENTS } from './organization-model.js';
@@ -56,7 +57,9 @@ function defaultDirectives(state, kind = 'launch', plan = null) {
       { features: 0, patches: 0, characters: 3, weapons: 3, events: 0, improvements: 0 } :
       hotfix ? { features: 0, patches: 1, characters: 0, weapons: 0, events: 0, improvements: 0 } :
       majorSeries ? { features: 5, patches: 0, characters: 2, weapons: 2, events: 7, improvements: 0 } :
-      { features: 1, patches: 0, characters: 1, weapons: 1, events: 1, improvements: 0 } };
+      // The guided update teaches one pair and a flagship. Its research
+      // allowance covers those two unlocks and no optional feature.
+      { features: guidedStudio(state)?0:1, patches: 0, characters: 1, weapons: 1, events: 1, improvements: 0 } };
 }
 function validDirectives(d, launch=false) {
   return object(d) && validGoals(d.goals) && Object.hasOwn(STRATEGIES, d.strategy) &&
