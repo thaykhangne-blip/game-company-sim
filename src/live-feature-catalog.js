@@ -1,3 +1,4 @@
+import { aspectFeatures } from './aspect-features.js';
 import { ASP, foundations, originalCatalog } from './feature-areas.js';
 const originalIds = new Set(Object.values(originalCatalog).flat().map(([id])=>id));
 
@@ -139,10 +140,11 @@ function buildLiveCatalog(advanced,baseTier) {
     tech:[['Requirements','des',15],['Technical prototype','eng',25],['Implementation','eng',40],['Compatibility checks','eng',20]],
     comm:[['Community needs','cm',20],['Player experience','des',25],['Service integration','eng',35],['Support checks','cm',20]]
   };
-  return rows.map(item=>{
+  // Append after existing IDs to preserve indexed language and research saves.
+  return [...rows,...aspectFeatures].map(item=>{
     // Localized banter follows the voice cast, but still needs recording and mixing.
     const stages=production[item.id==='party-banter'?'audio':item.group];
-    return (item.launchId || item.buildsOn) && stages ? {...item,stages} : item;
+    return (item.launchId || item.buildsOn || item.aspectTrack) && stages ? {...item,stages} : item;
   });
 }
 export { LIVE_FEATURE_GROUPS, buildLiveCatalog };

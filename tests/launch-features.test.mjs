@@ -93,14 +93,14 @@ test('one Features ring counts actual choices and weights production by work, in
   assert.equal(approveExecutivePlan(state).ok,true);
   assert.equal(beginProd(),true);
   assert.deepEqual(Object.keys(state.jobs).sort(),['a:gameplay','a:story']);
-  assert.equal(ring().pending,2);
+  assert.equal(ring().pending,0);
   assert.equal(ring().percent,0);
   state.jobs['a:story'].prog=15;
   assert.equal(ring().percent,23);
   state.q.gameplay=1.5;
   delete state.jobs['a:gameplay'];
   assert.equal(ring().percent,54);
-  assert.equal(ring().pending,1);
+  assert.equal(ring().pending,0);
   assert.doesNotMatch(featureCatalog(state),/toggleLaunchFeature/);
   delete state.jobs['a:story'];
   state.q.story=2.8;
@@ -214,4 +214,65 @@ test('previously approved feature budgets keep their original cost and work unti
   assert.deepEqual([quote.cost,quote.work,quote.points],[180000,100,5]);
   assert.ok(beginProd());
   assert.equal(runtime.S.jobs['a:gameplay'].launchQuality,5);
+});
+
+test('every former aspect choice is selectable at launch, with six increasing prices per group',async t=>{
+  const {aspectTracks,aspectFeatures}=await import('../src/aspect-features.js');
+  const {STAGE_DESIGNS}=await import('../src/design-catalog.js');
+  const state=fresh(t);
+  const choices=[];
+  for(const area of launchQuote(state).areas){
+    const tracks=aspectTracks(area.key);
+    assert.equal(tracks.length,5);
+    for(const track of tracks){
+      assert.deepEqual(track.features.map(item=>item.id).sort(),
+        STAGE_DESIGNS[track.key].options.map(option=>'aspect-'+area.key+'-'+option.id).sort());
+      let previous={cost:0,work:0,points:0};
+      for(const item of track.features){
+        assert.ok(setLaunchSelection(state,[item.id]));
+        const quote=launchQuote(state);
+        assert.ok(quote.cost>previous.cost && quote.work>previous.work && quote.points>previous.points);
+        previous=quote;
+        choices.push(item.id);
+      }
+    }
+  }
+  assert.equal(new Set(choices).size,180);
+  assert.equal(aspectFeatures.length,180);
+  assert.ok(setLaunchSelection(state,choices));
+  assert.ok(validLaunchFeatures(state));
+  assert.ok(load(JSON.stringify(state)),runtime.lastLoadError?.message);
+  assert.deepEqual(runtime.S.launchFeatures,choices);
+});
+
+test('same-area features take more work for smaller gains and production honors one quote across reload',async t=>{
+  const {aspectTracks}=await import('../src/aspect-features.js');
+  const {work}=await import('../src/simulation.js');
+  const state=fresh(t), cash=state.cash;
+  const picks=[];
+  for(const area of launchQuote(state).areas){
+    const [first,second]=aspectTracks(area.key).map(track=>track.features[0].id);
+    const base=launchQuote(state);
+    picks.push(first);
+    assert.ok(setLaunchSelection(state,picks));
+    const one=launchQuote(state);
+    picks.push(second);
+    assert.ok(setLaunchSelection(state,picks));
+    const two=launchQuote(state);
+    assert.ok(two.cost-one.cost>one.cost-base.cost && two.work-one.work>one.work-base.work);
+    assert.ok(two.points>one.points && two.points-one.points<one.points-base.points);
+  }
+  const quote=launchQuote(state);
+  assert.equal(state.cash,cash);
+  assert.ok(approveExecutivePlan(state).ok);
+  assert.ok(beginProd());
+  for(const area of quote.areas){
+    const job=state.jobs['a:'+area.key];
+    assert.equal(job.need,area.need);
+    assert.ok(job.stages.every(stage=>stage.approved));
+  }
+  assert.ok(load(JSON.stringify(state)),runtime.lastLoadError?.message);
+  for(let n=0;n<160 && Object.keys(runtime.S.jobs).length;n++)work();
+  assert.equal(runtime.S.cash,cash-quote.cost);
+  for(const area of quote.areas)assert.equal(runtime.S.q[area.key],area.quality);
 });

@@ -1,3 +1,4 @@
+import { featureProduction, isFeatureUpdate } from './feature-production.js';
 import { UPDATE_TYPES } from './config.js';
 import { recordFinance } from './finance-model.js';
 import { pendingReleasePlan } from './release-planning.js';
@@ -33,4 +34,5 @@ export function commitUpdateJob(state,type,quote,{feature,preset,target}) {
       ...(preset ? { approved: true, choice: 'Preset production' } : {})
     }))
   };
+  if(isFeatureUpdate(type))featureProduction(state.jobs['u:'+id]);
 }

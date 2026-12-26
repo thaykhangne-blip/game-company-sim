@@ -86,7 +86,7 @@ test('launch estimate uses the selected workload and updates for completed work 
   assert.equal(finished.buffer,6);
 });
 
-test('update approval opens the planner once and the design action targets the waiting live job',t=>{
+test('update approval starts feature work and the planner points to the flagship',t=>{
   const {state,plan}=update(t);
   selectLiveTab('brief');
   assert.ok(liveScreen().includes('data-production-project="update-'+plan.id+'" data-production-phase="0"'));
@@ -104,12 +104,12 @@ test('update approval opens the planner once and the design action targets the w
   const html=liveScreen();
   verifyPlanner(html);
   assert.match(html,/✓<\/span>CEO Brief/);
-  assert.match(html,/data-release-next="features"[^>]+openLiveProject\('pending'\)/);
+  assert.match(html,/data-release-next="events"[^>]+selectLiveTab\('events'\)/);
+  assert.doesNotMatch(html,/reviewUpdateDesigns|configureDesignPlan/);
   assert.match(html,/data-open-catalog="live"/);
   assert.match(html,/aria-label="Production" aria-current="true"/);
   assert.ok(html.includes('data-production-project="update-'+plan.id+'" data-production-phase="1"'));
-  assert.equal(pendingDecision(state).area,'features');
-  assert.doesNotMatch(pendingDecision(state).message,/Launch-a-Game/);
+  assert.equal(pendingDecision(state),null);
   const before=JSON.stringify(state);
   liveScreen();
   assert.equal(JSON.stringify(state),before);

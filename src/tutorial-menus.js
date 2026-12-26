@@ -12,7 +12,7 @@ export const menuGuide = {
     ['CEO Brief','Set priorities and approve the budget and manager proposals.'],
     ['Release Planner','Plan the package, track production and start QA to lock the content.'],
     ['Features','Choose a category. During live updates, open Research here to spend RP before QA.'],
-    ['Production','Configure stages in Features, then open Release QA. Live updates add Bug Fixing, Improvements and End-game.'],
+    ['Production','Choose features and their cost before production. Live updates add Bug Fixing, Improvements and End-game.'],
     ['Content','Open Roster directly before launch. After launch, find Roster and Cosmetics here.'],
     ['Engagement','Set rates in Gacha & shop before launch. Schedule events and banners after QA.']
   ],

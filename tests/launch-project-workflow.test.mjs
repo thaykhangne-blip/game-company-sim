@@ -143,7 +143,8 @@ test('CEO Brief choices carry through production, QA and launch into the update 
   assert.doesNotMatch(developmentScreen(),/class="bt launch-choice"/);
   selectDevelopmentTab('story');
   assert.match(developmentNav(),/aria-current="page"[^>]*>Features/);
-  assert.match(fields.get('#main').innerHTML,/configureStage/);
+  assert.doesNotMatch(fields.get('#main').innerHTML,/configureStage|configureDesignPlan/);
+  assert.match(fields.get('#main').innerHTML,/In production/);
   selectDevelopmentTab('promotions');
   assert.equal(state.ui.devTab,'economy');
   assert.match(fields.get('#main').innerHTML,/Gacha/i);

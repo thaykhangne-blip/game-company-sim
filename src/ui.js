@@ -25,7 +25,7 @@ import { executiveWorkspace, launchEventEstimate, toggleCEOProposal } from './ex
 import { authorizationFor, isExecutiveAuthorized, needsExecutiveApproval, requestExecutiveRevision } from './executive-planning.js';
 import { initialFinance } from './finance-model.js';
 import { normalizeStudioField, validStudioIdentity, hasStudio, COMPANY_NAME_LIMIT, CEO_NAME_LIMIT } from './studio-identity.js';
-import { C, ASP, ASPECT_STAGES, GACHA_STAGES, ROLE, RD, MK, RO, PHASES, MON, GENRES, LOGOS, COLS } from './config.js';
+import { C, ASP, GACHA_STAGES, ROLE, RD, MK, RO, PHASES, MON, GENRES, LOGOS, COLS } from './config.js';
 import { runtime, wk } from './state.js';
 import { metricTiles, metricButton, refreshMetricPanel } from './game-metrics.js';
 import { $, n, esc, cl, $f } from './utils.js';
@@ -80,6 +80,12 @@ import { launchStandardBannerStatus, launchStandardBannerSummary, launchStandard
 
 function stageView(job, key) {
   if (!Array.isArray(job.stages)) return '';
+  if(job.featureProduction){
+    const active=currentStage(job)?.stage;
+    return '<p class="mu">'+(active?esc(ROLE[active.role])+' · '+
+      (runtime.S.st[active.role]?'In production':'Staff required'):'Production complete')+'</p>'+
+      (active?.qualityTest?.status==='rework'?stageQualityFeedback(job,job.stages.indexOf(active)):'');
+  }
   const jobKey = key.replace(/^aspect:/, 'a:').replace(/^improve:/, 'i:').replace(/^update:/, 'u:');
   let end = 0;
   const pending = !jobKey.startsWith('r:') ? pendingDesignStages(runtime.S, jobKey) : [];
@@ -268,12 +274,12 @@ function applyFeatureCount(key,count) {
   const area=launchQuote(state).areas.find(item=>item.key===key);
   if(!area || !Number.isInteger(count) || count<0 || count>area.options.length)return false;
   const chosen=new Set(selectedLaunchFeatures(state));
-  const ordered=[...area.selected,...area.options.filter(item=>!item.selected)];
+  const ordered=[...area.core,...area.options.filter(item=>!item.selected)];
   for(const [index,item] of ordered.entries()){
     if(index<count)chosen.add(item.id);
     else chosen.delete(item.id);
   }
-  if(area.selected.length===count)return state.ph===0;
+  if(area.core.length===count)return state.ph===0;
   return setLaunchSelection(state,[...chosen]) && refreshLaunchBrief();
 }
 function feedModal(){selectTab('social')}
@@ -697,11 +703,11 @@ function aspectContent(aspect) {
     const reception = quality * 20, quote = improvementQuote(runtime.S, key), cost = quote?.cost ?? 12000 * (1 + Math.floor(quality));
     body = '<p><b>Quality ' + quality.toFixed(1) + '/5</b>' + (runtime.S.ph === 3 ? ' · reception ' + Math.floor(reception) + '%' : ' · initial production complete') + '</p>' + bars(reception, 100, 'quality:' + key) +
       (improvement ? '<p>Improvement: ' + improvement.prog.toFixed(0) + ' / ' + Number(improvement.need.toFixed(2)) + ' work points</p>' + bars(improvement.prog, improvement.need, 'improve:' + key) + stageView(improvement, 'improve:' + key) :
-        runtime.S.ph === 3 && quality < 5 ? '<p class="mu">Develop an improvement through its own stages. The completed release raises this aspect’s quality and earns research points.</p><p>' + quote.need +
+        runtime.S.ph === 3 && quality < 5 ? '<p class="mu">Improvements raise quality and earn research points on release.</p><p>' + quote.need +
           ' work points' + (quote.workMultiplier < 1 ? ' · research reduces the original ' + quote.baseNeed + ' points by 5%' : '') +
           '.</p><button class="bt on" onclick="improve(\'' + key + '\')" ' + (projectCash(runtime.S) < cost ? 'disabled' : '') + '>Develop improvement · ' + $f(cost) + '</button>' :
-          '<p class="mu">' + (quality >= 5 ? 'This aspect has reached maximum quality.' : 'Completed stages are locked. Improvements unlock after launch.') + '</p>');
-  } else body = '<p class="mu">Choose features, then start production in Release Planner.</p><div class="pipeline-preview">' + ASPECT_STAGES[key].map(([label], index) => '<div><span class="stage-number">' + (index + 1) + '</span><span>' + label + '</span></div>').join('') + '</div>';
+          '<p class="mu">' + (quality >= 5 ? 'This aspect has reached maximum quality.' : 'Improvements unlock after launch.') + '</p>');
+  } else body = '<p class="mu">Choose features, then start production in Release Planner.</p>';
   const names=runtime.S.launchFeatures && launchQuote(runtime.S).areas.find(area=>area.key===key)?.selected.map(item=>item.label).join(' · ');
   return '<div class="c"><h3>'+icon+' '+name+'</h3>'+(names?'<p class="mu">'+esc(names)+'</p>':'')+body+'</div>';
 }
@@ -724,7 +730,8 @@ function overviewPipeline(key, job, label, tab) {
     currentStage(job) : null;
   const done = !!job && job.need > 0 && job.prog >= job.need - 1e-8;
   const pct = job?.need ? Math.max(0, Math.min(100, Math.floor(job.prog / job.need * 100))) : 0;
-  const detail = done ? 'All stages completed · locked' : active ?
+  const detail = job.featureProduction ? (done?'Complete':'In production') :
+    done ? 'All stages completed · locked' : active ?
     'Stage ' + (active.index + 1) + ' of ' + job.stages.length + ': ' + active.stage.name +
     (!active.stage.approved ? ' · Awaiting design approval' : ' · ' +
       (active.stage.role ? ROLE[active.stage.role] + ' assigned' : 'In progress')) : 'Waiting for production';
@@ -754,7 +761,7 @@ function overviewTasks({ embedded = false } = {}) {
         (state.jobs['i:' + key] ? 'Aspect improvement: ' + label : label + ' development'), key));
       else if (phase === 1 || phase === 2) rows.push(overviewTask(label + ' production',
         state.inv[key] === 0 ? 'No features selected.' :
-          'Base development stages complete. Finished stages cannot be changed.', true, key));
+          'Feature production complete.', true, key));
     }
     if (phase === 1) {
       if (!state.gacha) rows.push(overviewTask('Design the Gacha system',
@@ -1009,7 +1016,7 @@ function readinessProduction() {
       ' needed</b><button class="bt" onclick="selectTrainingTab(\'recruitment\')">Hire specialists</button>'+
       (state.otherGame?'<button class="bt" onclick="openGameTeams()">Assign staff</button>':'')+'</div>':'')+
     '<div class="readiness-check-grid">'+
-    readinessCheck('Features',features,features?'Development complete':'Check the active stages','features')+
+    readinessCheck('Features',features,features?'Development complete':'In production','features')+
     readinessCheck('Gacha system',economy,economy?'Complete':state.gacha?'In production':'Set pull cost and rarity rates','economy')+
     readinessCheck('Roster',readyRoster,finished+'/'+state.items.length+' developed · '+launchRosterSummary(roster),'roster')+
     (events.target||events.rows.length?readinessCheck('Launch events',!events.missing,

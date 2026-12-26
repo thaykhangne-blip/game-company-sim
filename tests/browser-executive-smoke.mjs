@@ -619,6 +619,18 @@ try {
     assert.equal(await evaluate(`window.runtime.S.inv["${key}"]`), 1);
   }
   assert.equal(await evaluate('document.querySelectorAll(".launch-feature-option[aria-pressed=true]").length'),6);
+  const trackSelection=await evaluate(`(() => {
+    chooseFeatureArea('gameplay');
+    const find=()=>document.querySelector('[data-aspect-track="gameplay:1"]');
+    const pick=()=>find().querySelector('[data-feature="aspect-gameplay-character-trial"]');
+    const before=runtime.S.cash;
+    find().querySelector('summary').click();
+    const includesPrice=/WP/.test(pick().innerText) && /pts/.test(pick().innerText);
+    pick().click();
+    return [document.querySelectorAll('[data-aspect-track]').length,includesPrice,
+      find().open,pick().getAttribute('aria-pressed'),runtime.S.launchFeatures.length,before===runtime.S.cash];
+  })()`);
+  assert.deepEqual(trackSelection,[30,true,true,'true',7,true]);
   const shortcut=await evaluate(`(() => {
     const cash=runtime.S.cash, link=document.querySelector('#hint .project-next button');
     const fits=link.getBoundingClientRect().right<=innerWidth+1;
@@ -699,18 +711,16 @@ try {
     mc(0);
     selectDevelopmentTab('overview');
     const cash=runtime.S.cash;
-    document.querySelector('[onclick="reviewLaunchDesigns()"]').click();
-    const strategy=document.querySelector('#launch-design-strategy');
-    strategy.value='balanced';
-    strategy.dispatchEvent(new Event('change'));
-    const quote=document.querySelector('#launch-design-quote').innerText;
+    const auto=Object.entries(runtime.S.jobs).filter(([key])=>key.startsWith('a:'))
+      .every(([,job])=>job.featureProduction && job.stages.every(stage=>stage.approved));
+    const duplicate=!!document.querySelector('[onclick="reviewLaunchDesigns()"]');
+    configureDesignPlan('gacha');
+    const separate=!!document.querySelector('#design-plan-editor');
     const unchanged=cash===runtime.S.cash;
     mc(0);
-    return [quote.includes('Gacha system'),unchanged,
-      Object.values(runtime.S.jobs).every(job=>job.stages.every(stage=>stage.approved)),
-      !document.querySelector('[onclick="reviewLaunchDesigns()"]')];
+    return [auto,separate,unchanged,!duplicate,runtime.S.jobs.gacha.stages.every(stage=>stage.approved)];
   })()`);
-  assert.deepEqual(batch,[true,true,true,true],'One review approves all pending launch stages');
+  assert.deepEqual(batch,[true,true,true,true,true],'Only gacha needs a separate design decision');
   assert.deepEqual(exceptions, []);
   console.log('CEO project browser smoke passed: separate brief, persisted directives, report, approval and once-only launch.');
 

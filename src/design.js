@@ -32,6 +32,7 @@ function stageDesignKey(jobKey, job, index) {
 }
 
 function stageCatalog(jobKey, job, index) {
+  if(job?.featureProduction)return null;
   const key = stageDesignKey(jobKey, job, index);
   return key ? STAGE_DESIGNS[key] : null;
 }
@@ -64,6 +65,7 @@ function canonicalDesign(record, expectedKey = record?.catalogKey) {
 }
 
 function quoteDesign(state, jobKey, index, optionId, priorityId = 'balanced') {
+  if(state?.jobs?.[jobKey]?.featureProduction)return null;
   const job = state?.jobs?.[jobKey];
   const stage = job?.stages?.[index];
   const catalogKey = stageDesignKey(jobKey, job, index);

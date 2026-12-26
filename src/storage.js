@@ -7,8 +7,9 @@ import { compressJson, decodeJson } from './save-codec.js';
 import { hasIndexedDB, readSnapshots, seedSnapshots, commitSnapshot } from './indexeddb-save-store.js';
 import { queueCloudSnapshot, markCloudValidationFailure,
   markCompletedSimulationChange, reserveCloudAutosaveAfterSimulation } from './cloud-save.js';
-import { ASP, ROLE, RO, INV, MON, MK, UPDATE_TYPES } from './config.js';
+import { ASP, ROLE, RO, MON, MK, UPDATE_TYPES } from './config.js';
 import { migrateStages } from './development.js';
+import { migrateFeatureProduction } from './feature-production.js';
 import { migrateDesignState } from './design.js';
 import { migrateRosterState } from './roster-production.js';
 import { validFrameworkIcons, migrateFrameworkIcons } from './roster-framework-icons.js';
@@ -177,7 +178,7 @@ function validGameState(state) {
   if (!Object.keys(ROLE).every(role => integer(state.st[role])) ||
       !validLaunchFeatures(state) || !Object.entries(state.inv).every(([key,value]) =>
         integer(value) && (value <= 3 || Array.isArray(state.launchFeatures) &&
-          ASP.some(([area])=>area===key) && value<INV.length)) ||
+          ASP.some(([area])=>area===key) && value<=state.launchFeatures.length)) ||
       !Object.values(state.q).every(value => nonnegative(value) && value <= 5) ||
       !Object.values(state.cmp).every(nonnegative) || !Object.entries(state.jobs).every(([key, job]) => validJob(job, key))) return false;
   if (!optional(state.studio, validStudioIdentity)) return false;
@@ -607,6 +608,7 @@ function migrateGame(state,target) {
   migrateLiveHealth(state);
   migrateStages(state);
   migrateDesignState(state);
+  migrateFeatureProduction(state);
   migrateRosterState(state);
   migrateBannerState(state);
   state.activeBannerIds = activeBanners(state).map(banner => banner.id);

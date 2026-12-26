@@ -1,3 +1,5 @@
+import { isFeatureUpdate } from './feature-production.js';
+import { aspectScore, plannedAspectFeatures } from './aspect-features.js';
 import { updateSetupView } from './update-setup-ui.js';
 import { isExecutiveAuthorized } from './executive-planning.js';
 import { checkpointReady } from './release-scope.js';
@@ -353,6 +355,7 @@ function liveUpdateProgressCard(state, entry) {
   if (!update) return projectProgressRow(entry);
   const job = state.jobs?.['u:' + update.id];
   const stages = job?.stages || update.production?.stages;
+  const featureProduction=job?.featureProduction || !job && isFeatureUpdate(update.type);
   const pending = !!entry.pending;
   return '<details class="live-work-progress-card" data-live-work-key="' + esc(entry.key) +
     '" data-live-project-detail="' + update.id + '" data-detail-key="live:update:' + update.id +
@@ -361,9 +364,9 @@ function liveUpdateProgressCard(state, entry) {
     '<span class="live-work-bar" role="progressbar" aria-valuenow="' + entry.percent +
     '" aria-valuemin="0" aria-valuemax="100"><i style="width:' + entry.percent + '%"></i></span>' +
     '<small class="' + (pending ? 'bad' : 'mu') + '">' + esc(entry.status) + '</small>' +
-    '<span class="live-work-progress-hint">Choose the next step</span></summary>' +
+    '<span class="live-work-progress-hint">'+(featureProduction?'View progress':'Choose the next step')+'</span></summary>' +
     '<div class="live-work-progress-stages">' + (stages ? stageView(job || {
-      ...update.production, prog: update.production.need, designGroup: 'update:' + update.type
+      ...update.production, featureProduction, prog: update.production.need, designGroup: 'update:' + update.type
     }, 'update:' + update.id) : '<p class="mu">Production stages are unavailable.</p>') +
     '</div></details>';
 }
@@ -448,7 +451,7 @@ function liveImprovementsScreen(state) {
   const jobs = liveProjectReadiness(state).groups.improvements;
   return '<section class="c live-improvement-screen" data-live-category="improvements">' +
     '<div class="workspace-header"><div><h3>Improvements</h3>' +
-    '<p class="mu">Launch features set each area’s starting quality. At release, improvements add up to 1 point each. Higher polish reduces the loss afterward.</p>' +
+    '<p class="mu">Launch features set starting quality. New features and improvements increase it on release. Higher polish reduces the loss afterward.</p>' +
     (forecast ? '<p data-quality-forecast>Forecast · '+forecast.score+'/100 polish · −'+
       aspectQualityLoss(forecast.score).toFixed(1)+' quality per area after release</p>' : '') +
     '</div></div>' +
@@ -468,9 +471,13 @@ function liveImprovementsScreen(state) {
       const job = state.jobs?.['i:' + key], quote = improvementQuote(state, key);
       const quality = state.q?.[key];
       const value = Number.isFinite(quality) ? quality : 0;
+      const additions=plannedAspectFeatures(state,plan,key);
+      const base=Math.min(5,value+Number(!!plan?.contentKeys?.some(id=>id.startsWith('improvement:'+key+':'))));
+      const gain=aspectScore(base,additions)-base;
       return '<section class="live-improvement-card" data-live-improvement="' + key + '">' +
         '<div class="workspace-header"><div><b>' + icon + ' ' + esc(name) + '</b>' +
-        '<p class="mu">Current quality: ' + value.toFixed(1) + ' / 5</p></div>' +
+        '<p class="mu">Current quality: ' + value.toFixed(2) + ' / 5</p>'+
+        (additions.length?'<small class="ok">Packaged features · +'+gain.toFixed(2)+' before maintenance</small>':'')+'</div>' +
         (job ? '<span class="research-status">In production</span>' : quote && value < 5 && !scopeLocked(plan) ?
           '<button type="button" class="bt on" onclick="improve(\'' + key + '\')"' +
           (!canCommissionForRelease(state,'improvement') || projectCash(state) < quote.cost ? ' disabled' : '') + '>Develop · ' + $f(quote.cost) + '</button>' :

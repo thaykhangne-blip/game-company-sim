@@ -10,7 +10,7 @@ import { launchPlannerSnapshot } from '../src/readiness-dashboard.js';
 import { launchForecast } from '../src/release-forecast.js';
 import { pendingDecision } from '../src/pending-decision.js';
 import { launchAction } from '../src/release-flow.js';
-import { quoteLaunchDesigns, approveLaunchDesigns, approveDesignPlan, strategyDesignChoices } from '../src/design-plan.js';
+import { quoteLaunchDesigns, approveLaunchDesigns } from '../src/design-plan.js';
 import { reviewLaunchDesigns } from '../src/design-plan-ui.js';
 import { developmentScreen, mc } from '../src/ui.js';
 import { setEventWeek, eventSchedule } from '../src/live-event-calendar.js';
@@ -58,19 +58,19 @@ test('brief forecasts launch components once and distinguishes unpriced manual w
   assert.equal(finish.work,launchQuote(s).work+30);
 });
 
-test('one strategy covers remaining features and gacha, preserves earlier approvals and cannot charge twice',t=>{
+test('gacha approval excludes paid feature work and cannot charge twice',t=>{
   const {state:s}=launch(t);
   assert.ok(approveExecutivePlan(s).ok && beginProd());
   const key='a:story';
-  assert.ok(approveDesignPlan(s,key,strategyDesignChoices(s,key,'balanced')).ok);
+  assert.equal(quoteLaunchDesigns(s,'quality'),null);
   const approved=structuredClone(s.jobs[key]);
   s.jobs.gacha={need:30,prog:0,lb:'Gacha system',roles:[],qualityManaged:true,
     stages:GACHA_STAGES.map(([name,role,pct])=>({name,role,need:30*pct/100,baseNeed:30*pct/100}))};
   const preview=quoteLaunchDesigns(s,'quality');
-  assert.equal(preview.count,15);
-  assert.equal(preview.plans.length,3);
+  assert.equal(preview.count,5);
+  assert.deepEqual(preview.plans.map(row=>row.key),['gacha']);
   assert.ok(preview.cost>0);
-  assert.match(developmentScreen(),/reviewLaunchDesigns\(\)/);
+  assert.doesNotMatch(developmentScreen(),/reviewLaunchDesigns\(\)/);
   const cash=s.cash;
   assert.ok(reviewLaunchDesigns());
   mc(1);
@@ -88,6 +88,8 @@ test('one strategy covers remaining features and gacha, preserves earlier approv
 test('unaffordable or outdated bulk quotes leave every pipeline untouched',t=>{
   const {state:s}=launch(t);
   assert.ok(approveExecutivePlan(s).ok && beginProd());
+  s.jobs.gacha={need:30,prog:0,lb:'Gacha system',roles:[],qualityManaged:true,
+    stages:GACHA_STAGES.map(([name,role,pct])=>({name,role,need:30*pct/100,baseNeed:30*pct/100}))};
   const preview=quoteLaunchDesigns(s,'quality');
   assert.ok(preview.cost>0);
   s.cash=preview.cost-1;
@@ -95,7 +97,7 @@ test('unaffordable or outdated bulk quotes leave every pipeline untouched',t=>{
   assert.equal(approveLaunchDesigns(s,preview).ok,false);
   assert.deepEqual(s,before);
   s.cash=1000000;
-  delete s.jobs['a:story'];
+  delete s.jobs.gacha;
   const current=structuredClone(s);
   assert.equal(approveLaunchDesigns(s,preview).ok,false);
   assert.deepEqual(s,current);

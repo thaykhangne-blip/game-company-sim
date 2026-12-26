@@ -102,7 +102,10 @@ test('advanced feature prerequisites gate the real commission action, then unloc
     assert.equal(update.featureId, feature.id);
     assert.deepEqual(job.stages.map(stage => stage.name), feature.stages.map(([name]) => name));
     assert.equal(job.designGroup, 'update:feature');
-    job.stages.forEach((_, index) => assert.ok(stageCatalog('u:' + update.id, job, index)));
+    job.stages.forEach((stage, index) => {
+      assert.ok(stage.approved);
+      assert.equal(stageCatalog('u:' + update.id, job, index), null);
+    });
     assert.equal(job.researchSnapshot.workMultiplier, .95);
     assert.equal(commissionUpdate('feature', feature.id), false);
   }

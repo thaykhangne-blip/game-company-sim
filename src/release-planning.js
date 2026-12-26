@@ -1,5 +1,6 @@
 import { postProduction, scopeLocked, scopeLockMessage, unpackagedReleaseContent } from './production-phase.js';
 import { projectCash } from './company-resources.js';
+import { aspectFeature, applyAspectFeatures } from './aspect-features.js';
 import { incrementalImpact, shippedTechnology, technologyAudience, technologySummary } from './game-technology.js';
 import { validFeaturePicks } from './live-feature-plan.js';
 import { ASP, RO, UPDATE_TYPES } from './config.js';
@@ -824,6 +825,8 @@ function publishReleasePlan(state, id, options = {}) {
   const technology=(state.updates||[]).filter(row=>row.technology?.length && selected.has('u:'+row.id))
     .flatMap(row=>row.technology);
   const previousTechnology=technology.length?shippedTechnology(state):[];
+  const upgrades=(state.updates||[]).filter(row=>selected.has('u:'+row.id) && !row.done)
+    .map(row=>aspectFeature(row.featureId)).filter(Boolean);
   const delivered = [];
   for (const entry of entries) {
     delivered.push(applyCompletedContent(state, entry.jobKey, entry.job, { record: false }));
@@ -831,6 +834,9 @@ function publishReleasePlan(state, id, options = {}) {
     if (entry.updateId) state.updates.find(update => update.id === entry.updateId).releasePending = false;
     entry.publishedPlanId = id; entry.publishedWeek = weekOf(state);
   }
+  // Regular +1 improvements are applied first. Price and score each new
+  // feature once, even when the player reorders the package or reloads QA.
+  const gains=applyAspectFeatures(state,upgrades);
   // Content, aspect quality, selected stage designs, roster quality and QA
   // determine one capped gain per publication (not per individual job).
   const polish = Number.isSafeInteger(plan.createdWeek) && Number.isSafeInteger(plan.minimumReleaseWeek) ?
@@ -858,6 +864,7 @@ function publishReleasePlan(state, id, options = {}) {
       majorFeatureCount:majorScope.counts.features,
       reviewPenalty:majorScope.reviewPenalty
     } : {}) });
+  if(upgrades.length)release.aspectFeatureGains=gains;
   plan.satisfactionGain = reception.gain;
   plan.satisfactionFactors = reception.factors;
   if(majorScope.required){

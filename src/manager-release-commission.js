@@ -1,3 +1,4 @@
+import { featureProduction, isFeatureUpdate } from './feature-production.js';
 import { projectCash } from './company-resources.js';
 // Manager-created scope is real commissioned work, never a cosmetic ring count.
 // CEO policies authorize a department to commission only its own targets.
@@ -95,6 +96,7 @@ function updateJob(state,plan,type,entry,remainingBudget,managed=true) {
       name,role,need:quote.need*weight/100,baseNeed:quote.need*weight/100,
       ...(managed ? {approved:true,choice:'Delegated manager production'} : {})
     }))};
+  if(isFeatureUpdate(type))featureProduction(state.jobs['u:'+id]);
   state.cash-=quote.cost;
   recordFinance(state,-quote.cost,'expense','Content development',(managed?'Manager commission for ':'Selected feature for ')+plan.name);
   return {key:'u:'+id,cost:quote.cost};
@@ -267,12 +269,12 @@ function improvementJob(state,plan,remainingBudget) {
   if(!quote || quote.cost>remainingBudget || quote.cost>projectCash(state))return null;
   state.improvementId=(state.improvementId||0)+1;
   const key='improvement:'+aspect+':'+state.improvementId;
-  state.jobs['i:'+aspect]={need:quote.need,prog:0,lb:label,
+  state.jobs['i:'+aspect]=featureProduction({need:quote.need,prog:0,lb:label,
     stages:ASPECT_STAGES[aspect].map(([name,role,weight])=>({
       name,role,need:quote.need*weight/100,baseNeed:quote.need*weight/100,
       approved:true,choice:'Delegated manager production'})),
     roles:[],researchSnapshot:clone(quote),releaseKey:key,
-    releaseManaged:true,qualityManaged:true};
+    releaseManaged:true,qualityManaged:true});
   state.cash-=quote.cost;
   recordFinance(state,-quote.cost,'expense','Game development','CEO-authorized manager improvement');
   return {key,cost:quote.cost};

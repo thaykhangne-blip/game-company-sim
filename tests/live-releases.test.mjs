@@ -171,7 +171,7 @@ test('research-locked commissions cannot charge cash, create work or allocate id
   assert.equal(state.releases.at(-1).version, '1.0.1');
 });
 
-test('a feature uses four configured stages, locks completed work and cannot be commissioned twice', t => {
+test('a paid feature runs four work steps without more approvals and cannot be commissioned twice', t => {
   const { state } = fixture(t);
   initialLaunchRelease(state);
   state.research.points = state.research.earned = 40;
@@ -191,18 +191,17 @@ test('a feature uses four configured stages, locks completed work and cannot be 
   assert.equal(job.stages.length, 4);
   for (let index = 0; index < job.stages.length; index++) {
     assert.equal(stageDesignKey(key, job, index), 'update:feature:' + index);
-    assert.equal(stageCatalog(key, job, index).options.length, 6);
+    assert.equal(stageCatalog(key, job, index),null);
+    assert.equal(job.stages[index].approved,true);
   }
   cash = state.cash;
   commissionUpdate('feature', feature.id);
   assert.equal(state.cash, cash);
   assert.equal(state.updates.length, 1);
   work();
-  assert.equal(job.prog, 0);
-  const futureOption = stageCatalog(key, job, 1).options[0];
-  assert.equal(approveDesign(state, key, 1, futureOption.id, 'balanced').ok, false);
-  approveCurrent(state, key);
-  const oldOption = job.stages[0].design.optionId;
+  assert.ok(job.prog>0);
+  assert.equal(approveDesign(state,key,1,'working-loop','balanced').ok,false);
+  const oldOption='focused-scope';
   for (let attempt = 0; currentStage(job)?.index === 0 && attempt < 5; attempt++) work();
   assert.equal(currentStage(job).index, 1);
   assert.equal(job.stages[0].qualityTest.status, 'passed');
@@ -212,7 +211,7 @@ test('a feature uses four configured stages, locks completed work and cannot be 
   assert.equal(state.cash, cash);
   assert.equal(job.prog, progress);
   work();
-  assert.equal(job.prog, progress, 'the next stage also waits for its own configuration');
+  assert.ok(job.prog>progress,'work continues without another configuration');
   finish(state, key);
   assert.equal(update.done, true);
   assert.equal(state.research.points, 30);
