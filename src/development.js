@@ -1,4 +1,7 @@
 import { prepareManagerBanners, clearManagerBanners } from './manager-banners.js';
+import { launchProduction, launchEvents } from './launch-workflow.js';
+import { MAX_EVENT_WEEK } from './live-event-calendar.js';
+import { selectDevelopmentTab } from './navigation.js';
 import { configureManagerLaunchStages } from './department-automation.js';
 import { projectCash } from './company-resources.js';
 import { technologyImpact, technologyAudience } from './game-technology.js';
@@ -25,7 +28,7 @@ import { postProductionAttention } from './post-production-attention.js';
 import { gameConceptStatus } from './game-concept.js';
 import { $, cl, esc } from './utils.js';
 import { news, post, setSpeed } from './simulation.js';
-import { hud, R } from './ui.js';
+import { hud, R, modal } from './ui.js';
 import { showReleaseResults } from './release-results-ui.js';
 import { roleCapacity, staffPayroll, staffEffects, staffSummary, hireBaselineEmployee } from './studio-staff.js';
 import { isExecutiveAuthorized } from './executive-planning.js';
@@ -35,8 +38,8 @@ import { confirmDismissStaff } from './staff-ui.js';
 function stagedJob(key,need,lb,progress=0){const stages=ASPECT_STAGES[key].map(([name,role,weight])=>({name,role,need:need*weight/100,baseNeed:need*weight/100}));return {need,prog:Math.min(need,progress),lb,stages,roles:[]};}
 function currentStage(j){let end=0;for(const [index,stage] of j.stages.entries()){const start=end;end+=stage.need;if(j.prog<end-1e-8)return {stage,start,end,index};}return null;}
 function migrateStages(state=runtime.S){for(const [k,j] of Object.entries(state.jobs||{})){if(/^[ai]:/.test(k)&&!j.stages&&ASPECT_STAGES[k.slice(2)])state.jobs[k]={...j,...stagedJob(k.slice(2),j.need,j.lb,j.prog)};}}
-const need=()=>{const r={des:1,art:1,eng:1};ASP.forEach(a=>{if(runtime.S.inv[a[0]]>0)r[a[3]]=1});return r};
-const missing=()=>Object.keys(need()).filter(r=>roleCapacity(runtime.S,r)<=0);
+const need=(state=runtime.S)=>{const r={des:1,art:1,eng:1};ASP.forEach(a=>{if(state.inv[a[0]]>0)r[a[3]]=1});return r};
+const missing=(state=runtime.S)=>Object.keys(need(state)).filter(r=>roleCapacity(state,r)<=0);
 const planCost=()=>launchQuote(runtime.S).cost+launchMarketingCost(runtime.S.executivePlanning?.launch?.directives);
 const invSet=()=>selectedLaunchFeatures(runtime.S).length>0;
 const pay=()=>{const effects=staffEffects(runtime.S);return staffPayroll(runtime.S)+
@@ -45,7 +48,7 @@ const pay=()=>{const effects=staffEffects(runtime.S);return staffPayroll(runtime
  (runtime.S.d>=336 ? 250 * Math.pow(1.16,Math.min(24,Math.floor(runtime.S.d/336)-1)) : 0) +
  weeklyLiveOperationsCost(runtime.S)) * effects.serverCostMultiplier:0)+weeklyPlatformFees(runtime.S)};
 const avgQ=()=>ASP.reduce((t,a)=>t+(runtime.S.q[a[0]]||0),0)/ASP.length;
-const prodDone=(state=runtime.S)=>!!state.gacha&&!state.jobs.gacha&&!Object.keys(state.jobs).some(k=>k.startsWith('a:'))&&state.items.length>0&&state.items.every(item=>item.done);
+const prodDone=(state=runtime.S)=>launchProduction(state).complete;
 const launchRosterReady=(state=runtime.S)=>launchRosterStatus(state).ready;
 function hire(role, change) {
  if (change === -1) {
@@ -79,32 +82,60 @@ function beginProd(){
    details: { investment: cost, aspects: ASP.map(a => a[0] + ':' + (runtime.S.inv[a[0]] || 0)) } });
  configureManagerLaunchStages(state);
  news('🚧 Production started. Your team is building the game.');R();hud();return true;}
-function toPost(){if(runtime.S.ph!==1||!prodDone()||!launchRosterReady())return false;runtime.S.ph=2;runtime.S.jobs.qa={roles:[],need:30,prog:0,qualityManaged:true,lb:'QA and polish',stages:[{name:'QA and polish',role:'eng',need:30,baseNeed:30}]};
+function toPost(){
+ const state=runtime.S;
+ if(state.ph!==1 || !launchProduction(state).ready)return false;
+ const {rows,target,missing}=launchEvents(state);
+ if(!missing)return startLaunchQA(state);
+ setSpeed(0);
+ modal('Review launch events','<p>The CEO Brief calls for <b>'+target+'</b>. Your team has commissioned <b>'+
+   rows.length+'</b>. Starting QA locks new commissions.</p>',[
+   ['Open Events',()=>selectDevelopmentTab('events')],
+   ['Start QA with '+rows.length+(rows.length===1?' event':' events'),()=>startLaunchQA(state)],
+   ['Cancel',()=>{}]
+ ]);
+ return false;
+}
+function startLaunchQA(state){
+ if(runtime.S!==state || state.ph!==1 || !launchProduction(state).ready)return false;
+ state.ph=2;
+ state.jobs.qa={roles:[],need:30,prog:0,qualityManaged:true,lb:'QA and polish',stages:[{name:'QA and polish',role:'eng',need:30,baseNeed:30}]};
  bookBriefCampaign(runtime.S);
  configureManagerLaunchStages(runtime.S);
  news('🎬 Post-production: new commissions are locked. Finish QA and schedule launch banners and prepared events.');R();hud();return true;}
 function setMk(i){const campaign=Number.isInteger(i)?MARKETING_CAMPAIGNS[i]:null;if(!campaign)return false;const result=commitMarketingCampaign(runtime.S,campaign.id);if(!result.ok)return false;news('📣 Launch campaign committed: '+campaign.name+'.');R();hud();return true}
+// Preserve each calendar offset on both a manual date change and late QA.
+function moveLaunch(state,week) {
+ const previous=state.lw;
+ if(previous){
+   rescheduleLaunchBanners(state,previous,week);
+   for(const event of launchEvents(state).rows){
+     if(event.eventStartWeek)event.eventStartWeek=Math.min(MAX_EVENT_WEEK,week+Math.max(0,event.eventStartWeek-previous));
+   }
+ }
+ state.lw=week;
+ scheduleLaunchLivestream(state);
+}
 function setLaunch() {
  const field=$('#launch-week'), state=runtime.S;
  if(state.ph!==2 || !field)return false;
  const week=Number(field.value);
- if(!Number.isSafeInteger(week) || week<=wk()){
-   field.setCustomValidity?.('Choose week '+(wk()+1)+' or later.');
+ if(!Number.isSafeInteger(week) || week<=wk() || week>MAX_EVENT_WEEK){
+   field.setCustomValidity?.('Choose week '+(wk()+1)+' through '+MAX_EVENT_WEEK+'.');
    field.reportValidity?.();
    return false;
  }
  if(week===state.lw)return true;
- rescheduleLaunchBanners(state,state.lw,week);
  const firstDate=!state.lw;
- state.lw=week;
- scheduleLaunchLivestream(state);
+ moveLaunch(state,week);
  if(firstDate && state.qa)prepareManagerBanners(state);
  delete state.ui.lw;
  news('📅 Launch date set: week '+week+'.');
  R();hud();
  return true;
 }
-function launchGame({deferResults=false}={}){if(runtime.S.ph!==2||!runtime.S.g||!runtime.S.qa||runtime.S.mk==null||!runtime.S.lw||wk()<runtime.S.lw||!launchRosterReady()||!launchStandardBannerStatus(runtime.S).ready||postProductionAttention(runtime.S).events)return false;if(wk()>runtime.S.lw){rescheduleLaunchBanners(runtime.S,runtime.S.lw,wk());runtime.S.lw=wk()}clearManagerBanners(runtime.S,0);runtime.S.launchPublishedWeek=wk();runtime.S.ph=3;runtime.S.mau=1e3+marketingLaunchPlayers(runtime.S)+avgQ()*1500+launchSocialReach(runtime.S);runtime.S.sat=cl(avgQ()*20-MON[runtime.S.g.mon][2]+designImpact(runtime.S).satisfaction+rosterComposition(runtime.S).satisfactionDelta);
+function launchGame({deferResults=false}={}){if(runtime.S.ph!==2||!runtime.S.g||!runtime.S.qa||runtime.S.mk==null||!runtime.S.lw||wk()<runtime.S.lw||!launchRosterReady()||!launchStandardBannerStatus(runtime.S).ready||postProductionAttention(runtime.S).events)return false;if(wk()>runtime.S.lw)moveLaunch(runtime.S,wk());
+ clearManagerBanners(runtime.S,0);runtime.S.launchPublishedWeek=wk();runtime.S.ph=3;runtime.S.mau=1e3+marketingLaunchPlayers(runtime.S)+avgQ()*1500+launchSocialReach(runtime.S);runtime.S.sat=cl(avgQ()*20-MON[runtime.S.g.mon][2]+designImpact(runtime.S).satisfaction+rosterComposition(runtime.S).satisfactionDelta);
  const technology=runtime.S.launchTechnology||[];
  runtime.S.mau=technologyAudience(runtime.S.mau,[],technology);
  runtime.S.sat=cl(runtime.S.sat+technologyImpact(technology).satisfaction);

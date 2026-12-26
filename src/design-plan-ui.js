@@ -4,7 +4,8 @@ import { runtime } from './state.js';
 import { $, esc, $f } from './utils.js';
 import { modal, R, hud } from './ui.js';
 import { advisorStatus, recommendStage } from './advisor-engine.js';
-import { pendingDesignStages, strategyDesignChoices, quoteDesignPlan, approveDesignPlan } from './design-plan.js';
+import { pendingDesignStages, strategyDesignChoices, quoteDesignPlan, approveDesignPlan,
+  quoteLaunchDesigns, approveLaunchDesigns } from './design-plan.js';
 
 const session = { key: null, state: null };
 const strategies = [
@@ -13,6 +14,40 @@ const strategies = [
   ['collector', 'Collection appeal', 'Favor banner sales'],
   ['fast', 'Faster delivery', 'Reduce production work']
 ];
+
+export function reviewLaunchDesigns() {
+  const state=runtime.S,game=state.g;
+  const quality=state.executivePlanning?.launch?.directives?.quality;
+  let preview=quoteLaunchDesigns(state,quality==='polish'?'quality':quality==='speed'?'fast':'balanced');
+  if(!preview)return false;
+  const rows=()=>'<dl class="launch-ledger">'+preview.plans.map(plan=>
+    '<div><dt>'+esc(state.jobs[plan.key].lb)+' · '+plan.count+(plan.count===1?' stage':' stages')+
+    '</dt><dd>'+Number((plan.work-state.jobs[plan.key].prog).toFixed(1))+' WP · '+$f(plan.cost)+'</dd></div>'
+  ).join('')+'<div><dt><strong>'+preview.count+' stages</strong></dt><dd><strong>'+$f(preview.cost)+
+    '</strong></dd></div></dl><small class="mu">Project funds · '+$f(projectCash(state))+'</small>';
+  const body='<label class="config-field">Production strategy<select id="launch-design-strategy">'+
+    strategies.map(([id,label,description])=>'<option value="'+id+'"'+(id===preview.strategy?' selected':'')+'>'+
+      label+' · '+description+'</option>').join('')+'</select></label>'+
+    '<div id="launch-design-quote" aria-live="polite">'+rows()+'</div>'+
+    '<p class="mu">Applies to unapproved stages only. Your team still builds and tests each stage.</p>'+
+    '<p id="launch-design-error" class="bad" role="alert"></p>';
+  modal('Plan remaining stages',body,[['Approve stages',()=>{
+    if(runtime.S!==state || state.g!==game)return;
+    const result=approveLaunchDesigns(state,preview);
+    if(!result.ok){
+      $('#launch-design-error').textContent=result.error;
+      return false;
+    }
+    R();hud();
+  }],['Cancel',()=>{}]],'design-dialog config-dialog');
+  const selector=$('#launch-design-strategy');
+  if(selector)selector.onchange=()=>{
+    preview=quoteLaunchDesigns(state,selector.value);
+    $('#launch-design-quote').innerHTML=preview?rows():'';
+    $('#launch-design-error').textContent='';
+  };
+  return true;
+}
 
 function planFields(key) {
   const pending = pendingDesignStages(runtime.S, key);

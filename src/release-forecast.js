@@ -1,7 +1,7 @@
 // Read-only estimates for the planner, package editor and approval preview.
 // Work advances one stage per job per week. Assume timely decisions, no future
 // hires or rework, and a shared queue for each specialist role.
-import { ASPECT_STAGES } from './config.js';
+import { ASPECT_STAGES, GACHA_STAGES } from './config.js';
 import { roleCapacity, liveUpdateRoleCapacity, qaWorkRate } from './studio-staff.js';
 import { gameWeek, releasePolish } from './update-timing.js';
 import { launchWork } from './launch-features.js';
@@ -60,13 +60,18 @@ function launchForecast(state,quote) {
   const features=design ? quote.areas.filter(area=>area.need).map(({key,need})=>({
     need,stages:ASPECT_STAGES[key].map(([,role,pct])=>({role,need:need*pct/100}))
   })) : Object.entries(state.jobs||{}).filter(([key])=>key.startsWith('a:')).map(([,job])=>job);
-  const other=Object.entries(state.jobs||{}).filter(([key,job])=>
-    key==='gacha'||key.startsWith('r:')||job.launchEvent).map(([,job])=>job);
+  // Events may run past launch. Include only pipelines that hold up QA.
+  const other=Object.entries(state.jobs||{}).filter(([key])=>
+    key==='gacha'||key.startsWith('r:')).map(([,job])=>job);
+  if(!state.gacha && !state.jobs?.gacha && state.ph<2)
+    other.push({need:30,stages:GACHA_STAGES.map(([,role,pct])=>({role,need:30*pct/100}))});
   const work=design ? quote.work : launchWork(state,quote.areas).total;
   const jobs=[...features,...other];
   const testing=state.qa ? 0 : state.jobs?.qa ? remaining(state.jobs.qa) : 30;
   const left=jobs.reduce((total,job)=>total+remaining(job),0);
-  return {budget,cost:quote.cost,launch:true,
+  const booked=auth?.approvedReport?.financial?.plannedInvestment;
+  return {budget,cost:!design && booked!=null?booked:quote.cost,launch:true,
+    partial:state.ph<2 && !state.items?.length,
     work:round(work+other.reduce((sum,job)=>sum+job.need,0)),left:round(left),testing:round(testing),
     ...(quote.count||!design ? schedule(state,jobs,testing,state.lw) : {})};
 }

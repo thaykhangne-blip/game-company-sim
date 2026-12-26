@@ -1,6 +1,7 @@
 import { unpackagedReleaseContent } from './production-phase.js';
 import { postProductionAttention } from './post-production-attention.js';
-import { launchRosterStatus, launchRosterSummary } from './launch-roster.js';
+import { launchRosterSummary } from './launch-roster.js';
+import { launchEvents, launchProduction } from './launch-workflow.js';
 import { isLaunchAspect } from './project-workspace-nav.js';
 import { pendingDesignTabs } from './navigation.js';
 import { releaseReadiness,hasPackagedScope,releaseDeadlineDecision } from './release-planning.js';
@@ -114,13 +115,15 @@ function pendingDecision(state) {
         isLaunchAspect(area) ? 'Review '+title+' in Launch-a-Game → Features.' :
         'Review the pending ' + title + ' decision in Launch-a-Game → ' + title + '.' };
   }
-  if (state.ph === 1 && state.gacha && !state.jobs.gacha &&
-      !Object.keys(state.jobs || {}).some(key => key.startsWith('a:')) &&
-      Array.isArray(state.items) && state.items.every(item => item.done)) {
-    const roster = launchRosterStatus(state);
+  const production=state.ph===1?launchProduction(state):null;
+  if (production?.pipelines) {
+    const {roster}=production;
     if (!roster.ready) return { kind:'launch', area:'roster',
       message:(roster.requiredWeapons?'Finish the required banner roster':'Finish the required launch characters')+' in Launch-a-Game → Roster: ' + launchRosterSummary(roster) + '.' };
-    return { kind: 'milestone', area: 'overview', message: 'Production complete. Continue from Launch-a-Game → Release Planner.' };
+    const events=launchEvents(state);
+    return { kind: 'milestone', area: 'overview', message: events.missing ?
+      events.rows.length+' of '+events.target+' events commissioned. Review the shortfall in Release Planner before QA.' :
+      'Production complete. Continue from Launch-a-Game → Release Planner.' };
   }
   // Launch QA keeps its completed job as a historical record. The passed
   // flag, not removal of that job, opens the post-production handoff.

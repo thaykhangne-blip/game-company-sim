@@ -321,7 +321,7 @@ function managerRosterSummary(state) {
     'Save a complete framework to queue production.' : short ?
     'Order on hold. '+$f(cost-remaining)+' more needed in the project budget or available cash.' :
     state.ph===0 ? 'Queued when production starts.' : 'The manager will retry when you resume.';
-  return '<div class="framework-summary-field" data-launch-roster-manager><b>Development manager · Standard roster</b>'+
+  return '<div class="framework-summary-field" data-launch-roster-manager><b>Development manager · Launch roster</b>'+
     '<span>5★ '+goal['5c']+' characters · '+goal['5w']+' weapons &nbsp; / &nbsp; 4★ '+
     goal['4c']+' characters · '+goal['4w']+' weapons</span>'+
     '<span class="'+(short?'bad':'mu')+'" role="status">'+

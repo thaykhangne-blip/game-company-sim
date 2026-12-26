@@ -28,6 +28,10 @@ function chooseAutoRosterType(state) {
   const four = Math.max(0, 5 - tally('4c'));
   const five = Math.max(0, 3 - tally('5c'));
   if (four || five) return four / 5 >= five / 3 && four ? '4c' : '5c';
+  // A manual Standard pick can fill the rarity quota but leave a requested
+  // Limited headliner missing. Fill it before suggesting optional weapons.
+  if (launchRosterTier(state,'5c')==='limited') return '5c';
+  if (launchRosterTier(state,'5w')==='limited') return '5w';
   // After meeting the queued hero targets, develop the least represented
   // rarity of weapon; ties favor the more accessible four-star line.
   return tally('4w') <= tally('5w') ? '4w' : '5w';

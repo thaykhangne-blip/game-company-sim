@@ -7,7 +7,8 @@ import { activeStage } from './readiness-dashboard.js';
 import { pendingDesignStages } from './design-plan.js';
 import { canConfigureRoster } from './roster-production.js';
 import { gameConceptStatus } from './game-concept.js';
-import { launchRosterStatus } from './launch-roster.js';
+import { launchProduction, launchEvents } from './launch-workflow.js';
+import { launchRosterNeedsAttention } from './launch-roster.js';
 import { postProductionAttention } from './post-production-attention.js';
 import { isExecutiveAuthorized } from './executive-planning.js';
 import { pendingDesignTabs } from './navigation.js';
@@ -77,11 +78,12 @@ export function launchAction(state,quote,missingStaff) {
   if(state.ph===1){
     const area=Object.keys(pendingDesignTabs(state))[0];
     if(area)return launchDesignAction(state,area);
-    if(!launchRosterStatus(state).ready && state.items.every(row=>row.done))
-      return launch(2,'Complete roster','roster',true);
-    if(!state.jobs.gacha && !Object.keys(state.jobs).some(key=>key.startsWith('a:')) &&
-        state.items.every(row=>row.done) && launchRosterStatus(state).ready)
-      return action(3,'Start Release QA','toPost()','qa',true);
+    const production=launchProduction(state);
+    if(!production.roster.ready && launchRosterNeedsAttention(state))
+      return !state.framework ? action(2,'Set up roster framework','frameworkEditor()','roster',true) :
+        launch(2,'Complete roster','roster',true);
+    if(production.ready)
+      return action(3,launchEvents(state).missing?'Review event shortfall':'Start Release QA','toPost()','qa',true);
     return focus(2,'Review progress','production');
   }
   if(!state.qa)return pendingDesignTabs(state).qa ? launchDesignAction(state,'qa') :

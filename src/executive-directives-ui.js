@@ -14,7 +14,7 @@ import { featureSelectionQuote, managerFeatureChoices, packagedFeatures } from '
 import { launchTarget } from './launch-features.js';
 import { setSpeed } from './simulation.js';
 import { requiredGoal, GOAL_LIMITS } from './proposal-goals.js';
-import { launchBriefSections } from './launch-brief-ui.js';
+import { launchBriefSections, launchCostView, launchEstimate } from './launch-brief-ui.js';
 import { releaseTiming } from './project-workspace-nav.js';
 import { DEPARTMENTS } from './organization-model.js';
 import { runtime } from './state.js';
@@ -35,7 +35,7 @@ import { makeNegotiation } from './cross-department-coordination.js';
 import { pairedRelease,MAX_LIMITED_PAIRS,validPairTargets } from './release-roster-policy.js';
 import {
   STRATEGIES, QUALITY_POLICIES, WORKFORCE_POLICIES, TARGETS,
-  manualPlanningReport, authorizationFor, isExecutiveAuthorized,
+  manualPlanningReport, authorizationFor, isExecutiveAuthorized, validDirectives,
   collectManagerProposals, decideManagerProposal,
   saveExecutiveDirectives, requestExecutiveRevision, approveExecutivePlan
 } from './executive-planning.js';
@@ -225,9 +225,9 @@ function proposedFeatures(state,plan,targets,managed) {
     (suggested.length?'<span>Manager picks · '+names(suggested)+'</span>':'')+
     '</div>';
 }
-export function launchEventEstimate(state) {
+export function launchEventEstimate(state,order) {
   if (!state.executivePlanning?.launch?.directives?.targets?.events) return '';
-  const order=launchEventOrder(state,managerLaunchRosterStatus(state)?.cost);
+  if(order===undefined)order=launchEventOrder(state,managerLaunchRosterStatus(state)?.cost);
   if (!order) return '';
   const {manager,missing,cost,remaining}=order;
   const count=missing+(missing===1?' event':' events');
@@ -238,8 +238,7 @@ export function launchEventEstimate(state) {
     ' · '+count+' · '+money(cost)+' · '+(held?'On hold. '+money(cost-remaining)+' more needed.':
     state.ph===0?'Queued when production starts.':'Awaiting commission.')+'</p>';
 }
-function launchRosterEstimate(state) {
-  const order=managerLaunchRosterStatus(state);
+function launchRosterEstimate(state,order=managerLaunchRosterStatus(state)) {
   if (!order?.missing.length) return '';
   const {goal,cost,remaining}=order;
   const note=remaining<cost ? 'Order on hold. '+money(cost-remaining)+' more needed in the project budget or available cash.' :
@@ -280,7 +279,8 @@ function departmentUpdateProposalTable(state,plan,directives) {
       '<table class="ceo-proposal-table" data-proposal-scope="launch">'+
       '<thead><tr><th scope="col">Content</th><th scope="col">Target</th>'+
       '</tr></thead><tbody>'+rows+launchMarketingRows(state,directives)+
-      '</tbody></table></div>'+launchManagerPicks(state)+launchRosterEstimate(state)+launchEventEstimate(state);
+      '</tbody></table></div>'+launchManagerPicks(state)+
+      (state.ph===0?'':launchRosterEstimate(state)+launchEventEstimate(state));
   }
   const hotfix=plan.updateKind==='hotfix';
   const approved=plan.executive?.status==='approved';
@@ -411,7 +411,7 @@ function proposalPanel(state,plan,report,managed) {
     departmentUpdateProposalTable(state,plan,directives)+
     '</section>';
 }
-function executiveReportView(report, { compact = false } = {}) {
+function executiveReportView(report, { compact = false, costView = '' } = {}) {
   const target=report.targetWeek?'Week '+report.targetWeek:'Not scheduled';
   const estimate=report.kind==='launch' ?
     report.financial.plannedInvestment==null?'Not calculated':money(report.financial.plannedInvestment) :
@@ -428,7 +428,7 @@ function executiveReportView(report, { compact = false } = {}) {
   const banners=report.directives.launchBanners;
   const {campaigns}=launchMarketingChoices();
   return '<section class="executive-report ceo-brief-report" data-executive-report="' +
-    report.kind + '"><div class="workspace-header"><h4>Plan summary</h4>' +
+    report.kind + '">' + (costView || ('<div class="workspace-header"><h4>Plan summary</h4>' +
     '<span class="research-status">' + (managerCount ?
       managerCount+' manager-led department'+(managerCount===1?'':'s') :
       'CEO-managed') + '</span></div>' +
@@ -437,7 +437,7 @@ function executiveReportView(report, { compact = false } = {}) {
       detail('Target',target,'target') + detail(estimateLabel,estimate,'forecast') :
       detail('Project',projectName) + detail('Target',target,'target') +
       detail('Budget',money(report.financial.budget),'budget') +
-      detail(estimateLabel,estimate,'forecast')) + '</div>' +
+      detail(estimateLabel,estimate,'forecast')) + '</div>')) +
     (!compact ? '' :
       '<div class="ceo-brief-summary-line ceo-brief-priorities"><b>Direction</b><span>' +
       '<strong>' + esc(STRATEGIES[report.directives.strategy]) + '</strong> · ' +
@@ -447,7 +447,7 @@ function executiveReportView(report, { compact = false } = {}) {
       (scopes || '<span class="mu">No targets yet</span>') + '</div></div>') +
     (compact && banners?'<div class="ceo-brief-summary-line"><b>Banners</b><span>1 Standard · '+
       banners.limited+' Limited character · '+banners.weapon+' Limited weapon</span></div>':'')+
-    (launch?'<div class="ceo-brief-summary-line"><b>Launch marketing</b><span>'+
+    (launch && !costView?'<div class="ceo-brief-summary-line"><b>Launch marketing</b><span>'+
       esc(campaigns[launch.campaign])+(launch.livestream?' · Launch day livestream ('+money(LIVESTREAM_COST)+')':' · No livestream')+
       '</span></div>':'')+
     (report.financial.withinBudget===false ?
@@ -514,6 +514,7 @@ function executiveReviewControls(state, plan, report) {
   const authorization=authorizationFor(state,plan);
   if(!authorization || authorization.status==='legacy') return '';
   const reviewable=plan?plan.status==='draft':state.ph===0;
+  const estimate=!plan && reviewable ? launchEstimate(state,report) : null;
   const approved=isExecutiveAuthorized(state,plan);
   const issues=approved?[]:approvalBlockers(state,plan,report);
   const proposal=plan && !approved && !issues.length ? packagePreview(state,plan) : null;
@@ -530,7 +531,8 @@ function executiveReviewControls(state, plan, report) {
     '<span class="ceo-review-status is-' + approvalState +
     '" role="status"><span aria-hidden="true">' +
     (approved?'✓':'!') + '</span> ' + reviewStatus + '</span></div>' +
-    executiveReportView(report) +
+    executiveReportView(report,estimate ? {costView:launchCostView(state,report,estimate)+
+      launchRosterEstimate(state,estimate.managed)+launchEventEstimate(state,estimate.order)} : {}) +
     (proposal && !proposal.error?proposalView(proposal,plan.id):'') +
     (issues.length?'<div class="ceo-brief-blockers" role="status">' +
       '<b>Before approval · ' + issues.length + ' item' +
@@ -550,8 +552,7 @@ function executiveReviewControls(state, plan, report) {
       (plan?'update plan':'launch plan') + uiIcon('check') + '</button>' +
       (plan?'<button type="button" class="bt" onclick="selectLiveTab(\'releases\')">Open Release Planner</button>':'') +
       (proposal?'':'<small class="mu">'+(plan?'Approval unlocks production in Release Planner.':
-        report.directives.launchMarketing?'Campaigns book in post-production. Livestreams premiere on launch day.':
-        'You pay when production starts in Release Planner.')+'</small>') +
+        'Approval saves the plan. Production starts in Release Planner.')+'</small>') +
       '</div>') +
     '</section>';
 }
@@ -761,12 +762,12 @@ function executiveWorkspace(state) {
   const report=manualPlanningReport(state,plan);
   const managed=report.management?.sections?.some(section=>section.owner==='manager');
   const proposalFirst=managed || !!report.management?.proposal?.entries?.length;
+  const body=proposalPanel(state,plan,report,proposalFirst)+coordinationPanel(state,plan)+
+    executiveReviewControls(state,plan,report);
   return '<header class="workspace-header ceo-brief-heading"><div><h2>CEO Brief</h2>' +
     '</div>' + releaseTiming(state,plan) + '</header>' +
     feedback + launchBriefSections(state) +
-    proposalPanel(state,plan,report,proposalFirst) + coordinationPanel(state,plan) +
-      executiveReviewControls(state,plan,report) +
-      remainingAssignmentView(state,plan);
+    (!plan?'<div class="launch-review">'+body+'</div>':body)+remainingAssignmentView(state,plan);
 }
 function status(result, success) {
   runtime.S.ui ||= {};
@@ -837,10 +838,27 @@ function toggleCEOProposal(button,id=null) {
   if(runtime.speed)setSpeed(0);
   const plan=currentPlan(runtime.S);
   editor.dataset.editing=plan && plan.status!=='draft'?'name':'true';
+  if(!plan){
+    editor.oninput=()=>previewLaunchEdits(editor);
+    previewLaunchEdits(editor);
+  }
   button.textContent='Save';
   button.setAttribute('aria-pressed','true');
   button.classList.add('on');
   return true;
+}
+// Preview the currently visible fields. Only save/approve can update the
+// proposal, its revision number or a manager order.
+function previewLaunchEdits(editor) {
+  const state=runtime.S,auth=authorizationFor(state);
+  const panel=$('[data-ceo-approval="launch"]');
+  if(state.ph!==0 || !auth || !panel || editor.dataset.editing!=='true')return;
+  const directives=readDirectives();
+  if(!validDirectives(directives,true))return;
+  const changed=JSON.stringify(directives)!==JSON.stringify(auth.directives);
+  const preview={...state,executivePlanning:{...state.executivePlanning,
+    launch:{...auth,directives,status:changed && auth.status==='approved'?'revision':auth.status}}};
+  panel.outerHTML=executiveReviewControls(preview,null,manualPlanningReport(preview));
 }
 function submitCEOManagerEdits(id=null,editor=$('[data-proposal-editor]')) {
   const selector=editor?.dataset.editing==='name'?'#ceo-version-name':'input,select,textarea';
@@ -857,6 +875,10 @@ function submitCEOManagerEdits(id=null,editor=$('[data-proposal-editor]')) {
 }
 function saveCEODirectives(id=null) {
   return submitCEOManagerEdits(id);
+}
+export function saveLaunchEdits(){
+  const editor=$('[data-ceo-directives="launch"][data-editing="true"]');
+  return !editor || submitCEOManagerEdits(null,editor);
 }
 function requestCEORevision(id = null) {
   const result = requestExecutiveRevision(runtime.S,id);

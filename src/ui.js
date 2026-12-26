@@ -1,3 +1,7 @@
+import { launchDesignKeys } from './design-plan.js';
+import { launchProduction, launchEvents } from './launch-workflow.js';
+import { MAX_EVENT_WEEK } from './live-event-calendar.js';
+import { bannerDrafts } from './banner-drafts.js';
 import { releasedRosterIndex } from './released-roster.js';
 import { collectionShortcut, releasedCollection, captureCollectionFocus, restoreCollectionFocus } from './released-roster-ui.js';
 import { postProduction, unpackagedReleaseContent } from './production-phase.js';
@@ -11,7 +15,7 @@ import { studioRequests } from './studio-inbox.js';
 import { uiIcon } from './ui-icons.js';
 import { launchAction, launchDesignAction, outstandingWork, updateProgress } from './release-flow.js';
 import { launchForecast } from './release-forecast.js';
-import { plannerActions, forecastView, ringGroups, ringState } from './release-workspace-ui.js';
+import { plannerActions, forecastView, launchScheduleView, ringGroups, ringState } from './release-workspace-ui.js';
 import { launchQuote, launchWork, selectedLaunchFeatures, setLaunchSelection } from './launch-features.js';
 import { projectWorkspaceNav, releaseTiming, isLaunchAspect } from './project-workspace-nav.js';
 import { departmentNavigationBar, refreshOfficeSales } from './department-navigation.js';
@@ -233,6 +237,7 @@ function refreshLaunchBrief() {
       const field=$('#'+id);
       if(field)field.value=value;
     }
+    $('[data-proposal-editor][data-editing="true"]')?.oninput?.();
   }
   return true;
 }
@@ -375,7 +380,7 @@ function pauseActionNotice() {
   const reviewing=!background && (
     ui.tab==='dev' && run==="selectDevelopmentTab('"+ui.devTab+"')" ||
     ui.tab==='live' && run==="selectLiveTab('"+ui.liveTab+"')" ||
-    ui.tab==='dev' && ui.devTab==='overview' && ['design','milestone'].includes(decision.kind) ||
+    ui.tab==='dev' && ui.devTab==='overview' && ['design','milestone','launch','executive-approval'].includes(decision.kind) ||
     ui.tab==='live' && ui.liveTab==='brief' && decision.kind==='executive-approval' ||
     ui.tab==='live' && ui.liveTab==='releases' &&
       (decision.kind==='design' || decision.area==='releases' && ['release-package','release-qa','release'].includes(decision.kind))
@@ -554,14 +559,9 @@ function phaseProgress(index) {
     const roster = rosterTotals();
     total += roster.need;
     done += roster.prog;
-    return Math.min(prodDone() ? 100 : 99, total ? 100 * done / total : 0);
+    return Math.min(launchProduction(runtime.S).ready ? 100 : 99, total ? 100 * done / total : 0);
   }
-  if (index === 2) {
-    const qa = runtime.S.jobs.qa;
-    return (runtime.S.qa ? 20 : qa ? 20 * cl(qa.prog / qa.need * 100) / 100 : 0) +
-      (launchRosterReady() ? 20 : 0) + (runtime.S.mk != null ? 20 : 0) +
-      (runtime.S.lw ? 20 : 0) + (launchStandardBannerStatus(runtime.S).ready ? 20 : 0);
-  }
+  if (index === 2) return launchPlannerSnapshot(runtime.S).percent;
   return 100;
 }
 function stepper(){return '<div class="lifecycle">'+PHASES.map((p,i)=>{const v=phaseProgress(i),active=i===runtime.S.ph,done=i<runtime.S.ph,live=i===3&&active;return '<div class="life-stage '+(done?'life-done':active?'life-active':'')+'"><div class="life-title"><b>'+(done?'✓ ':live?'● ':'')+p+'</b><span>'+(live?'Ongoing':Math.floor(v)+'%')+'</span></div>'+bars(v,100,'phase:'+i)+'<small>'+(done?'Completed':live?'Continuous development':active?(v>=100?'Ready':'In progress'):'Upcoming')+'</small></div>'}).join('')+'</div>'+(runtime.S.ph>=1?designImpactCard():'')+(runtime.S.ph===3?liveCycle():'');}
@@ -828,8 +828,11 @@ function launchBriefAttention(state=runtime.S) {
 }
 function launchNavigationAttention(state=runtime.S) {
   const attention = postProductionAttention(state);
-  if(state.ph===1 && prodDone(state) && launchRosterReady(state))
-    attention.overview='Production complete. Start post-production.';
+  if(state.ph===1){
+    const {missing}=launchEvents(state);
+    if(missing)attention.events='Commission '+missing+' more before QA or review the shortfall.';
+    if(launchProduction(state).ready)attention.overview=missing?'Review event shortfall.':'Production complete. Start post-production with Release QA.';
+  }
   return attention;
 }
 function developmentNav() {
@@ -854,27 +857,45 @@ function developmentNav() {
   }));
   return projectWorkspaceNav('launch', ui.devTab, reasons, {phase:runtime.S.ph});
 }
+function launchNextDetail(state,action,quote,summary) {
+  if(state.ph===0)return quote.count ? quote.count+(quote.count===1?' feature':' features')+
+    (isExecutiveAuthorized(state)?' · Approved':' · Awaiting approval') : 'No features selected';
+  if(action.area==='banners'){
+    const drafts=bannerDrafts(state).length;
+    return drafts?drafts+(drafts===1?' draft':' drafts')+' ready to schedule':'Schedule the Standard banner for launch week.';
+  }
+  if(action.area==='events')return launchEvents(state).undated+' awaiting a date';
+  if(action.area==='schedule')return 'Scheduled for week '+state.lw+' · Resume time to launch automatically';
+  if(action.area==='production')return 'Designs approved · Production in progress';
+  if(action.area==='roster' && !state.framework)return 'Choose a combat framework before commissioning characters';
+  if(state.ph===1 && action.area==='qa')return 'Starting QA locks new commissions';
+  if(action.area==='date')return 'Set the release week to open the calendars';
+  if(summary.pendingCount)return approvalLabel(summary.pendingCount);
+  if(action.area==='economy' && !state.gacha)return 'Choose the currency, price per pull and drop rates';
+  return state.ph===2 && !state.qa?'Final testing in progress':PHASES[state.ph];
+}
 function readinessBoard(state,quote) {
   const summary = launchPlannerSnapshot(state,quote);
   const planning=state.ph===0, approved=isExecutiveAuthorized(state);
-  const action=launchAction(state,quote,missing().length);
+  const action=launchAction(state,quote,missing(state).length);
+  const forecast=launchForecast(state,quote);
+  const batch=state.ph===1 && state.gacha && !guidedStudio(state) && launchDesignKeys(state).length>1;
   const actions=plannerActions({
-    mode:'launch',approved,editable:planning,action,
+    mode:'launch',approved,editable:planning,action,catalog:state.ph!==2,
     title:state.g?.n || 'Original game',
-    detail:planning ? quote.count ? quote.count+(quote.count===1?' feature':' features')+
-      (approved?' · Approved':' · Awaiting approval') : 'No features selected' : PHASES[state.ph],
+    detail:launchNextDetail(state,action,quote,summary),
     brief:planning ? '<button type="button" class="bt" onclick="selectDevelopmentTab(\'brief\')">'+
-      (approved?'Edit planning parameters':'Review CEO Brief')+'</button>' : ''
+      (approved?'Edit planning parameters':'Review CEO Brief')+'</button>' :
+      batch?'<button class="bt" onclick="reviewLaunchDesigns()">Plan all stages</button>':''
   });
   return '<section class="c readiness-dashboard launch-release-readiness" data-launch-release-planner="true" data-overview-section="production-readiness">' +
     '<div class="workspace-header readiness-heading"><div><h3>Release Planner · v1.0.0</h3></div>' +
     releaseTiming(state) +
     (planning ? '' : '<div class="readiness-overall" aria-label="Overall required readiness: ' + summary.percent + ' percent, ' +
     summary.ready + ' of ' + summary.required + ' areas completed"><strong>' + summary.percent + '%</strong>' +
-    '<small>' + summary.ready + ' / ' + summary.required + ' ready' +
-    (summary.pendingCount ? ' · ' + approvalLabel(summary.pendingCount) : '') + '</small></div>') + '</div>' +
-    actions + forecastView(launchForecast(state,quote)) +
-    '<div class="readiness-circle-scroll" tabindex="0" role="region" aria-label="Production readiness categories; scroll horizontally to view all">' +
+    '<small>' + summary.ready + ' / ' + summary.required + ' ready</small></div>') + '</div>' +
+    actions + (state.ph===2?launchScheduleView(state,forecast):forecastView(forecast)) +
+    '<div class="readiness-circle-scroll" tabindex="0" role="region" aria-label="Production readiness categories">' +
     '<div class="readiness-circle-grid" style="--launch-ring-count:' + summary.tiles.length + '">' + ringGroups(summary.tiles,state.ph,tile => {
       const locked=planning && ['events','economy'].includes(tile.id) ||
         state.ph<2 && ['qa','banners'].includes(tile.id);
@@ -896,12 +917,12 @@ function readinessBoard(state,quote) {
         (tile.id==='features'?tile.count+'</b><small class="readiness-circle-pct">'+tile.percent+'%</small>':
           tile.percent+'%</b>')+'</span></span><span class="readiness-circle-name"><span aria-hidden="true">' +
         tile.icon + '</span> ' + esc(name) + '</span>' +
-        '<span class="readiness-circle-status">' + esc(tile.status) + '</span>' +
+        '<span class="readiness-circle-status">' + esc(tile.caption||tile.status) + '</span>' +
         (tile.pending || tile.alert ?
           '<span class="readiness-circle-alert" aria-hidden="true">!</span>' : '') +
         '</button>';
     }) + '</div></div>' +
-    (state.ph===2 ? launchWeekControl(state) : '') +
+    (state.ph===2 ? launchWeekControl(state,forecast) : '') +
     '</section>';
 }
 function openReadinessQA() {
@@ -972,25 +993,28 @@ function readinessPreproduction(quote) {
     '</section>';
 }
 function readinessProduction() {
-  const state = runtime.S, ready = prodDone() && launchRosterReady(), countReady = state.items.filter(item => item.done).length;
-  const launch = launchRosterStatus(state), rosterFinished = state.items.length > 0 &&
-    countReady === state.items.length;
-  const aspectReady = !Object.keys(state.jobs).some(key => key.startsWith('a:'));
-  return '<section class="c dashboard-compact" data-overview-section="production-controls">' +
-    '<div class="workspace-header"><div><h3>Production handoff</h3>' +
-    '<p class="mu">' + (ready ? 'Starting post-production locks new content.' :
-      'Finish development, Gacha, 3 five-star characters and 5 four-star characters.') +
-    '</p></div><span class="research-status">' + (ready ? 'Ready to advance' : 'Production in progress') +
-    '</span></div><div class="readiness-check-grid">' +
-    readinessCheck('Features', aspectReady,
-      aspectReady ? 'All areas complete' : 'Review unfinished work in Features','features') +
-    readinessCheck('Gacha system', !!state.gacha && !state.jobs.gacha,
-      state.gacha ? (state.jobs.gacha ? 'In production' : 'Complete') :
-        'Configure pull cost and rarity rates', 'economy') +
-    readinessCheck('Roster', rosterFinished && launch.ready,
-      launchRosterSummary(launch) + ' · ' + countReady + '/' + state.items.length +
-      ' members developed' + (launch.ready ? '' : ' · Weapons do not count'), 'roster') +
-    '</div></section>';
+  const state=runtime.S;
+  const {ready,features,economy,roster,finished}=launchProduction(state);
+  const events=launchEvents(state);
+  const queue=launchDesignKeys(state);
+  const readyRoster=roster.ready && finished===state.items.length;
+  const waiting=queue.length && !guidedStudio(state)?
+    '<div class="launch-design-list">'+queue.map(key=>'<button class="bt" type="button" onclick="configureDesignPlan(\''+
+      key+'\')">'+uiIcon('catalog')+esc(state.jobs[key].lb)+'</button>').join('')+'</div>':'';
+  const hires=missing(state);
+  return '<section class="c dashboard-compact" data-overview-section="production-controls">'+
+    '<div class="workspace-header"><h3>Production handoff</h3><span class="research-status">'+
+      (ready ? events.missing?'Review events':'Ready for QA' : 'In progress')+'</span></div>'+
+    (hires.length?'<div class="workspace-actions"><b>'+esc(hires.map(role=>ROLE[role]).join(' · '))+
+      ' needed</b><button class="bt" onclick="selectTrainingTab(\'recruitment\')">Hire specialists</button>'+
+      (state.otherGame?'<button class="bt" onclick="openGameTeams()">Assign staff</button>':'')+'</div>':'')+
+    '<div class="readiness-check-grid">'+
+    readinessCheck('Features',features,features?'Development complete':'Check the active stages','features')+
+    readinessCheck('Gacha system',economy,economy?'Complete':state.gacha?'In production':'Set pull cost and rarity rates','economy')+
+    readinessCheck('Roster',readyRoster,finished+'/'+state.items.length+' developed · '+launchRosterSummary(roster),'roster')+
+    (events.target||events.rows.length?readinessCheck('Launch events',!events.missing,
+      events.rows.length+' commissioned'+(events.missing?' of '+events.target:' · Schedule after production'),'events'):'')+
+    '</div>'+waiting+launchEventEstimate(state)+'</section>';
 }
 function readinessQA() {
   const state = runtime.S, qaJob = state.jobs.qa;
@@ -1008,15 +1032,22 @@ function readinessQA() {
       '<p class="mu">' + (state.qa ? 'QA has passed.' :
         'QA starts when the game enters post-production.') + '</p>') + '</section>';
 }
-function launchWeekControl(state) {
-  const current=wk(), week=state.ui.lw>current ? state.ui.lw : state.lw>current ? state.lw : current+4;
+function launchWeekControl(state,forecast) {
+  const current=wk();
+  const suggested=Math.max(current+1,forecast.finish||current+1);
+  const week=state.ui.lw>current ? state.ui.lw : state.lw>current ? state.lw : suggested;
+  const late=state.lw && forecast.finish>state.lw;
+  const notes=['Current week '+current];
+  if(!state.qa && forecast.finish)notes.push('Estimated QA finish · W'+forecast.finish);
+  if(state.lw && (state.bans.length || launchEvents(state).scheduled || state.executivePlanning?.launch?.directives?.launchMarketing?.livestream))
+    notes.push('Banners, events and livestream move with release');
   return '<div class="dashboard-launch-date" data-overview-section="launch-planning">' +
     '<label for="launch-week">'+uiIcon('planner')+'Release week'+
     (state.lw?'':'<span class="pending-design-mark" aria-hidden="true">!</span>')+'</label>' +
-    '<input id="launch-week" type="number" min="' + (current+1) + '" value="' + week +
+    '<input id="launch-week" type="number" min="' + (current+1) + '" max="'+MAX_EVENT_WEEK+'" value="' + week +
       '" required step="1" oninput="this.setCustomValidity(\'\')" onchange="runtime.S.ui.lw=+this.value">' +
     '<button type="button" class="bt on" onclick="setLaunch()">' + (state.lw ? 'Change week' : 'Set week') +
-    '</button><small class="mu">Current week ' + current + '</small></div>';
+    '</button><small class="'+(late?'bad':'mu')+'">'+notes.join(' · ')+'</small></div>';
 }
 function readinessLive() {
   return '<section class="c dashboard-compact" data-overview-section="live-operations">' +

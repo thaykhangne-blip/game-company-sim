@@ -14,7 +14,7 @@ import { isCloudActive } from './cloud-save.js';
 import { startStatisticAnimations } from './statistics-motion.js';
 import { $ } from './utils.js';
 import { configureStage, refreshDesignQuote } from './design-ui.js';
-import { configureDesignPlan, refreshDesignPlan, applyDesignPlanStrategy, consultDesignPlanAdvisor } from './design-plan-ui.js';
+import { configureDesignPlan, refreshDesignPlan, applyDesignPlanStrategy, consultDesignPlanAdvisor, reviewLaunchDesigns } from './design-plan-ui.js';
 import { configureRosterStage, refreshRosterStageQuote } from './roster-production-ui.js';
 import { hire, beginProd, toPost, setMk, setLaunch, improve } from './development.js';
 import { frameworkEditor, loadFrameworkPackage, addFrameworkEntry, updateFrameworkEntry, removeFrameworkEntry, refreshFrameworkEntries, chooseRosterFrameworkEntry, refreshFrameworkIconRows, previewFrameworkIcon, editLegacyFrameworkIcons, rosterQuote, refreshCharacterCommissionPlan, refreshRosterCommissionPlan, applyRosterCommissionPreset, toggleHeroSignature, addItem, reconfigureRosterItem, rosterDetails, delItem, randomizeRosterField, randomizeRoster, toggleRosterSignature, chooseRosterSignature,
@@ -67,7 +67,7 @@ import { setHRWorkMode, scheduleHRLeaveFromForm, cancelHRLeave, giveHRBonus, res
 import { promoteHRStaff, mentorHRStaff, offerHRRetention, applyHRBenefits } from './hr-career-ui.js';
 import { selectManagerDepartment, findManagerApplicants, promoteDepartmentHead, hireDepartmentHead, dismissDepartmentHead, coachDepartmentHead } from './manager-ui.js';
 import { saveDepartmentPolicy, reviewDepartmentAction } from './department-automation-ui.js';
-import { toggleCEOProposal, saveCEODirectives, submitCEOManagerEdits, requestCEORevision, approveCEOReport,
+import { toggleCEOProposal, saveCEODirectives, saveLaunchEdits, submitCEOManagerEdits, requestCEORevision, approveCEOReport,
   openLaunchExecutiveReview, requestManagerProposals, respondManagerAdvice, applyManagerAlternative,
   chooseCoordinationTradeoff } from './executive-directives-ui.js';
 import { reserveTransfer, dayYear, YEAR_DAYS } from './finance-model.js';
@@ -80,6 +80,7 @@ Object.assign(window,{openAdvisorChat,closeAdvisorChat,sendAdvisorChatMessage,
   advisorChatQuick,advisorChatKeyDown,advisorChatRecruit,advisorChatJump,
   openStudioChat,selectChatChannel,selectAdvisorGame,respondCEOEvent});
 bindMetricPanel(runtime);
+Object.assign(window,{reviewLaunchDesigns,saveLaunchEdits});
 Object.assign(window,{releasedBannerAction,releasedRosterAction,rosterCompositionAction,pitchAction,filterDepartments,openGameOffice,openGameWorkspace,switchGame,switchToPendingGame,switchSocialGame,openStudioResources,reviewFinanceDelegation,takeOverAllocation,manageGameStaff,openGameTeams,transferGameStaff,recruitForGame});
 Object.assign(window,{openReleaseResearch,showMandatoryReleaseDelay,focusReleaseSection,hireWorkforceIntern,endWorkforceIntern,changeWorkforceRotation,changeWorkforceOutsourcing,presentPendingSalesReports,autoCommissionRoster,runtime,$,R,hud,setup,setGameTheme,setGameMechanics,toggleLaunchFeature, useLaunchFeatureProposal, applyFeatureCount,setSpeed,mc,mclose,openReadinessQA,openLiveProject,openNewLiveUpdate,refreshNewLiveVersionChoices,refreshNewLiveReleaseTiming,askStudioAdvisor,applyStudioAdvisor,hire,configureStage,refreshDesignQuote,configureDesignPlan,refreshDesignPlan,applyDesignPlanStrategy,consultDesignPlanAdvisor,configureRosterStage,refreshRosterStageQuote,beginProd,toPost,setMk,setLaunch,improve,addItem,editRosterCommission,reconfigureRosterItem,delItem,rosterDetails,rosterQuote,refreshCharacterCommissionPlan,refreshRosterCommissionPlan,applyRosterCommissionPreset,toggleHeroSignature,frameworkEditor,loadFrameworkPackage,addFrameworkEntry,updateFrameworkEntry,removeFrameworkEntry,refreshFrameworkEntries,chooseRosterFrameworkEntry,refreshFrameworkIconRows,previewFrameworkIcon,editLegacyFrameworkIcons,randomizeRosterField,randomizeRoster,toggleRosterSignature,chooseRosterSignature,setCharacterOrigin,chooseCharacterBase,gachaConfig,schedBan,cancelBan,commissionUpdate,dataModal,feedModal,selectTab,selectCEOTab,selectDevelopmentTab,selectDepartment,selectDepartmentTab,selectSocialTab,selectLiveTab,selectFinanceTab,selectMarketTab,changeSetting,changeAppearance,copySaveDiagnostics,manualSave,importSave,confirmResetGame,exportStoredSave,restoreStoredBackup,acceptRecoveredSave,researchTopic,setResearchFocus,openBannerEditor,refreshBannerEditor,autoChooseLimitedFourStars,toggleLimitedFourStar,saveBannerEditor,deleteBanner,linkReleaseBanner,
   moveBannerCalendar,resetBannerCalendar,jumpToNextBanner,focusBannerCalendar,showBannerFeature});
