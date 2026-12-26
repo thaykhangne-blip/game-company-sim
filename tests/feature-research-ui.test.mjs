@@ -74,7 +74,8 @@ test('buy each prerequisite from a filtered feature without leaving the plan or 
 
 test('every branch can be researched from Features and tier links keep the current category',t=>{
   const {s,html}=setup(t);
-  assert.equal(LIVE_FEATURES.length,89);
+  assert.equal(LIVE_FEATURES.filter(item=>!item.aspectTrack).length,89);
+  assert.equal(LIVE_FEATURES.filter(item=>item.aspectTrack).length,180);
   const topics=new Set();
   for(const branch of RESEARCH_BRANCHES){
     assert.ok(selectFeatureResearch(branch.id));

@@ -6,6 +6,8 @@ import { POLISH_RESEARCH_ID, POLISH_RESEARCH_COSTS, MAX_POLISH_RESEARCH_LEVEL,
   polishResearchLevel, polishResearchBonus } from './polish-research.js';
 import { completedResearchUpgrades, researchPrice } from './research-pricing.js';
 
+const featuresById=new Map(LIVE_FEATURES.map(feature=>[feature.id,feature]));
+
 // One-time research unlocks. The balance values belong to the simulation.
 const RESEARCH = [
   { id: 'roster-expansion', name: 'Roster expansion', cost: 5, requires: [],
@@ -30,7 +32,7 @@ const RESEARCH = [
     unlocks: ['endgame'] },
   ...ADVANCED_RESEARCH,
   ...technologyTiers.map(topic=>({...topic,effectDescription:topic.description+(topic.features.length ?
-    ' Also unlocks '+topic.features.map(id=>LIVE_FEATURES.find(item=>item.id===id).name).join(', ')+'.':'')}))
+    ' Also unlocks '+topic.features.map(id=>featuresById.get(id).name).join(', ')+'.':'')}))
 ];
 
 const nonnegative = value => Number.isFinite(value) ? Math.max(0, value) : 0;
@@ -107,7 +109,7 @@ function canDevelopLive(state, kind) {
 }
 
 function canDevelopFeature(state, featureId) {
-  const feature = typeof featureId === 'string' ? LIVE_FEATURES.find(feature => feature.id === featureId) : null;
+  const feature = featuresById.get(featureId);
   // Recurring catalog rows inherit the original patch/chapter research gates,
   // not the one-time Feature laboratory requirement.
   return !!feature && (feature.recurring ? canDevelopLive(state, feature.updateType) :

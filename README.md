@@ -34,13 +34,15 @@ Enter the company and CEO names to open **CEO Office**. Your studio starts with 
 
 1. Open **Launch-a-Game → CEO Brief**. Review the concept and features you chose in the pitch. To select every feature yourself, choose **Edit → Choose in Features** in the Development pitch.
 2. Edit **Proposed launch scope** to set roster and event targets, up to two Limited character and two Limited weapon banners, a campaign and an optional launch-day livestream. **Plan summary** estimates spending and cash left as you edit. It lists exclusions such as payroll and unpriced manual events. Fill staff gaps before production. You can set up the roster framework now or during production.
-3. Approve the plan in **Release Planner**. Set rates in **Engagement → Gacha & shop**, then choose **Plan all stages** to review the remaining feature and gacha designs together. You can also approve each area separately. Check **Roster** for missing characters and weapons.
+3. Approve the plan in **Release Planner**. Your chosen features go straight into production. Set rates in **Engagement → Gacha & shop** and review the gacha design. Check **Roster** for missing characters and weapons.
 4. Check **Events** during production. Your Live Operations manager or, if unavailable, your Development manager commissions approved events within budget. If any are missing when you start **Release QA**, you can commission them yourself or confirm the smaller lineup. QA locks new commissions.
 5. Choose **Release week** below the readiness rings. The selected campaign books at the start of post-production. If you picked **Choose later**, book it in **Marketing**. After QA, an available Marketing, Live Operations or Development manager drafts the Standard banner and any Limited banners you ordered. Schedule them in **Banners** and place events in **Events**. Changing release week moves scheduled launch banners, events and the livestream together.
 
 The notice above your workspace links to the next decision. When another game pauses the studio, the notice names the game and the task. Use its shortcut to switch directly to that decision. The clock stays paused until you resume it.
 
 Each launch feature sets part of its category’s starting quality in **Improvements**. The first through fourth picks in a category add 1.5, 1.3, 1.0 and 0.7 points respectively. The catalog shows the next pick’s cost and workload.
+
+In **Production → Features**, open any of the six areas to browse its groups. For example, open **Gameplay → Practice & trials** to add a character trial room. Choose any combination. Each card shows cost, work points and the gain for that area in **Improvements**. Adding more features to the same area increases integration costs and workload. Gains taper as the score approaches 5.
 
 With a Development Manager, use **Add manager picks** in the CEO Brief or Features to fill out the launch package. Experienced managers put more weight on your game’s genre and strategy. You can change their picks before approval.
 
@@ -52,11 +54,13 @@ Check **CEO Office → Overview** for the selected game’s launch readiness or 
 
 1. In **CEO Office → Create new update**, compare Feature and Major proposals. Each keeps its own scope and date. The pitch estimates work, base production cost and Polish. Try the suggested week or enter a date 6–52 weeks out. For Feature updates, aim for 3–8 production items.
 2. In **CEO Brief**, check the approval charge, remaining cash and payroll through release. Edit the week before first approval. Research shortcuts open the study for each locked area. Approval commissions selected features and work covered by managers. If Live Operations is vacant, an available Development Manager can handle events.
-3. In **Release Planner**, select unassigned commissions for this update and save the package. **Plan remaining stages** lets you review several jobs together. Check any gaps between the package and your approved targets before you start Release QA. Starting QA locks production.
+3. In **Release Planner**, select unassigned commissions for this update and save the package. **Plan remaining stages** covers jobs that still need design decisions, such as events. Check any gaps between the package and your approved targets before you start Release QA. Starting QA locks production.
 4. After QA, use **Release setup** under the rings. Schedule banners, fill in missing event dates together, and review the campaign, livestream and shop offers. Existing event dates stay in place. One valid banner meets the release minimum. A higher target stays visible until you finish the lineup.
 5. Check the week and publication mode. Automatic releases publish when due and ready. For a manual release, choose **Publish release** when it becomes available.
 
 ### Live operations
+
+Launch choices stay marked **In game**. Pick additional features from the same groups before approving the update. Their points apply once at publication, before the regular maintenance loss. The catalog previews the combined score, and the release report shows the gains.
 
 In **Features**, choose a category and filter by **Standard**, **Recurring**, **Upgrades**, or **Advanced**. Expand **Research** to browse the eight groups, or use a locked feature’s **Research** button to buy the next prerequisite at the displayed RP price. Each purchase raises remaining prices by 5 RP. Select the unlocked feature separately to include it in your update.
 

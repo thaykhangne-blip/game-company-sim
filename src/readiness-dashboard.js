@@ -1,3 +1,4 @@
+import { featureStatus } from './feature-production.js';
 import { launchQuote, launchWork } from './launch-features.js';
 import { launchEvents } from './launch-workflow.js';
 import { ASP } from './config.js';
@@ -31,6 +32,7 @@ function activeStage(job) {
 function jobTile(job) {
   const percent = fraction(job?.prog, job?.need);
   const stage = activeStage(job);
+  if(job?.featureProduction && stage)return {percent,status:featureStatus(job,stage)};
   const status = stage
     ? (stage.approved ? 'Stage ' + (stage.index + 1) + '/' + stage.count + ' in progress' :
       'Stage ' + (stage.index + 1) + '/' + stage.count + ' needs design')

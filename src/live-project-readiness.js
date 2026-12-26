@@ -1,4 +1,5 @@
 import { featureSelectionQuote } from './live-feature-plan.js';
+import { featureStatus } from './feature-production.js';
 import { fraction, activeStage } from './readiness-dashboard.js';
 import { ASP } from './config.js';
 import { releaseReadiness,hasPackagedScope } from './release-planning.js';
@@ -41,6 +42,7 @@ function projectTile(job, finished, released = false) {
   if (finished) return { percent: 100, status: 'Ready for release', pending: false };
   if (!job) return { percent: 0, status: 'Not started', pending: false };
   const stage = activeStage(job), percent = fraction(safe(job.prog), safe(job.need));
+  if(job.featureProduction && stage)return {percent,status:featureStatus(job,stage),pending:false};
   return { percent, status: stage ? stage.approved ?
     'Stage ' + (stage.index + 1) + '/' + stage.count + ' in progress' :
     'Stage ' + (stage.index + 1) + '/' + stage.count + ' needs approval' :

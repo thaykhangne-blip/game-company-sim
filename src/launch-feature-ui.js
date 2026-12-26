@@ -1,3 +1,4 @@
+import { aspectPanels, qualityText } from './aspect-feature-ui.js';
 import { launchMarketingCost } from './launch-marketing.js';
 import { launchFeatureProposal } from './manager-launch-features.js';
 import { projectCash } from './company-resources.js';
@@ -28,8 +29,8 @@ function launchArea(area,tile) {
   }
   const next=area.next;
   return '<div class="launch-feature-options" role="group" aria-label="'+esc(area.name)+'">'+featureList(area)+'</div>'+
-    '<div class="launch-feature-foot"><span data-launch-quality="'+area.key+'">Live Improvements · <b>'+
-      area.quality.toFixed(1)+'/5</b>'+(next?' · Next +'+next.points.toFixed(1)+' pts · +'+$f(next.cost)+' · +'+next.work+' WP':' · All selected')+
+    '<div class="launch-feature-foot"><span data-launch-quality="'+area.key+'">'+
+      (next?'Next core feature · +'+qualityText(next.points)+' pts · +'+$f(next.cost)+' · +'+next.work+' WP':'All core features selected')+
     '</span>'+inlineAdvisor('investment',area.key)+'</div>';
 }
 function launchGroups(state,areas) {
@@ -40,14 +41,15 @@ function launchGroups(state,areas) {
     areas.map(area=>{
       const tile=tiles.get(area.key);
       const detail=tile ? (tile.pending?'Action required':area.need?tile.percent+'% complete':tile.status) :
-        area.selected.length+' / '+area.options.length+' selected';
+        area.selected.length+' selected · '+qualityText(area.quality)+'/5';
       return areaButton(area.key,area.name,area.icon,area.key===selected,detail,tile?.pending);
     }).join('')+'</div>'+
     areas.map(area=>{
       const tile=tiles.get(area.key);
       return '<section class="feature-group launch-feature-category" data-feature-area="'+area.key+
         '" data-feature-group="'+area.key+'" id="catalog-'+area.key+'" aria-label="'+esc(area.name)+'"'+
-        (area.key===selected?'':' hidden')+'>'+launchArea(area,tile)+(panels[area.key]||'')+'</section>';
+        (area.key===selected?'':' hidden')+'>'+launchArea(area,tile)+(panels[area.key]||'')+
+          aspectPanels(state,area.key,{area,editing:state.ph===0})+'</section>';
     }).join('');
 }
 export function launchManagerPicks(state) {
@@ -72,11 +74,10 @@ function featureCatalog(state) {
     '<div class="launch-quote" role="status" aria-live="polite"><span>Selected <b>'+count+'</b></span>'+
     '<span>Production cost <b'+(cost>limit?' class="bad"':'')+'>'+$f(cost)+'</b></span>'+
     '<span>Workload <b>'+work+' WP</b></span>'+
-    '<span>Live Improvements <b>'+points.toFixed(1)+' / '+(areas.length*5)+'</b></span>'+
+    '<span>Live Improvements <b>'+qualityText(points)+' / '+(areas.length*5)+'</b></span>'+
     '<span title="One starting specialist produces 4 work points per week">Person-weeks <b>'+work/C.pts+'</b></span></div>'+
     (cost>limit?'<p class="bad" role="alert">'+(budget===available?'Available funds':'CEO budget')+
       ' exceeded by '+$f(cost-limit)+'.</p>':'')+
-    '<p class="mu">Each extra feature in the same category adds fewer points and takes more time and money.</p>'+
     launchManagerPicks(state)+groups+'</section>';
 }
 function launchFeatureBreakdown(state,quote=launchQuote(state)) {
@@ -84,7 +85,7 @@ function launchFeatureBreakdown(state,quote=launchQuote(state)) {
   if(!quote.count)return '';
   const rows=quote.areas.filter(area=>area.selected.length).map(area=>{
     const job=state.jobs?.['a:'+area.key];
-    const status=state.ph===0?$f(area.cost)+' · '+area.need+' WP · '+area.quality.toFixed(1)+'/5':
+    const status=state.ph===0?$f(area.cost)+' · '+area.need+' WP · '+qualityText(area.quality)+'/5':
       job?Math.floor(job.prog)+' / '+Math.ceil(job.need)+' WP':'Complete';
     const choose=state.ph===0?"chooseFeatureArea('"+area.key+"');":"";
     return '<button type="button" class="launch-scope-row" onclick="'+choose+'selectDevelopmentTab(\''+

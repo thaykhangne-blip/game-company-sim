@@ -1,3 +1,4 @@
+import { aspectFeature, aspectPrice, builtAspectCount } from './aspect-features.js';
 import { featurePlanner, strategyFit } from './manager-feature-fit.js';
 import { projectCash } from './company-resources.js';
 import { featureTopic, lockedTechnology } from './technology-research.js';
@@ -22,6 +23,7 @@ const canPickFeatures=plan=>!!plan?.executive && plan.status==='draft' && plan.u
 function featureHistory(state) {
   const choices=new Set(state.launchFeatures||[]);
   const launch=new Set(foundations.filter(item=>choices.has(item.launchId)).map(item=>item.id));
+  for(const id of choices)if(aspectFeature(id))launch.add(id);
   const shipped=new Set(launch), active=new Map(), releases=new Map();
   for (const row of state.updates||[]) {
     if(row.type!=='feature'||!features.has(row.featureId))continue;
@@ -33,10 +35,12 @@ function featureHistory(state) {
   return {launch,shipped,active,releases};
 }
 
-function liveFeatureQuote(state,feature) {
+function liveFeatureQuote(state,feature,additional=0) {
   const type=feature.updateType||'feature', base=UPDATE_TYPES[type];
+  const price=feature.aspectTrack?
+    aspectPrice(feature,builtAspectCount(state,feature.group)+additional):feature;
   return researchProductionQuote(state,type,
-    developmentCost(state,feature.cost??base.cost),feature.need??base.need);
+    developmentCost(state,price.cost??base.cost),price.need??base.need);
 }
 
 // Reuse this check for the catalog, direct commissions and manager choices.
@@ -81,9 +85,14 @@ function managerFeatureChoices(state,plan,count,budget) {
   const history=featureHistory(state);
   const groups=[...packagedFeatures(state,plan).map(row=>row.featureId),...(plan.featurePicks||[])]
     .map(id=>features.get(id)?.group);
+  const prior=new Map();
+  for(const id of plan.featurePicks||[]){
+    const item=aspectFeature(id);
+    if(item && !history.active.has(id))prior.set(item.group,(prior.get(item.group)||0)+1);
+  }
   const options=availableManagerFeatures(state,plan)
     .filter(item=>!plan.featurePicks?.includes(item.id))
-    .map(item=>({item,...liveFeatureQuote(state,item)}));
+    .map(item=>({item,...liveFeatureQuote(state,item,prior.get(item.group)||0)}));
   // Re-rank after each pick. Experienced leads spread work across areas,
   // address weak categories and keep room for the rest of the feature brief.
   while(chosen.length<count && options.length){
@@ -107,6 +116,12 @@ function managerFeatureChoices(state,plan,count,budget) {
     groups.push(row.item.group);
     budget-=row.cost;
     options.splice(options.indexOf(row),1);
+    if(row.item.aspectTrack){
+      const area=row.item.group;
+      prior.set(area,(prior.get(area)||0)+1);
+      for(const option of options)if(option.item.aspectTrack && option.item.group===area)
+        Object.assign(option,liveFeatureQuote(state,option.item,prior.get(area)));
+    }
   }
   return chosen;
 }
@@ -156,10 +171,13 @@ function featureSelectionQuote(state,plan) {
     const required=lockedTechnology(state,plan?.technologyPicks);
     if(required)error='Research '+required.name+' first.';
   }
+  const prior=new Map();
   for(const feature of selected){
     error ||= featureBlocker(state,plan,feature,history);
     if(!feature)continue;
-    const quote=liveFeatureQuote(state,feature);
+    const count=prior.get(feature.group)||0;
+    const quote=liveFeatureQuote(state,feature,count);
+    if(feature.aspectTrack)prior.set(feature.group,count+1);
     cost+=quote.cost;
     work+=quote.need;
   }

@@ -47,7 +47,7 @@ export function launchCostView(state,report,estimate) {
   const row=(label,value)=>'<div><dt>'+label+'</dt><dd>'+value+'</dd></div>';
   const team=missing(state);
   const remaining=report.financial.cash-total;
-  const exclusions=['payroll','design upgrades'];
+  const exclusions=['payroll','gacha and QA design'];
   if(order && !order.manager)exclusions.push('manual events');
   if(!report.directives.launchMarketing || report.directives.launchMarketing.campaign==='later')
     exclusions.push('unbooked campaigns');
@@ -89,7 +89,7 @@ function launchBriefSections(state) {
       '</small></span><b>Game concept '+uiIcon('right')+'</b></summary>'+choices+'</details>':
       '<h3>'+uiIcon('launch')+'Game concept</h3>'+choices)+
     '<div class="launch-brief-features"><strong>'+count+(count===1?' feature':' features')+'</strong>'+
-    '<span>'+$f(cost)+' · '+work+' WP · '+points.toFixed(1)+' starting quality pts</span>'+
+    '<span>'+$f(cost)+' · '+work+' WP · '+Number(points.toFixed(2))+' starting quality pts</span>'+
     (!count && !guidedStudio(state) ?
       '<button type="button" class="bt on" onclick="if(saveLaunchEdits())selectDevelopmentTab(\'features\')">'+uiIcon('catalog')+'Choose features</button>' :
       '<button type="button" class="bt" onclick="if(saveLaunchEdits())selectDevelopmentTab(\'releases\')">'+uiIcon('planner')+'Open Release Planner</button>')+'</div>'+

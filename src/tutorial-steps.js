@@ -163,6 +163,13 @@ function planning(s) {
     return project(s,'features') || prompt('[data-feature-area="gameplay"] .launch-feature-options',
       'Pick a gameplay feature','The starter package fills out all six areas. Review the cost before production.');
   }
+  if(!s.launchFeatures.includes('aspect-gameplay-character-trial')){
+    const route=project(s,'features');
+    if(route)return route;
+    if(s.ui.featureArea && s.ui.featureArea!=='gameplay')return prompt('[data-live-area="gameplay"]','Open Gameplay');
+    return prompt('[data-aspect-option="aspect-gameplay-character-trial"]','Add a character trial room',
+      'Compare cost, work and Improvement points. Production builds these features automatically.');
+  }
   return project(s,'overview') || prompt(action('openLaunchExecutiveReview()'),'Review the launch budget');
 }
 
@@ -322,7 +329,8 @@ export function resolveTarget(step) {
     const group = summary.getAttribute('aria-label').split(',')[0];
     return {target:summary,title:'Open '+group};
   }
-  const title = menu.matches('.hr-case-actions') ? 'Review the HR case' :
+  const title = menu.matches('[data-aspect-track]') ? 'Open Practice & trials' :
+    menu.matches('.hr-case-actions') ? 'Review the HR case' :
     menu.matches('.live-new-projects') ? 'Open event commissions' :
     menu.dataset.detailKey==='qa:launch' ? 'Open the QA stage' : 'Show details';
   return {target:summary,title};

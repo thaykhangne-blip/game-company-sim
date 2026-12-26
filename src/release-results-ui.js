@@ -47,6 +47,8 @@ function releaseResultMarkup(state, result) {
     ['Research earned', '+' + round(release.researchPoints || 0) + ' RP']
   ] : [
     ['Polish', Number.isFinite(release.polishScore) ? release.polishScore + '/100' : '—'],
+    ...ASP.filter(([key])=>Number.isFinite(release.aspectFeatureGains?.[key]))
+      .map(([key,name])=>[name+' · Features','+'+release.aspectFeatureGains[key].toFixed(2)+' quality']),
     ...(Number.isFinite(release.aspectQualityLoss) ?
       [['Quality per area', '−'+release.aspectQualityLoss.toFixed(1)+' after release']] : []),
     ['Satisfaction change', signed(release.satisfactionGain)],

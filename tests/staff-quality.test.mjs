@@ -33,7 +33,8 @@ test('actual production tests apply each QA lab level in percentage points, incl
       const current = runtime.S;
       for (let next = 0; next < level; next++) assert.equal(upgradeFacility(current, 'qa').ok, true);
       assert.equal(staffEffects(current).qualityBonus, level * 3);
-      assert.equal(commissionUpdate('patch'), true);
+      current.research.unlocked.events=true;
+      assert.equal(commissionUpdate('event'), true);
       const job = current.jobs['u:1']; approve(current, 'u:1', priority);
       work();
       const test = job.stages[0].qualityTest;

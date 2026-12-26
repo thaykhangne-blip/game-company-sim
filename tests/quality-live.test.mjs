@@ -138,7 +138,8 @@ test('real weekly work tests its captured stage boundary, preserves progress on 
 
 test('revising a failed live stage retains repair work and delays delivery without a second quality charge', t => {
   const { state } = gameFixture(t);
-  commissionUpdate('patch');
+  state.research.unlocked.events=true;
+  commissionUpdate('event');
   approveCurrent(state, 'u:1', 'fast-delivery');
   const job = state.jobs['u:1'];
   chooseFailingSeed(state, 'u:1', 0);

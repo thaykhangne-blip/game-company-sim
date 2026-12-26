@@ -133,7 +133,8 @@ test('draft picks survive reload and approval charges and packages exactly once 
   assert.equal(restored.cash,before-quote.cost);
   assert.deepEqual(draft.contentKeys,['u:1','u:2','u:3']);
   assert.deepEqual(draft.featurePicks,[]);
-  assert.equal(liveProjectReadiness(restored).tiles[0].pending,3);
+  assert.equal(liveProjectReadiness(restored).tiles[0].pending,0);
+  assert.ok(draft.contentKeys.every(key=>restored.jobs[key].stages.every(stage=>stage.approved)));
   assert.equal(restored.jobs['u:2'].stages[0].role,'art');
   restored.jobs['u:3'].prog=restored.jobs['u:3'].need;
   assert.equal(liveProjectReadiness(restored).tiles[0].percent,21);
@@ -236,4 +237,58 @@ test('a bugfix plan keeps its quality patch pipeline and blocks all feature pick
   assert.match(featureCards(),/commissionUpdate\('patch'\)/);
   assert.doesNotMatch(featureCards(),/data-pick-feature/);
   assert.equal(state.cash,cash);
+});
+
+test('aspect features carry over, cost more in developed areas and award points only at publication',async t=>{
+  const {aspectScore,aspectSelections}=await import('../src/aspect-features.js');
+  const owned='aspect-gameplay-action-combat';
+  const {state,plan,pick,approve}=studio(t,[owned]);
+  const picks=['aspect-gameplay-rhythm-combos','aspect-gameplay-tactical-grid','aspect-story-choice-quests'];
+  const before=structuredClone(state.q), cash=state.cash;
+  assert.equal(pick(owned).ok,false);
+  const freshPrice=liveFeatureQuote({...state,launchFeatures:[]},liveFeatureById(picks[0]));
+  const withCombat=liveFeatureQuote(state,liveFeatureById(picks[0]));
+  assert.ok(withCombat.cost>freshPrice.cost && withCombat.need>freshPrice.need);
+  for(const id of picks)assert.ok(pick(id).ok);
+  const quote=featureSelectionQuote(state,plan);
+  const reversed=featureSelectionQuote(state,{...plan,featurePicks:[...picks].reverse()});
+  assert.equal(reversed.cost,quote.cost);
+  assert.equal(reversed.work,quote.work);
+  assert.equal(state.cash,cash);
+  assert.ok(approve().ok);
+  assert.equal(state.cash,cash-quote.cost);
+  assert.equal(plan.contentKeys.length,picks.length);
+  for(const key of plan.contentKeys){
+    const job=state.jobs[key];
+    for(const [index,stage] of job.stages.entries()){
+      assert.ok(stage.approved);
+      job.prog+=stage.need;
+      assert.equal(finishStageTest(state,key,index,{roll:1}).status,'passed');
+    }
+    job.prog=job.need;
+    assert.ok(completeReleaseContent(state,key,job));
+  }
+  const input={name:'Combat and quests',contentKeys:[...plan.contentKeys]};
+  assert.ok(cancelReleasePlan(state,plan.id).ok);
+  const release=saveReleasePlan(state,input).plan;
+  assert.ok(startReleaseQA(state,release.id).ok);
+  const qa=state.jobs['releaseqa:'+release.id];
+  qa.prog=qa.need;
+  assert.equal(finishReleaseQATest(state,release.id,{roll:1}).status,'passed');
+  assert.ok(completeReleaseQA(state,release.id).ok);
+  assert.ok(saveReleasePlan(state,{...input,bannerChoice:false,targetWeek:11},release.id).ok);
+  assert.deepEqual(state.q,before);
+  const result=publishReleasePlan(state,release.id);
+  assert.ok(result.ok,result.error);
+  const record=state.releases.at(-1);
+  for(const area of ['gameplay','story']){
+    const quality=aspectScore(before[area],aspectSelections(picks,area));
+    assert.equal(record.aspectFeatureGains[area],Number((quality-before[area]).toFixed(2)));
+    assert.equal(state.q[area],Number((quality-(record.aspectQualityLoss||0)).toFixed(2)));
+  }
+  const final=structuredClone(state.q);
+  assert.equal(publishReleasePlan(state,release.id).ok,false);
+  assert.ok(load(JSON.stringify(state)),runtime.lastLoadError?.message);
+  assert.deepEqual(runtime.S.q,final);
+  for(const id of picks)assert.ok(featureHistory(runtime.S).shipped.has(id));
 });

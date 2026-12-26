@@ -1,8 +1,9 @@
+import { aspectPanels } from './aspect-feature-ui.js';
 import { projectCash } from './company-resources.js';
 import { areaButton, catalogArea, chooseFeatureArea } from './feature-area-ui.js';
 import { featureTopic } from './technology-research.js';
 import { technologyPanels } from './game-technology-ui.js';
-import { LIVE_FEATURES, LIVE_FEATURE_GROUPS, UPDATE_TYPES } from './config.js';
+import { LIVE_FEATURES, LIVE_FEATURE_GROUPS } from './config.js';
 import { runtime } from './state.js';
 import { $, esc, $f } from './utils.js';
 import { R, hud } from './ui.js';
@@ -114,8 +115,7 @@ function featureRow(context,feature) {
     (recurring?'<small class="feature-recurring-note">↻ Recurring every version · +'+
       RELEASE_REWARDS[type]+' RP per release</small>':'')+'</td>'+
     '<td class="feature-table-cost">'+(existing?'Commissioned':$f(quote.cost)+
-      '<small>'+points(quote.need)+' WP · '+(feature.stages||UPDATE_TYPES[type].stages).length+
-      ' stages</small>')+'</td><td><span class="research-status">'+esc(status)+
+      '<small>'+points(quote.need)+' WP</small>')+'</td><td><span class="research-status">'+esc(status)+
     '</span>'+(step && status===step.label && step.steps>1?'<small>'+step.steps+' research steps left</small>':'')+
     (step && status===step.label && step.shortfall?'<small>Need '+step.shortfall+' more RP</small>':'')+
     '</td><td>'+action+'</td></tr>';
@@ -123,28 +123,30 @@ function featureRow(context,feature) {
 
 function groupView(context,group,active) {
   const {state,history,picks}=context;
-  const items=LIVE_FEATURES.filter(item=>item.group===group.id);
+  const all=LIVE_FEATURES.filter(item=>item.group===group.id);
+  const items=all.filter(item=>!item.aspectTrack);
   const shipped=items.filter(item=>!item.recurring && history.shipped.has(item.id));
   const available=items.filter(item=>item.recurring || !history.shipped.has(item.id));
   const upgrades=available.filter(item=>history.shipped.has(item.buildsOn) && !history.active.has(item.id));
-  const selected=items.filter(item=>picks.has(item.id)).length;
+  const selected=all.filter(item=>picks.has(item.id)).length;
+  const owned=all.filter(item=>!item.recurring && history.shipped.has(item.id)).length;
   const priority=item=>item.updateType && item.updateType!=='feature'?200:
     item.buildsOn && !history.shipped.has(item.buildsOn)?-10:featurePriority(state,item,history);
   available.sort((a,b)=>priority(b)-priority(a));
   const label=selected?selected+' selected':upgrades.length?upgrades.length+' upgrade'+(upgrades.length===1?'':'s'):
-    available.length+' options';
-  const button=areaButton(group.id,group.name,group.icon,active,shipped.length+' in game · '+label);
+    (all.length-owned)+' options';
+  const button=areaButton(group.id,group.name,group.icon,active,owned+' in game · '+label);
   const existing=shipped.map(item=>'<span>✓ '+esc(item.name)+
     (history.launch.has(item.id)?' <small>Launch</small>':'')+'</span>').join('');
   const {controls,rows}=featureFilters(group.id,available,state);
   const panel='<section class="feature-group" data-feature-group="'+group.id+'" id="catalog-'+group.id+
     '" aria-label="'+esc(group.name)+'"'+(active?'':' hidden')+'>'+
-    (context.panels[group.id]||'')+
+    (context.panels[group.id]||'')+aspectPanels(state,group.id,context)+
     (existing?'<div class="live-shipped"><b>In game</b>'+existing+'</div>':'')+
     (available.length?controls+'<div class="feature-table-scroll"><table class="feature-table">'+
     '<thead><tr><th scope="col">Feature</th><th scope="col">Production</th><th scope="col">Status</th>'+
     '<th scope="col">Action</th></tr></thead><tbody>'+rows.map(item=>featureRow(context,item)).join('')+
-    '</tbody></table></div>':'<p class="ok">All features in this category have shipped.</p>')+'</section>';
+    '</tbody></table></div>':'<p class="ok">All standard features in this category have shipped.</p>')+'</section>';
   return {button,panel};
 }
 

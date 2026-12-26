@@ -10,6 +10,7 @@ import { setDepartmentAutomationPolicy, validDepartmentAutomationState } from '.
 import { initializeNewExecutivePlanning, approveExecutivePlan } from '../src/executive-planning.js';
 import { launchQuote, setLaunchSelection } from '../src/launch-features.js';
 import { beginProd, toPost } from '../src/development.js';
+import { GACHA_STAGES } from '../src/config.js';
 import { saveGacha } from '../src/gacha.js';
 import { approveDesign } from '../src/design.js';
 import { strategyDesignChoices, pendingDesignStages } from '../src/design-plan.js';
@@ -47,13 +48,24 @@ function start(s) {
   assert.ok(result.ok,result.error);
   assert.equal(beginProd(),true);
 }
+function queueGacha(s) {
+  s.gacha={currency:'Gems',access:'Earned and purchased',cost:160,rate:.8,mid:5.1,pity:90,featured:50,carry:true};
+  s.jobs.gacha={need:30,prog:0,lb:'Gacha system',roles:[],qualityManaged:true,
+    stages:GACHA_STAGES.map(([name,role,pct])=>({name,role,need:30*pct/100,baseNeed:30*pct/100}))};
+}
 function checkStages(s,key,count=5) {
   const job=s.jobs[key];
   assert.equal(job.stages.length,count);
   assert.deepEqual(pendingDesignStages(s,key),[]);
   for (const [i,stage] of job.stages.entries()) {
     assert.equal(stage.approved,true,key+' stage '+i);
-    const record=s.designChoices[key+':'+i];
+    const record=s.designChoices?.[key+':'+i];
+    if(key.startsWith('a:')){
+      assert.ok(job.featureProduction && job.autoConfigured);
+      assert.equal(record,undefined);
+      assert.equal(stage.need,stage.baseNeed);
+      continue;
+    }
     assert.equal(stage.design.catalogKey,record.catalogKey);
     assert.equal(stage.design.optionId,record.optionId);
     assert.equal(stage.design.priorityId,record.priorityId);
@@ -81,7 +93,7 @@ test('authorized Development covers every launch feature and the later gacha job
   assert.equal(s.gacha.currency,'Gems');
   checkStages(s,'gacha');
   assert.deepEqual(pendingDesignTabs(s),{});
-  assert.equal(Object.keys(s.designChoices).length,35);
+  assert.equal(Object.keys(s.designChoices).length,5);
   assert.equal(validDepartmentAutomationState(s),true);
   work();
   assert.ok(Object.values(s.jobs).some(job=>job.prog>0));
@@ -91,7 +103,7 @@ test('authorized Development covers every launch feature and the later gacha job
     work();
   }
   assert.deepEqual(s.jobs,{});
-  assert.equal(Object.keys(s.designDelivered).length,35);
+  assert.equal(Object.keys(s.designDelivered).length,5);
   assert.equal(load(JSON.stringify(s)),true,runtime.lastLoadError?.message);
 });
 test('late delegation preserves completed and manually designed stages, charges once and survives reload',t=>{
@@ -99,7 +111,8 @@ test('late delegation preserves completed and manually designed stages, charges 
   appoint(s);
   s.executivePlanning.launch.directives.quality='polish';
   start(s);
-  const key='a:gameplay',job=s.jobs[key];
+  queueGacha(s);
+  const key='gacha',job=s.jobs[key];
   const [first,second]=strategyDesignChoices(s,key,'fast');
   assert.ok(approveDesign(s,key,0,first.optionId,first.priorityId).ok);
   for (let i=0;i<30 && job.stages[0].qualityTest?.status!=='passed';i++) work();
@@ -109,7 +122,7 @@ test('late delegation preserves completed and manually designed stages, charges 
   permit(s,'supervised');
   assert.deepEqual(job.stages.slice(0,2),existing);
   assert.equal(job.stages[2].design?.priorityId,'player-care');
-  assert.equal(Object.keys(s.designChoices).length,30);
+  assert.equal(Object.keys(s.designChoices).length,5);
   assert.ok(s.cash<before);
   const cash=s.cash, audit=s.departmentAutomation.audit.length;
   permit(s,'supervised');
@@ -122,20 +135,21 @@ test('manager availability, mode and explicit content permission are all require
   const {s}=setup(t);
   permit(s);
   start(s);
-  assert.equal(pendingDesignStages(s,'a:art').length,5);
+  queueGacha(s);
+  assert.equal(pendingDesignStages(s,'gacha').length,5);
   permit(s,'manual');
   const manager=appoint(s);
   permit(s,'assisted');
   permit(s,'autonomous','development',['work-recovery']);
-  assert.equal(pendingDesignStages(s,'a:art').length,5);
+  assert.equal(pendingDesignStages(s,'gacha').length,5);
   manager.training={weeks:1};
   permit(s);
-  assert.equal(pendingDesignStages(s,'a:art').length,5);
+  assert.equal(pendingDesignStages(s,'gacha').length,5);
   manager.training=null;
   setSpeed(1);
   setSpeed(0);
-  checkStages(s,'a:art');
-  assert.deepEqual(pendingDesignTabs(s),{economy:1});
+  checkStages(s,'gacha');
+  assert.deepEqual(pendingDesignTabs(s),{});
 });
 test('opening a pre-fix save fills missing stages within the original budget, without changing the preview',t=>{
   const {s}=setup(t);
@@ -147,8 +161,13 @@ test('opening a pre-fix save fills missing stages within the original budget, wi
   s.departmentAutomation.policies.development.mode='manual';
   start(s);
   s.departmentAutomation.policies.development.mode='autonomous';
+  for(const job of Object.values(s.jobs)){
+    delete job.featureProduction;
+    delete job.autoConfigured;
+    for(const stage of job.stages)delete stage.approved;
+  }
   const text=JSON.stringify(s);
-  assert.equal(pendingDesignStages(parseGameSave(text),'a:art').length,5);
+  assert.equal(pendingDesignStages(parseGameSave(text),'a:art').length,0);
   assert.equal(load(text),true,runtime.lastLoadError?.message);
   assert.equal(runtime.S.cash,s.cash);
   for (const key of Object.keys(s.jobs)) checkStages(runtime.S,key);
@@ -205,12 +224,12 @@ test('the tutorial and live updates stay outside launch delegation',t=>{
   s.firstGameGuide={version:1,intro:0};
   permit(s);
   start(s);
-  assert.equal(pendingDesignStages(s,'a:art').length,5);
+  assert.equal(pendingDesignStages(s,'a:art').length,0);
   delete s.firstGameGuide;
   s.ph=3;
   s.jobs={'i:art':s.jobs['a:art']};
   permit(s);
-  assert.equal(pendingDesignStages(s,'i:art').length,5);
+  assert.equal(pendingDesignStages(s,'i:art').length,0);
 });
 test('a speed brief uses fast delivery and automatic QA still needs a passing result',t=>{
   const {s}=setup(t);
@@ -220,12 +239,13 @@ test('a speed brief uses fast delivery and automatic QA still needs a passing re
   permit(s,'autonomous','qa');
   s.executivePlanning.launch.directives.quality='speed';
   start(s);
-  assert.equal(s.jobs['a:story'].stages[2].design.priorityId,'fast-delivery');
+  checkStages(s,'a:story');
   for (let i=0;i<100 && Object.keys(s.jobs).length;i++) work();
   s.gacha={currency:'Gems'};
   assert.equal(s.items.filter(row=>row.done).length,16);
   assert.equal(toPost(),true);
   checkStages(s,'qa',1);
+  assert.equal(s.jobs.qa.stages[0].design.priorityId,'fast-delivery');
   assert.equal(s.jobs.qa.prog,0);
   assert.ok(!s.qa);
   for (let i=0;i<100 && s.jobs.qa;i++) work();
@@ -246,13 +266,14 @@ test('legacy launches need autonomous permission and only use free designs',t=>{
   const {s}=setup(t);
   appoint(s);
   start(s);
+  queueGacha(s);
   s.executivePlanning.launch.status='legacy';
   s.executivePlanning.launch.approvedReport=null;
   s.executivePlanning.launch.directives.quality='polish';
   const before=s.cash;
   permit(s,'supervised');
-  assert.equal(pendingDesignStages(s,'a:art').length,5);
+  assert.equal(pendingDesignStages(s,'gacha').length,5);
   permit(s);
-  checkStages(s,'a:art');
+  checkStages(s,'gacha');
   assert.equal(s.cash,before);
 });

@@ -6,13 +6,16 @@ For the current game state and upcoming work, see the [README](README.md) and [R
 
 ## Unreleased
 
+- Choose 180 features across 30 groups in Production → Features at launch and in live updates. Cards preview spending, work and Improvement points. Extra features in the same area cost more and have diminishing returns near 5.
+- Feature production starts from the approved selections without separate configuration or charges. Ongoing jobs keep paid work, staff assignments and quality tests. Live gains apply once at publication.
+
 - Compare Feature and Major updates with separate pitch edits, dates and production estimates. The CEO Brief previews the approval charge, remaining cash, payroll and Polish. Edit the date before first approval.
 - Manager proposals use comparable updates for scope history. An available Development Manager can cover event orders when Live Operations is vacant.
 - Select this update’s unassigned commissions together, review outstanding design stages in one batch and check below-target work before QA locks production.
 - After QA, check bookings under the readiness rings and fill missing event dates in one pass. Banner progress distinguishes the release minimum from the planned lineup. Small screens group the rings by phase.
 
 - The launch CEO Brief now estimates spending and remaining cash as you edit. It flags staffing gaps and links to recruitment and roster setup.
-- Review outstanding feature and gacha stages together in Release Planner. The readiness rings wrap on smaller screens and show partial scheduling progress.
+- Review outstanding gacha stages in Release Planner. The readiness rings wrap on smaller screens and show partial scheduling progress.
 - Check for missing event commissions before QA locks production. Moving release week now keeps launch events, banners and the livestream on the same relative schedule.
 
 - Choose how many Limited character and weapon banners to launch with. Managers prepare eligible headliners and draft the lineups after QA. Place the drafts on the calendar to pay and schedule them.

@@ -1,3 +1,4 @@
+import { aspectSelections, aspectTotals } from './aspect-features.js';
 import { projectCash } from './company-resources.js';
 import { CATALOG } from './feature-areas.js';
 import { forGroup, technologyCost } from './game-technology.js';
@@ -61,15 +62,20 @@ function investmentBudget(state, aspect) {
     400 * (facilities.training || 0) + 600 * (facilities.qa || 0);
   const reserve = developmentCost(state, 90000) + (payroll + upkeep) * 12;
   const otherCost = ASP.filter(([key]) => key !== aspect).reduce((sum, [key]) => {
-    const selected = state?.inv?.[key];
-    return sum + INV[validTier(selected) ? selected : 0][1] + technologyCost(launchTechnologyFor(state,key)).cost;
+    const features=aspectSelections(state.launchFeatures,key);
+    const selected = state?.inv?.[key]-features.length;
+    return sum + INV[validTier(selected) ? selected : 0][1] + technologyCost(launchTechnologyFor(state,key)).cost+
+      aspectTotals(features).cost;
   }, 0);
   // Match applyFeatureCount's ordering when a recommendation drops a
   // package and its optional settings.
   const selected=new Set(selectedLaunchFeatures(state));
   const packages=CATALOG[aspect].filter(([id])=>selected.has(id));
+  const kept=aspectTotals(aspectSelections(state.launchFeatures,aspect));
   const options = INV.slice(0,CATALOG[aspect].length+1).map(([name, base, work], index) => {
     const extra=technologyCost(packages.slice(0,index).flatMap(([id])=>forGroup(state.launchTechnology||[],id)));
+    base+=kept.cost;
+    work+=kept.work;
     const cost = developmentCost(state, base+extra.cost);
     const total = developmentCost(state, otherCost + base+extra.cost);
     work+=extra.work;
