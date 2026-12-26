@@ -6,6 +6,10 @@ For the current game state and upcoming work, see the [README](README.md) and [R
 
 ## Unreleased
 
+- The launch CEO Brief now estimates spending and remaining cash as you edit. It flags staffing gaps and links to recruitment and roster setup.
+- Review outstanding feature and gacha stages together in Release Planner. The readiness rings wrap on smaller screens and show partial scheduling progress.
+- Check for missing event commissions before QA locks production. Moving release week now keeps launch events, banners and the livestream on the same relative schedule.
+
 - Choose how many Limited character and weapon banners to launch with. Managers prepare eligible headliners and draft the lineups after QA. Place the drafts on the calendar to pay and schedule them.
 - Launch features now contribute to starting quality in Live Improvements with diminishing returns per category. Later picks cost more and take longer. Existing approved launches keep their quotes.
 

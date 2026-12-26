@@ -1,14 +1,19 @@
 import { uiIcon } from './ui-icons.js';
 import { esc, $f } from './utils.js';
-import { ROLE } from './config.js';
+import { ROLE, C } from './config.js';
+import { projectCash } from './company-resources.js';
+import { launchEvents } from './launch-workflow.js';
+import { launchStandardBannerStatus } from './banners.js';
+import { bannerDrafts } from './banner-drafts.js';
 import { stages } from './release-flow.js';
 
-function lifecycle(current,approved){
+function lifecycle(current,approved,mode){
   const items=stages.map((label,index)=>{
     // Scope can be selected before the CEO has signed off on the brief.
     const passed=index<current && (index!==0 || approved);
     const status=index===current?' aria-current="step"':passed?' class="passed"':'';
-    return '<li'+status+'><span aria-hidden="true">'+(passed?'✓':index+1)+'</span>'+label+'</li>';
+    const number=mode==='launch'?' data-stage="'+(index+1)+'"':'';
+    return '<li'+number+status+'><span aria-hidden="true">'+(passed?'✓':index+1)+'</span>'+label+'</li>';
   });
   return '<ol class="release-steps" aria-label="Release stages">'+items.join('')+'</ol>';
 }
@@ -23,7 +28,7 @@ function plannerActions({mode,title,detail,approved,editable,catalog=true,brief,
   const handler=mode==='launch'?'selectDevelopmentTab':'selectLiveTab';
   const catalogAttr=' data-open-catalog="'+mode+'"';
   const opensCatalog=action.run===handler+"('features')";
-  return lifecycle(action.step,approved)+'<div class="planner-actions" data-planner-actions="'+mode+'">'+
+  return lifecycle(action.step,approved,mode)+'<div class="planner-actions" data-planner-actions="'+mode+'">'+
     '<div class="planner-scope"><strong>'+esc(title)+'</strong><span>'+esc(detail)+'</span></div>'+
     '<div class="workspace-actions">'+
     (catalog && !opensCatalog?'<button type="button" class="bt"'+catalogAttr+
@@ -37,6 +42,23 @@ function plannerActions({mode,title,detail,approved,editable,catalog=true,brief,
 const metric=(icon,label,value,detail,tone='')=>'<div class="forecast-stat '+tone+'"><dt>'+uiIcon(icon)+esc(label)+
   '</dt><dd>'+esc(value)+'</dd><small>'+esc(detail)+'</small></div>';
 
+export function launchScheduleView(state,f) {
+  const {rows,scheduled}=launchEvents(state);
+  const drafts=bannerDrafts(state).length;
+  const {remaining}=launchStandardBannerStatus(state);
+  const stream=state.executivePlanning?.launch?.directives?.launchMarketing?.livestream;
+  return '<dl class="release-forecast" data-release-forecast="launch">'+
+    metric('qa','Final testing',state.qa?'Passed':f.missing?.length?'Needs staff':f.finish?'Week '+f.finish:'Pending',
+      state.qa?'Setup unlocked':f.testing+' WP left',f.missing?.length?'risk':'')+
+    metric('banners','Banner drafts',drafts,remaining?remaining+' placements left':'Schedule complete')+
+    metric('planner','Event dates',rows.length?scheduled+' / '+rows.length:'None',
+      rows.length?rows.filter(row=>row.done).length+' developed':'No events planned')+
+    metric('marketing','Livestream',!stream?'Off':state.lw?'Week '+state.lw:'Launch day',
+      stream?'Premieres on Watch':'No premiere')+
+    metric('budget','Placement fees',$f(remaining*C.bannerCost),'Remaining bookings',
+      remaining*C.bannerCost>projectCash(state)?'risk':'')+'</dl>';
+}
+
 function forecastView(f) {
   const gap=f.buffer;
   const funds=f.budget!=null;
@@ -47,7 +69,7 @@ function forecastView(f) {
     metric('budget',booked,$f(f.cost),funds?(over?$f(f.cost-f.budget)+' over budget':'of '+$f(f.budget)+' budget'):'Selected scope',over?'risk':'')+
     metric('bars','Workload',f.work+' WP',f.left+' WP left')+
     metric('planner','Est. finish',staffing?'Needs staff':f.long?'Over 520 weeks':f.finish?'Week '+f.finish:'—',
-      staffing||(!f.finish?'Awaiting scope':'Current scope + QA'),staffing?'risk':'')+
+      staffing||(!f.finish?'Awaiting scope':f.partial?'Excludes uncommissioned roster':'Current scope + QA'),staffing?'risk':'')+
     metric('clock','Schedule buffer',gap==null?'—':gap===0?'On target':
       Math.abs(gap)+(Math.abs(gap)===1?' week':' weeks')+(gap<0?' late':' spare'),
       gap==null?'Awaiting schedule':'After QA',gap<0?'risk':gap>0?'ahead':'')+

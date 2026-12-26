@@ -542,6 +542,11 @@ try {
     ' document.querySelector("#ceo-launch-campaign").value="community";' +
     ' document.querySelector("#ceo-launch-livestream").value="yes";' +
     ' document.querySelector("#ceo-budget").value="950000"; })()');
+  assert.deepEqual(await evaluate(`(() => {
+    document.querySelector('#ceo-launch-weapon').dispatchEvent(new Event('input',{bubbles:true}));
+    return [document.querySelector('[data-launch-estimate]')?.innerText.includes('4 banners'),
+      runtime.S.executivePlanning.launch.directives.launchBanners.weapon];
+  })()`),[true,0],'Preview updates without changing the saved order');
   await evaluate('document.querySelector(".ceo-scope-toggle").click()');
   assert.equal(await evaluate('document.querySelector(".ceo-scope-toggle").textContent'),'Edit');
   assert.equal(await evaluate('window.approveCEOReport(null)'),false,
@@ -689,6 +694,23 @@ try {
   })()`);
   assert.deepEqual(rings, {production:'phase-line',partial:true,gradient:true,settled:true,
     complete:'ring-finish',post:'phase-line',badge:'phase-focus',final:'100',quiet:['none','none','none']});
+  const batch=await evaluate(`(() => {
+    gachaConfig();
+    mc(0);
+    selectDevelopmentTab('overview');
+    const cash=runtime.S.cash;
+    document.querySelector('[onclick="reviewLaunchDesigns()"]').click();
+    const strategy=document.querySelector('#launch-design-strategy');
+    strategy.value='balanced';
+    strategy.dispatchEvent(new Event('change'));
+    const quote=document.querySelector('#launch-design-quote').innerText;
+    const unchanged=cash===runtime.S.cash;
+    mc(0);
+    return [quote.includes('Gacha system'),unchanged,
+      Object.values(runtime.S.jobs).every(job=>job.stages.every(stage=>stage.approved)),
+      !document.querySelector('[onclick="reviewLaunchDesigns()"]')];
+  })()`);
+  assert.deepEqual(batch,[true,true,true,true],'One review approves all pending launch stages');
   assert.deepEqual(exceptions, []);
   console.log('CEO project browser smoke passed: separate brief, persisted directives, report, approval and once-only launch.');
 

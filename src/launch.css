@@ -1,0 +1,81 @@
+/* Keep the agreed direction beside its financial impact on wider screens. */
+#main .launch-review {
+  display:grid;
+  grid-template-columns:minmax(0,1.15fr) minmax(340px,.85fr);
+  align-items:start;
+  gap:16px;
+}
+#main .launch-review > .workspace-panel {min-width:0;margin:0}
+#main #development-brief .launch-review h3 {color:var(--brief-heading-color)}
+#main .launch-review .ceo-brief-summary-grid,
+#main .launch-review .ceo-manager-primary-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+#main .launch-review .ceo-proposal-table :is(td,th) {padding:9px 12px;white-space:normal;overflow-wrap:anywhere}
+#main .launch-review .ceo-proposal-table thead th:first-child {width:42%}
+#main .launch-review .ceo-proposal-table .config-field:has(select) {width:100%}
+#main .launch-review .ceo-brief-approval-actions .bt.on {flex:auto}
+#main .launch-review .ceo-brief-approval-actions small {flex-basis:100%}
+#main .launch-world summary {
+  display:flex;align-items:center;gap:15px;cursor:pointer;list-style:none;
+}
+#main .launch-world summary::-webkit-details-marker {display:none}
+#main .launch-world summary > .world-art:first-child {width:112px;height:58px;border-radius:11px;flex:none;margin:0}
+#main .launch-world summary > span:nth-child(2) {display:grid;gap:4px;overflow-wrap:anywhere;min-width:0}
+#main .launch-world summary strong {font-size:19px;line-height:1.2}
+#main .launch-world summary small {color:var(--mu);font-size:13px}
+#main .launch-world summary b {display:flex;align-items:center;gap:6px;margin-left:auto;font-size:13px;color:var(--brief-heading-color)}
+#main .launch-world summary svg {transform:rotate(90deg)}
+#main .launch-world[open] summary svg {transform:rotate(-90deg)}
+#main .launch-shortlist {margin:8px 0 0;line-height:1.55;font-size:13px}
+#main .launch-estimate > .workspace-header {margin-bottom:4px}
+#main .launch-estimate .research-status {overflow-wrap:anywhere;white-space:normal}
+:is(#main,#md) .launch-ledger {margin:0;font-size:14px;font-variant-numeric:tabular-nums}
+:is(#main,#md) .launch-ledger div {display:flex;gap:8px;justify-content:space-between;padding:9px 0}
+:is(#main,#md) .launch-ledger div+div {border-top:1px solid var(--ui-edge)}
+:is(#main,#md) .launch-ledger dd {margin:0;text-align:right;font-weight:650}
+:is(#main,#md) .launch-ledger div:last-child {font-size:16px;color:var(--brief-heading-color,var(--tx))}
+#main .launch-team-gap {display:grid;gap:6px;margin-top:14px;padding:12px;border:1px solid var(--ui-edge);border-radius:12px;font-size:13px}
+#main .launch-team-gap .workspace-actions {justify-content:start;margin:4px 0 0}
+#main .launch-design-list {display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:12px}
+#main .launch-design-list .bt {font-size:13px;margin:0}
+#main .launch-release-readiness .readiness-circle-tile[data-ring-state] {min-height:145px;padding:10px 6px}
+#main .launch-release-readiness .readiness-circle-ring {height:74px;width:74px}
+#main .launch-release-readiness .readiness-circle-inner {height:62px;width:62px}
+#main .launch-release-readiness .readiness-circle-inner b {font-size:17px}
+#main .launch-release-readiness .dashboard-launch-date small {min-width:0;white-space:normal;overflow-wrap:anywhere}
+@media(max-width:950px) {
+  #main .launch-review {grid-template-columns:minmax(0,1fr)}
+}
+/* No off-screen gates on phones. Wrap each group together with its phase. */
+@media(max-width:1020px) {
+  #main .launch-release-readiness .readiness-circle-scroll {overflow:visible}
+  #main .launch-release-readiness .readiness-circle-grid {display:flex;flex-direction:column;gap:12px}
+  #main .launch-release-readiness .release-ring-group {
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,144px),1fr));gap:7px;
+  }
+  #main .launch-release-readiness .release-ring-group:first-child {grid-template-columns:minmax(0,1fr)}
+  #main .launch-release-readiness .ring-heading {grid-column:1/-1}
+  #main .launch-release-readiness .readiness-circle-tile[data-ring-state] {
+    display:grid;grid-template-columns:44px minmax(0,1fr);grid-template-rows:auto 1fr;
+    grid-row:auto;align-items:start;gap:4px 8px;min-height:0;padding:10px 8px;text-align:left;
+  }
+  #main .launch-release-readiness .readiness-circle-ring {width:44px;height:44px;grid-row:1/3;align-self:center}
+  #main .launch-release-readiness .readiness-circle-inner {width:36px;height:36px}
+  #main .launch-release-readiness .readiness-circle-inner b {font-size:11px}
+  #main .launch-release-readiness .readiness-circle-pct {font-size:9px}
+  #main .launch-release-readiness .readiness-circle-name {font-size:13px;overflow-wrap:anywhere}
+  #main .launch-release-readiness .readiness-circle-name span {display:none}
+  #main .launch-release-readiness .readiness-circle-status {max-width:none}
+  #main .launch-release-readiness .readiness-circle-alert {top:4px;left:3px;width:15px;height:15px;font-size:11px}
+}
+@media(max-width:640px) {
+  #main .launch-world summary {gap:10px;flex-wrap:wrap}
+  #main .launch-world summary .world-art:first-child {width:68px;height:50px}
+  #main .launch-world summary > span:nth-child(2) {flex:1 1 130px}
+  #main .launch-world summary b {margin-left:0}
+  #main .launch-review .ceo-proposal-table :is(td,th) {padding:9px 6px}
+  #main .launch-review .ceo-proposal-table input[type=number] {max-width:100%}
+  #main .launch-release-readiness .release-steps {display:flex;flex-wrap:wrap;justify-content:start}
+  #main .launch-release-readiness .release-steps li:not([aria-current]) {display:none}
+  #main .launch-release-readiness .release-steps li[aria-current] {flex:auto}
+  #main .launch-release-readiness .release-steps li[aria-current]::after {display:block;content:"Step " attr(data-stage) " of 6";height:auto;background:none;text-align:right;color:var(--mu)}
+}

@@ -2,6 +2,13 @@ import { getEventPreset } from './live-content-catalog.js';
 
 const CALENDAR_WEEKS = 8;
 const MAX_SCHEDULE_AHEAD = 52;
+export const MAX_EVENT_WEEK = 1000000;
+// A launch dated more than a year out must still have an editable calendar.
+export function eventCalendarLimit(state) {
+  const now=currentWeek(state);
+  const anchor=state.ph===2 && positive(state.lw) ? Math.max(now,state.lw) : now;
+  return Math.min(MAX_EVENT_WEEK,anchor+MAX_SCHEDULE_AHEAD);
+}
 const currentWeek = state => Math.floor(Math.max(0, Number.isFinite(state?.d) ? state.d : 0) / 7) + 1;
 const positive = number => Number.isSafeInteger(number) && number > 0;
 const plans = state => Array.isArray(state?.releasePlans) ? state.releasePlans : [];
@@ -106,8 +113,8 @@ function setEventWeek(state, updateId, week) {
   if (!permission.ok) return permission;
   if (!['draft','qa','ready','published'].includes(row.plan.status) || row.locked)
     return { ok: false, error: 'An event already underway cannot be rescheduled.' };
-  if (!positive(week) || week < row.min || week > currentWeek(state) + MAX_SCHEDULE_AHEAD)
-    return { ok: false, error: 'Choose a week after the planned release, within the next year.' };
+  if (!positive(week) || week < row.min || week > eventCalendarLimit(state))
+    return { ok: false, error: 'Choose a week from '+row.min+' through '+eventCalendarLimit(state)+'.' };
   row.update.eventStartWeek = week;
   return { ok: true, week, update: row.update };
 }
@@ -143,7 +150,7 @@ function proposeAdvisorEventSchedule(state, planId, skill) {
       offset += row.category === 'flagship' ? 3 : interval;
       return { updateId: row.update.id, week: startWeek };
     });
-  if (proposal.some(item => item.week > currentWeek(state) + MAX_SCHEDULE_AHEAD)) return null;
+  if (proposal.some(item => item.week > eventCalendarLimit(state))) return null;
   return { planId, proposal, note: skill >= 4 ?
     'Your advisor spaces activities to keep player interest steady and gives the flagship a headline window.' :
     'Your advisor has prepared a compact schedule. Review spacing to avoid overloading players.' };
@@ -157,7 +164,7 @@ function applyAdvisorEventSchedule(state, proposal) {
     const row = eventSchedule(state, item.updateId);
     if (!row.ok || row.plan.id !== proposal.planId || row.locked ||
         !eventSchedulingPermission(state,row.plan).ok ||
-        !positive(item.week) || item.week < row.min || item.week > currentWeek(state) + MAX_SCHEDULE_AHEAD)
+        !positive(item.week) || item.week < row.min || item.week > eventCalendarLimit(state))
       return { ok: false, error: 'The advisor schedule includes an unavailable week or event.' };
   }
   for (const item of proposal.proposal) {
@@ -192,7 +199,7 @@ function validateEventCalendarState(state) {
       isEvent(update) && update.commissionPlanId == null) &&
     (!isEvent(update) ||
       (!update.eventCategory || ['general','flagship'].includes(update.eventCategory)) &&
-      (update.eventStartWeek == null || positive(update.eventStartWeek) && update.eventStartWeek <= 1000000) &&
+      (update.eventStartWeek == null || positive(update.eventStartWeek) && update.eventStartWeek <= MAX_EVENT_WEEK) &&
       (update.commissionPlanId == null || positive(update.commissionPlanId)))) &&
     plans(state).every(plan => validFlagshipPackage(state,plan.id, plan.contentKeys || []));
 }

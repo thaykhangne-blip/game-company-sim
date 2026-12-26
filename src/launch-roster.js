@@ -17,11 +17,11 @@ export function launchRosterTier(state,type) {
 const REQUIRED_FIVE_STAR_CHARACTERS = 3;
 const REQUIRED_FOUR_STAR_CHARACTERS = 5;
 
-function launchRosterStatus(state) {
+function launchRosterStatus(state,{includeQueued=false}={}) {
   const items = Array.isArray(state?.items) ? state.items : [];
-  const finished = type => items.filter(item => item?.t === type && item.done && !item.releasePending).length;
   const order=launchBannerOrder(state);
-  const finishedItems=items.filter(item=>item?.done && !item.releasePending);
+  const finishedItems=items.filter(item=>item && !item.releasePending && (item.done || includeQueued && state.jobs?.['r:'+item.id]));
+  const finished = type => finishedItems.filter(item => item.t === type).length;
   const limited=featuredCount(finishedItems,'5c'), weapons=featuredCount(finishedItems,'5w');
   const fiveStar = finished('5c'), fourStar = finished('4c');
   const remainingFiveStar = Math.max(0, REQUIRED_FIVE_STAR_CHARACTERS - fiveStar);
@@ -36,7 +36,8 @@ function launchRosterStatus(state) {
   };
 }
 function launchRosterNeedsAttention(state) {
-  return !!state?.g && (state.ph === 1 || state.ph === 2) && !launchRosterStatus(state).ready;
+  return !!state?.g && (state.ph === 1 || state.ph === 2) &&
+    !launchRosterStatus(state,{includeQueued:state.ph===1}).ready;
 }
 export function launchHeadliners(status) {
   const rows=[];

@@ -112,6 +112,9 @@ function approveDesignPlan(state, key, choices) {
   if (!plan) return { ok: false, error: 'The plan is missing stages or contains an invalid choice. Completed stages remain locked.' };
   if (!Number.isFinite(state.cash) || projectCash(state) < plan.cost)
     return { ok: false, error: 'Not enough funds to approve the full plan. Choose a cheaper approach.' };
+  return commitDesignPlan(state,key,plan);
+}
+function commitDesignPlan(state,key,plan) {
   const job = state.jobs[key];
   // One all-or-nothing charge, and no stage can be charged again by this flow.
   state.cash -= plan.cost;
@@ -133,6 +136,33 @@ function approveDesignPlan(state, key, choices) {
   }
   job.need = round(plan.work);
   return { ok: true, quote: plan };
+}
+
+// A founder can set one direction for the remaining launch work. The
+// choices, annual prices and per-stage locks are those of the single editor.
+export function launchDesignKeys(state) {
+  if(state.ph!==1 || !state.g || state.over)return [];
+  return Object.keys(state.jobs).filter(key=>(key.startsWith('a:') || key==='gacha' && state.gacha)
+    && pendingDesignStages(state,key).length);
+}
+export function quoteLaunchDesigns(state,strategy) {
+  if(!STRATEGIES.includes(strategy))return null;
+  const keys=launchDesignKeys(state);
+  if(!keys.length)return null;
+  const plans=keys.map(key=>quoteDesignPlan(state,key,strategyDesignChoices(state,key,strategy)));
+  if(plans.some(plan=>!plan))return null;
+  const sum=field=>plans.reduce((n,plan)=>n+plan[field],0);
+  return {strategy,plans,cost:sum('cost'),count:sum('count')};
+}
+export function approveLaunchDesigns(state,preview) {
+  // Requote all rows and check the combined spend before the first write.
+  const fresh=quoteLaunchDesigns(state,preview?.strategy);
+  if(!fresh || JSON.stringify(fresh)!==JSON.stringify(preview))
+    return {ok:false,error:'Production changed. Reopen the stage plan to review the new quote.'};
+  if(!Number.isFinite(projectCash(state)) || projectCash(state)<fresh.cost)
+    return {ok:false,error:'Insufficient project funds. Choose a cheaper strategy or plan each area separately.'};
+  for(const plan of fresh.plans)commitDesignPlan(state,plan.key,plan);
+  return {ok:true,quote:fresh};
 }
 
 export { pendingDesignStages, strategyDesignChoices, quoteDesignPlan, approveDesignPlan };

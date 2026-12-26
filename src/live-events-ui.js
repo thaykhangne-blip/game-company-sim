@@ -4,7 +4,7 @@ import { runtime } from './state.js';
 import { R, hud } from './ui.js';
 import { esc } from './utils.js';
 import { advisorStatus } from './advisor-engine.js';
-import { CALENDAR_WEEKS, MAX_SCHEDULE_AHEAD, currentWeek, eventPlanningPlan, eventRows, eventSchedule,
+import { CALENDAR_WEEKS, eventCalendarLimit, currentWeek, eventPlanningPlan, eventRows, eventSchedule,
   setEventWeek, clearEventWeek, eventSchedulingPermission, proposeAdvisorEventSchedule, applyAdvisorEventSchedule } from './live-event-calendar.js';
 
 let sessionMode = 'version';
@@ -18,7 +18,7 @@ function eventPage(state, mode = sessionMode) {
   }
   const range = scheduleWindow(currentWeek(state), active, page.week);
   return { page, active, ...range,
-    hasNext: range.startWeek + CALENDAR_WEEKS - 1 < currentWeek(state) + MAX_SCHEDULE_AHEAD };
+    hasNext: range.startWeek + CALENDAR_WEEKS - 1 < eventCalendarLimit(state) };
 }
 // The editor is scoped strictly to the active package. Published events and
 // launch events live on the read-only Overview calendar, not in current work.

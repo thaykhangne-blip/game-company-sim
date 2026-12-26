@@ -1,4 +1,5 @@
 import { launchQuote, launchWork } from './launch-features.js';
+import { launchEvents } from './launch-workflow.js';
 import { ASP } from './config.js';
 import { rosterProgress } from './roster-production.js';
 import { pendingDesignTabs } from './navigation.js';
@@ -161,24 +162,24 @@ function launchPlannerSnapshot(state,quote=launchQuote(state)) {
   const attention = postProductionAttention(state);
   const pending = pendingDesignTabs(state);
   const summary = readinessSnapshot(state, pending, attention);
-  const events = (state.updates || []).filter(update => update.type === 'event' && update.launchEvent === true);
-  const target=state.executivePlanning?.launch?.directives?.targets?.events || 0;
+  const {rows:events,target,scheduled,missing}=launchEvents(state);
   const finished = events.filter(update => update.done).length;
   const eventPercent = events.length ? Math.floor(events.reduce((total, update) => {
     const job = state.jobs?.['u:' + update.id];
     return total + (update.done ? 100 : Math.min(99, fraction(job?.prog, job?.need)));
-  }, 0) / events.length) : 0;
+  }, 0) / Math.max(target,events.length)) : 0;
   const eventTile = {
     id: 'events', label: 'Events', icon: '🎉',
     required: phase === 2 && events.length > 0,
-    percent: phase === 2 ? (events.length && !attention.events ? 100 : 0) : eventPercent,
+    percent: phase === 2 ? fraction(scheduled,events.length) : eventPercent,
     status: phase === 0 ? target ? target+' planned' : 'Unlocks in production' :
       phase === 1 && target>events.length ? events.length+'/'+target+' commissioned' :
       !events.length ? 'Optional' :
-      phase === 2 && attention.events ? 'Dates required · ' + finished + '/' + events.length + ' developed' :
+      phase === 2 && attention.events ? scheduled+'/'+events.length+' scheduled · '+finished+' developed' :
         phase === 2 ? 'Dates confirmed · ' + finished + '/' + events.length + ' developed' :
         finished + '/' + events.length + ' developed',
-    pending: pending.events || 0, alert: !!attention.events, warningMessage: attention.events
+    pending: pending.events || 0, alert: !!attention.events || phase===1 && missing>0,
+    warningMessage: phase===1 && missing ? 'Commission before QA' : attention.events
   };
   const marketing = marketingActivitiesStatus(state);
   const campaignRequired = phase === 2;
@@ -203,7 +204,7 @@ function launchPlannerSnapshot(state,quote=launchQuote(state)) {
   const active=quote.areas.some(area=>state.jobs?.['a:'+area.key]);
   const features={
     id:'features',label:'Features',icon:'🎮',required:true,count:quote.count,pending:featurePending,
-    percent:phase===0 ? 0 : phase>=2 || !active ? 100 : Math.min(99,fraction(done,total)),
+    percent:phase===0 ? (quote.count?100:0) : phase>=2 || !active ? 100 : Math.min(99,fraction(done,total)),
     status:phase===0 ? (quote.count ? 'Planned · '+quote.work+' WP' : 'Choose launch features') :
       active ? Math.floor(done)+' / '+Math.ceil(total)+' WP' : 'Production complete',
     alert:phase===0 && !quote.count,warningMessage:'Choose launch features'
@@ -212,11 +213,27 @@ function launchPlannerSnapshot(state,quote=launchQuote(state)) {
     eventTile, summary.tiles.find(tile=>tile.id==='qa') ||
       {id:'qa',label:'Release QA',icon:'🧪',required:false,percent:0,status:'After production'},
     summary.tiles.find(tile => tile.id === 'banners'), marketingTile];
+  const roster=tiles.find(tile=>tile.id==='roster');
+  if(phase===1 || phase===2){
+    const quota=launchRosterStatus(state);
+    roster.caption=quota.ready ? summary.roster.finished+'/'+state.items.length+' developed' :
+      '5★ '+quota.fiveStar+'/'+quota.requiredFiveStar+' · 4★ '+quota.fourStar+'/'+quota.requiredFourStar+
+      (quota.requiredLimited>quota.limited?' · Limited heroes '+quota.limited+'/'+quota.requiredLimited:'')+
+      (quota.requiredWeapons>quota.weapons?' · Limited weapons '+quota.weapons+'/'+quota.requiredWeapons:'');
+  }
+  if(phase===2){
+    const banners=tiles.find(tile=>tile.id==='banners');
+    const status=launchStandardBannerStatus(state);
+    const count=1+status.limited+status.weapon;
+    banners.caption=(count===1?'Standard banner '+Number(status.count>0)+'/1':
+      (count-status.remaining)+'/'+count+' scheduled')+(!state.lw?' · Set week first':'');
+  }
   const required = tiles.filter(tile => tile.required);
   // The week selector sits below the rings and counts toward launch readiness.
   const checks=phase===2 ? [...required,{percent:attention.overview ? 0 : 100}] : required;
-  return { ...summary, tiles, ready: checks.filter(tile => tile.percent === 100).length,
-    required: checks.length, percent: Math.round(checks.reduce((n,tile) => n+tile.percent,0)/checks.length),
+  const ready=checks.filter(tile => tile.percent === 100).length;
+  return { ...summary, tiles, ready,
+    required: checks.length, percent: ready===checks.length?100:Math.min(99,Math.round(checks.reduce((n,tile) => n+tile.percent,0)/checks.length)),
     pendingCount: tiles.reduce((n,tile) => n + (tile.pending || 0),0) };
 }
 
