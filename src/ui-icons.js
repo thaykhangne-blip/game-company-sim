@@ -1,6 +1,12 @@
 // Decorative glyphs use the control's own color so focus, disabled and theme
 // states stay legible. Visible text or the control's aria-label provides its name.
 const paths = {
+  book: 'M12 6C9 4 5 4 2 5v14c3-1 7-1 10 1 3-2 7-2 10-1V5c-3-1-7-1-10 1v14',
+  art: 'M12 22a10 10 0 1 1 10-10c0 3-2 4-4 4h-3q-2 0-1.3 2.1Q15 22 12 22ZM7 10h.5M11 6.8h.5M16 8h.5M18 12h.5',
+  music: 'M9 18V5l12-3v13M9 9l12-3M9 18a3.5 2.8 0 1 1-7 0 3.5 2.8 0 1 1 7 0ZM21 15a3.5 2.8 0 1 1-7 0 3.5 2.8 0 1 1 7 0Z',
+  headphones: 'M3 16v-4a9 9 0 0 1 18 0v4M3 13h3a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2ZM21 13h-3a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2Z',
+  server: 'M4 3h16q2 0 2 2v3q0 2-2 2H4q-2 0-2-2V5q0-2 2-2ZM4 14h16q2 0 2 2v3q0 2-2 2H4q-2 0-2-2v-3q0-2 2-2ZM6 6.5h.1M6 17.5h.1M12 6.5h6M12 17.5h6',
+  sliders: 'M3 7h4m6 0h8M3 17h9m6 0h3M7 7a3 3 0 1 0 6 0 3 3 0 1 0-6 0ZM12 17a3 3 0 1 0 6 0 3 3 0 1 0-6 0Z',
   office: 'M4 7h16q2 0 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9q0-2 2-2ZM8 7V5q0-2 2-2h4q2 0 2 2v2M2 12q10 4 20 0M12 13v3',
   launch: 'M7 7h10c3 0 4 3 5 10 .4 4-3 4-5.5.5L15 16h-6l-1.5 1.5C5 21 1.6 21 2 17 3 10 4 7 7 7ZM6 12h4m-2-2v4m7-2h.1m2.6-2h.1',
   update: 'M3 7l9-5 9 5v10l-9 5-9-5V7Zm0 0 9 5 9-5M12 12v10M7.5 4.5l9 5',

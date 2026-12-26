@@ -2,6 +2,13 @@ import { ASP } from './feature-areas.js';
 import { technologyGroups } from './game-technology.js';
 import { runtime } from './state.js';
 import { esc } from './utils.js';
+import { uiIcon } from './ui-icons.js';
+
+export function featurePanelSummary(icon,label,badge,summary,editing) {
+  return '<summary><span><strong>'+uiIcon(icon)+esc(label)+'<em>'+esc(badge)+'</em></strong>'+
+    '<small>'+esc(summary)+'</small></span><b><span class="panel-action">'+(editing?'Configure':'View')+
+    '</span><span class="rnd-nav-chevron" aria-hidden="true"></span></b></summary>';
+}
 
 const titles = {audio:'Audio & Music',tech:'Game Technology',comm:'Community & Support'};
 function catalogArea(state) {

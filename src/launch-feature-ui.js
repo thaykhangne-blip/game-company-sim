@@ -48,8 +48,8 @@ function launchGroups(state,areas) {
       const tile=tiles.get(area.key);
       return '<section class="feature-group launch-feature-category" data-feature-area="'+area.key+
         '" data-feature-group="'+area.key+'" id="catalog-'+area.key+'" aria-label="'+esc(area.name)+'"'+
-        (area.key===selected?'':' hidden')+'>'+launchArea(area,tile)+(panels[area.key]||'')+
-          aspectPanels(state,area.key,{area,editing:state.ph===0})+'</section>';
+        (area.key===selected?'':' hidden')+'>'+launchArea(area,tile)+
+          aspectPanels(state,area.key,{area,editing:state.ph===0,panels})+'</section>';
     }).join('');
 }
 export function launchManagerPicks(state) {

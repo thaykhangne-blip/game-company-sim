@@ -1,3 +1,5 @@
+import { chooseFeatureArea } from './feature-area-ui.js';
+import { orderFeature } from './feature-orders-ui.js';
 import { isFeatureUpdate } from './feature-production.js';
 import { aspectScore, plannedAspectFeatures } from './aspect-features.js';
 import { updateSetupView } from './update-setup-ui.js';
@@ -355,7 +357,6 @@ function liveUpdateProgressCard(state, entry) {
   if (!update) return projectProgressRow(entry);
   const job = state.jobs?.['u:' + update.id];
   const stages = job?.stages || update.production?.stages;
-  const featureProduction=job?.featureProduction || !job && isFeatureUpdate(update.type);
   const pending = !!entry.pending;
   return '<details class="live-work-progress-card" data-live-work-key="' + esc(entry.key) +
     '" data-live-project-detail="' + update.id + '" data-detail-key="live:update:' + update.id +
@@ -364,9 +365,9 @@ function liveUpdateProgressCard(state, entry) {
     '<span class="live-work-bar" role="progressbar" aria-valuenow="' + entry.percent +
     '" aria-valuemin="0" aria-valuemax="100"><i style="width:' + entry.percent + '%"></i></span>' +
     '<small class="' + (pending ? 'bad' : 'mu') + '">' + esc(entry.status) + '</small>' +
-    '<span class="live-work-progress-hint">'+(featureProduction?'View progress':'Choose the next step')+'</span></summary>' +
+    '<span class="live-work-progress-hint">Choose the next step</span></summary>' +
     '<div class="live-work-progress-stages">' + (stages ? stageView(job || {
-      ...update.production, featureProduction, prog: update.production.need, designGroup: 'update:' + update.type
+      ...update.production, prog: update.production.need, designGroup: 'update:' + update.type
     }, 'update:' + update.id) : '<p class="mu">Production stages are unavailable.</p>') +
     '</div></details>';
 }
@@ -418,30 +419,25 @@ function eventWorkspace(state) {
 }
 function liveContentWorkspace(state, category) {
   if (category === 'events') return eventWorkspace(state);
-  const isCosmetic = category === 'cosmetics';
-  const active = liveProjectReadiness(state).groups[category].filter(entry => entry.type !== 'banner');
-  const title = isCosmetic ? 'Cosmetics' : 'In production';
-  const action = isCosmetic ? 'cosmetic' : 'feature';
-  const canCommission = canCommissionForRelease(state,action);
-  return '<section class="c live-content-workspace" data-live-category="' + category + '">' +
-    (!isCosmetic ? featureCards(active) : '') +
-    (active.length || isCosmetic ? '<div class="workspace-header"><h3>' + title + '</h3>' + (isCosmetic && !postProduction(state) ?
+  if (category === 'features')
+    return '<section class="c live-content-workspace" data-live-category="features">'+featureCards()+'</section>';
+  const active = liveProjectReadiness(state).groups.cosmetics;
+  const published = (state.updates || []).filter(update => update.type === 'cosmetic' && update.done).reverse();
+  const canCommission = canCommissionForRelease(state,'cosmetic');
+  return '<section class="c live-content-workspace" data-live-category="cosmetics">' +
+    '<div class="workspace-header"><h3>Cosmetics</h3>' + (!postProduction(state) ?
       '<button type="button" class="bt on" onclick="openLiveProject(\'commission\',0,\'cosmetic\')"' +
       (canCommission ? '' : ' disabled') + '>+ Commission cosmetic</button>' : '') + '</div>' +
     (active.length ? '<div class="live-work-list">' + active.map(entry => liveUpdateProgressCard(state, entry)).join('') +
-      '</div>' : '<p class="mu">Nothing in production yet.</p>') : '') +
-    (isCosmetic && !postProduction(state) ? updatesScreen({ includePlans: false, compact: true, embedded: true,
+      '</div>' : '<p class="mu">Nothing in production yet.</p>') +
+    (!postProduction(state) ? updatesScreen({ includePlans: false, compact: true, embedded: true,
       types: ['cosmetic'], includeFeatures: false }) : '') +
-    (isCosmetic ? (() => {
-      const published = (state.updates || []).filter(update =>
-        update.type === 'cosmetic' && update.done).slice().reverse();
-      return published.length ? '<details class="workspace-panel live-cosmetics-history">' +
-        '<summary>Released cosmetics (' + published.length + ')</summary>' +
-        published.slice(0,6).map(update =>
-          '<p class="mu">✓ ' + esc(update.name) + ' · ' + esc(update.completed || 'Released') + '</p>').join('') +
-        (published.length > 6 ? '<p class="mu">+' + (published.length-6) +
-          ' older items in the release history.</p>' : '') + '</details>' : '';
-    })() : '') + '</section>';
+    (published.length ? '<details class="workspace-panel live-cosmetics-history">' +
+      '<summary>Released cosmetics (' + published.length + ')</summary>' +
+      published.slice(0,6).map(update =>
+        '<p class="mu">✓ ' + esc(update.name) + ' · ' + esc(update.completed || 'Released') + '</p>').join('') +
+      (published.length > 6 ? '<p class="mu">+' + (published.length-6) +
+        ' older items in the release history.</p>' : '') + '</details>' : '')+'</section>';
 }
 
 function liveImprovementsScreen(state) {
@@ -488,6 +484,12 @@ function liveImprovementsScreen(state) {
 
 // Compatibility helper for the old card and progress actions. They now route to
 // dedicated Live tabs, except QA which now lives inside Release Planner.
+function showFeatureArea(area) {
+  const {ui}=runtime.S;
+  ui.featureArea=area;
+  if(ui.featureFilters)delete ui.featureFilters[area];
+}
+
 function openLiveProject(action, id = 0, type = '') {
   if ((action==='commission' || action==='commission-roster') && postProduction(runtime.S)) return false;
   if(action==='pending'){
@@ -502,6 +504,8 @@ function openLiveProject(action, id = 0, type = '') {
   const jump = selector => {
     const node = document.querySelector?.(selector);
     if (!node) return false;
+    const group=node.closest?.('[data-feature-group]');
+    if(group?.hidden)chooseFeatureArea(group.dataset.featureGroup);
     if ('open' in node) node.open = true;
     node.scrollIntoView?.({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
     return true;
@@ -539,7 +543,7 @@ function openLiveProject(action, id = 0, type = '') {
     // Legacy shortcuts now jump to the catalog instead of reopening the
     // removed Quality patch / Story chapter commission drawer.
     if (['patch', 'chapter', 'feature'].includes(type)) {
-      if(type!=='feature')runtime.S.ui.featureArea=type==='patch'?'tech':'story';
+      if(type!=='feature')showFeatureArea(type==='patch'?'tech':'story');
       selectLiveTab('features');
       const selector = type === 'patch' ? '[data-live-feature="quality-patch"]' :
         type === 'chapter' ? '[data-live-feature="story-chapter"]' : '.live-feature-catalog';
@@ -555,6 +559,7 @@ function openLiveProject(action, id = 0, type = '') {
     if (!Number.isSafeInteger(id) || id <= 0) return false;
     const update = (runtime.S.updates || []).find(item => item.id === id);
     if (!update) return false;
+    if(isFeatureUpdate(update.type))showFeatureArea(orderFeature(update).group);
     selectLiveTab(update.type === 'event' ? 'events' : update.type === 'cosmetic' ? 'cosmetics' : 'features');
     return jump('[data-live-project-detail="' + id + '"]');
   }

@@ -310,12 +310,16 @@ html[data-appearance="light"] #main .live-feature-catalog{--feature-accent:#005e
 #main .live-feature-catalog .live-area[aria-pressed="true"] small{color:inherit}
 #main .live-feature-catalog :is(.live-area,.feature-pick):focus-visible{
   outline:2px solid var(--feature-accent);outline-offset:2px}
-#main .live-feature-picks,#main .live-shipped{
+#main .live-feature-picks{
   display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:14px 0}
 #main .live-feature-picks .bt{font-size:13px;margin:0;padding:7px 11px;white-space:normal}
-#main .live-shipped{font-size:13px;color:var(--mu)}
-#main .live-shipped span{background:var(--pn2);border-radius:8px;padding:6px 10px;color:var(--tx)}
-#main .live-shipped small{color:var(--mu);margin-left:5px}
+#main .feature-table .live-work-bar{margin-top:6px;height:6px;max-width:180px}
+#main .feature-table .feature-job{margin-top:5px;scroll-margin-top:130px}
+#main .feature-table .feature-job>summary{color:var(--feature-accent);font-size:12px;cursor:pointer;font-weight:600;width:fit-content}
+#main .feature-table .feature-job p{font-size:12px;margin:6px 0 0}
+#main .feature-table [data-feature-state="production"] .research-status{color:var(--feature-accent)}
+#main .feature-table :is([data-feature-state="ready"],[data-feature-state="shipped"]) .research-status{
+  color:var(--ok);background:color-mix(in srgb,var(--ok) 9%,transparent)}
 #main .live-feature-catalog .feature-table .feature-source{color:var(--feature-accent);font-weight:600}
 #main .live-feature-catalog .feature-table td .bt{white-space:normal;margin:0;max-width:100%}
 #main .live-feature-catalog .feature-table td .feature-pick{min-width:min(100%,100px)}
@@ -344,6 +348,10 @@ html[data-appearance="light"] #main .live-feature-catalog{--feature-accent:#005e
   #main .live-feature-catalog .feature-table td:nth-child(3){grid-row:3;grid-column:1/-1}
   #main .live-feature-catalog .feature-table td:last-child{max-width:120px;align-self:center}
   #main .live-feature-catalog .feature-table td small{white-space:normal}
+  #main .live-feature-catalog .feature-table tr[data-feature-state] td:nth-child(2){align-self:center}
+  #main .live-feature-catalog .feature-table tr[data-feature-state] td:last-child{max-width:140px}
+  #main .live-feature-catalog .feature-table tr[data-feature-state="shipped"] td:last-child{display:none}
+  #main .live-feature-catalog .feature-table tr[data-feature-state="shipped"] td:nth-child(3){grid-area:2/2;text-align:right}
   #main .live-feature-catalog .feature-table .is-picked{
     background:color-mix(in srgb,var(--ui-active-border) 9%,transparent)}
   #main .live-feature-catalog .feature-table .is-picked td{background:transparent}

@@ -1,16 +1,25 @@
 import { aspectTracks, aspectSelections, aspectPrice, aspectScore, plannedAspectFeatures } from './aspect-features.js';
+import { featurePanelSummary } from './feature-area-ui.js';
 import { developmentCost } from './development-costs.js';
 import { liveFeatureQuote } from './live-feature-plan.js';
 import { canDevelopLive } from './research.js';
 import { researchStep } from './feature-research-ui.js';
 import { esc, $f } from './utils.js';
 
+const icons={
+  gameplay:['launch','trophy','chart','planner','sliders'],
+  story:['globe','book','banners','chat','brief'],
+  art:['art','catalog','update','play','production'],
+  audio:['music','play','sound','sliders','headphones'],
+  tech:['globe','settings','server','bars','qa'],
+  comm:['chat','people','headphones','news','heart']
+};
 const points=value=>Number(value.toFixed(2)).toString();
 export const qualityText=value=>value.toFixed(2).replace(/(\.\d)0$/,'$1');
 
 // Selections share the regular catalog, approval and package paths. Each
 // button quotes the change to the current plan, including integration work.
-export function aspectPanels(state,group,{area,plan,history,editing}){
+export function aspectPanels(state,group,{area,plan,history,editing,panels}){
   const live=state.ph===3;
   if(plan?.updateKind==='hotfix')return '';
   const pending=live?plannedAspectFeatures(state,plan,group):[];
@@ -21,14 +30,18 @@ export function aspectPanels(state,group,{area,plan,history,editing}){
   const score=aspectScore(base,[...pending,...choices]);
   const research=live && editing && !canDevelopLive(state,'feature')?researchStep(state,'feature-lab'):null;
   const capped=score>=5;
-  const table=aspectTracks(group).map(track=>{
+  const technology=panels[group]||'';
+  const table=aspectTracks(group).map((track,index)=>{
     const chosen=track.features.filter(item=>selected.has(item.id));
     const owned=track.features.filter(item=>history?.shipped.has(item.id));
     const active=track.features.filter(item=>history?.active.has(item.id));
     if(!live && !editing && !chosen.length)return '';
     const status=[owned.length && owned.length+' in game',active.length && active.length+' in production',
       chosen.length && chosen.length+' selected'].filter(Boolean).join(' · ');
-    const summary=[...chosen,...active,...owned].map(item=>item.name).join(' · ');
+    const included=[...chosen,...active,...owned];
+    const preview=included.length?included:track.features;
+    const summary=preview.slice(0,3).map(item=>item.name).join(' · ')+
+      (preview.length>3?' · +'+(preview.length-3)+' more':'');
     const cards=track.features.map(item=>{
       const {id,name}=item;
       const picked=selected.has(id);
@@ -58,13 +71,11 @@ export function aspectPanels(state,group,{area,plan,history,editing}){
         '<small>'+detail+'</small></button>';
     }).join('');
     return '<details class="c tech-panel aspect-track" data-aspect-track="'+track.key+
-      '" data-detail-key="aspect:'+(plan?.id||'launch')+':'+track.key+'"><summary><span><strong>'+
-      esc(track.title)+(status?'<em>'+esc(status)+'</em>':'')+'</strong>'+
-      (summary?'<small>'+esc(summary)+'</small>':'')+'</span><b>'+
-      (editing?'Choose':'View')+'<span class="rnd-nav-chevron" aria-hidden="true"></span></b></summary>'+
+      '" data-detail-key="aspect:'+(plan?.id||'launch')+':'+track.key+'">'+
+      featurePanelSummary(icons[group][index],track.title,status||track.features.length+' options',summary,editing)+
       '<div class="tech-options">'+cards+'</div></details>';
   }).join('');
-  if(!table)return '';
+  if(!table)return technology;
   return '<div class="aspect-features" data-aspect-features="'+group+'">'+
     '<div class="aspect-score"><strong>Improvement score</strong><b>'+
     (live && score!==(state.q?.[group]||0)?qualityText(state.q?.[group]||0)+' → ':'')+
@@ -73,5 +84,5 @@ export function aspectPanels(state,group,{area,plan,history,editing}){
     (research?'<div class="workspace-actions">'+research.button+'</div>':
     editing?'<small class="mu">'+(live?'Before release maintenance. ':'')+
       'Each extra feature takes more work and costs more. Gains taper near 5.</small>':'')+
-    table+'</div>';
+    technology+table+'</div>';
 }

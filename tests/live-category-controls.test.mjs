@@ -26,14 +26,15 @@ test('Features includes recurring patch and chapter in catalog without a separat
   assert.match(html, /<table class="feature-table"/);
 });
 
-test('active update progress cards include the stage approval controls with no duplicate lower panel', t => {
+test('commissioned rows retain legacy approval controls without a separate production list', t => {
   const { state } = gameFixture(t, 3);
   state.updates = [{ id: 1, type: 'chapter', name: 'Story chapter', done: false }];
   state.jobs['u:1'] = { prog: 0, need: 20, designGroup: 'update:chapter',
     stages: [{ name: 'Narrative', role: 'des', need: 10, approved: false },
       { name: 'Integration', role: 'eng', need: 10, approved: false }] };
   const html = tab(state, 'features');
-  assert.match(html, /class="live-work-progress-card"/);
+  assert.match(html, /data-live-feature="story-chapter"[^>]+data-feature-state="production"/);
+  assert.doesNotMatch(html,/live-work-progress-card|<h3>In production<\/h3>/);
   assert.match(html, /data-live-project-detail="1"/);
   assert.match(html, /Narrative/);
   assert.match(html, /Integration/);

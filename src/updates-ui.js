@@ -1,3 +1,4 @@
+import { isFeatureUpdate } from './feature-production.js';
 import { projectCash, projectResearch } from './company-resources.js';
 import { developmentCost } from './development-costs.js';
 import { UPDATE_TYPES } from './config.js';
@@ -130,7 +131,7 @@ function updatesScreen({ includePlans = true, compact = false, embedded = false,
   if (state.ph !== 3) return header + '<section class="c empty-state"><h3>Your live development pipeline starts after launch</h3>' +
     '<p>Earn ' + RELEASE_REWARDS.launch + ' RP at launch to start researching new features.</p></section>';
   const updates = Array.isArray(state.updates) ? state.updates : [];
-  const active = updates.filter(update => !update.done), completed = updates.filter(update => update.done).reverse();
+  const active = updates.filter(update => !update.done);
   const rosterResearchAllowed = canDevelopLive(state, 'roster');
   const rosterAllowed = rosterResearchAllowed && canCommissionForRelease(state);
   if (compact) return '<details class="' + (embedded ? 'dashboard-drawer' : 'c dashboard-drawer') +
@@ -146,6 +147,7 @@ function updatesScreen({ includePlans = true, compact = false, embedded = false,
     types.filter(type => ['patch','event','chapter','cosmetic'].includes(type)).map(type =>
       type === 'event' ? eventPresetCards() : type === 'cosmetic' ? cosmeticPresetCards() : updateCard(type)).join('') + '</div>' +
     (includeFeatures ? featureCards() : '') + '</details>';
+  const other=active.filter(update=>!isFeatureUpdate(update.type));
   return header + inlineAdvisor('updates') + '<section class="c workspace-panel"><div class="workspace-stats"><div><span>Released version</span><strong>' +
     esc(currentGameVersion(state)) + '</strong></div><div><span>Research balance</span><strong>' + projectResearch(state) +
     ' RP</strong></div><div><span>Update pipelines</span><strong>' + active.length + ' active</strong></div></div>' +
@@ -159,8 +161,8 @@ function updatesScreen({ includePlans = true, compact = false, embedded = false,
     '<section class="c workspace-panel"><h3>Characters and weapons ' + '' + '</h3>' +
     '<p class="ok">Release reward: +' + RELEASE_REWARDS.character + ' RP per character · +' + RELEASE_REWARDS.weapon + ' RP per weapon</p>' +
     (!rosterResearchAllowed ? researchRequirement('roster') : '') + '<button class="bt" onclick="selectLiveTab(\'roster\')">Open Roster</button></section></div>' +
-    featureCards() + '<header class="workspace-header"><h3>In development</h3></header>' +
-    (active.length ? active.map(updatePipeline).join('') : '<section class="c empty-state"><p>No active projects.</p></section>');
+    featureCards() + (other.length ? '<header class="workspace-header"><h3>In development</h3></header>' +
+      other.map(updatePipeline).join('') : '');
 }
 
 function releasedUpdatesScreen() {

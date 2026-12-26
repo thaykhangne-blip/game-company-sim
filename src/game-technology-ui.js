@@ -5,6 +5,7 @@ import { $, esc, $f } from './utils.js';
 import { R, hud, toggleLaunchFeature } from './ui.js';
 import { pendingReleasePlan } from './release-planning.js';
 import { uiIcon } from './ui-icons.js';
+import { featurePanelSummary } from './feature-area-ui.js';
 import { tiersFor, optionTopic, hasTechnology, tierName } from './technology-research.js';
 import { canDevelopLive, researchStatus } from './research.js';
 import { researchProductionQuote } from './research-progression.js';
@@ -173,8 +174,7 @@ function technologyPanels(state,plan=null,{history=null,areas=null}={}){
     const summary=summaries[id].join(' · ');
     panels[area]='<details class="c tech-panel" data-tech-track="'+branch+'" data-detail-key="tech:'+
       (plan?.id||'launch')+':'+id+'">'+
-      '<summary><span><strong>'+uiIcon(icon)+label+'<em>'+level+'</em></strong><small>'+esc(summary)+'</small></span>'+
-      '<b>'+(editing?'Configure':'View')+'<span class="rnd-nav-chevron" aria-hidden="true"></span></b></summary>'+
+      featurePanelSummary(icon,label,level,summary,editing)+
       (selected.length && editing?'<div class="tech-impact" role="status"><span>Options · '+
         quoteLabel(state,cost,work)+'</span><b>'+benefits.join(' · ')+'</b></div>':'')+
       (error?'<p class="bad" role="alert">'+esc(error)+'</p>':'')+

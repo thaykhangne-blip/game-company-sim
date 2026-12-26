@@ -6,6 +6,9 @@ For the current game state and upcoming work, see the [README](README.md) and [R
 
 ## Unreleased
 
+- All feature groups now use the same expandable cards as Graphics, Sound and Languages. Preview options and see selections under the area’s Improvement score.
+- In live updates, one table per area brings together commissions, progress, ready work, shipped features and available options. Filter by Commissioned or In game, and expand Details to inspect a job.
+
 - Choose 180 features across 30 groups in Production → Features at launch and in live updates. Cards preview spending, work and Improvement points. Extra features in the same area cost more and have diminishing returns near 5.
 - Feature production starts from the approved selections without separate configuration or charges. Ongoing jobs keep paid work, staff assignments and quality tests. Live gains apply once at publication.
 
