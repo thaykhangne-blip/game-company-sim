@@ -252,6 +252,7 @@ test('Training gates prelaunch research and reports purchases and insufficient p
   assert.match(state.ui.researchError, /after the game goes live/);
   assert.equal(state.ui.departmentTab, 'metrics');
   state.ph = 3;
+  state.ui.researchFocus='studio';
   selectTab('research');
   assert.equal(state.ui.departmentTab, 'research');
   assert.equal(researchTopic('events'), true);

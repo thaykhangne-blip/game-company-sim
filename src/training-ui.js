@@ -3,6 +3,8 @@ import { runtime } from './state.js';
 import { esc, n } from './utils.js';
 import { RESEARCH, researchByKey, researchStatus, unlockResearch } from './research.js';
 import { RESEARCH_BRANCHES, researchUnlockBudget, researchProductionQuote } from './research-progression.js';
+import { RESEARCH_COST_STEP } from './research-pricing.js';
+import { featureResearchProgress, featureResearchGroups, studioResearchGroups, researchDestination, researchView } from './research-groups-ui.js';
 import { RELEASE_REWARDS } from './releases.js';
 import { HR_TABS, selectTab } from './navigation.js';
 import { wellbeingScreen, leaveScreen, hrCasesScreen } from './hr-wellbeing-ui.js';
@@ -19,10 +21,7 @@ const UNLOCK_LABELS = {
 };
 const points = value => Number.isFinite(value) ? Math.max(0, value) : 0;
 
-const RESEARCH_FOCUS = ['all', ...RESEARCH_BRANCHES.map(branch => branch.id)];
-const BRANCH_ICONS = { 'feature-design':'🎯', production:'⚙️', roster:'🎭', 'live-operations':'📡', 'game-systems':'🧩',
-  graphics:'🖥️', sound:'🔊', languages:'🌐' };
-const topicBranch = topic => RESEARCH_BRANCHES.find(branch => branch.topics.includes(topic.id));
+const RESEARCH_FOCUS = ['all','features','studio', ...RESEARCH_BRANCHES.map(branch => branch.id)];
 function topicTier(topic, trail = []) {
   if(topic.track)return topic.tier;
   if (trail.includes(topic.id)) return 1;
@@ -30,14 +29,20 @@ function topicTier(topic, trail = []) {
   return Math.max(topic.tier || 1, prerequisites.length ?
     1 + Math.max(...prerequisites.map(entry => topicTier(entry, [...trail,topic.id]))) : 1);
 }
-function researchFocus(state) {
-  const value = state?.ui?.researchFocus;
-  return RESEARCH_FOCUS.includes(value) ? value : 'all';
+function focusResearch(state,value) {
+  state.ui.researchFocus=value;
+  const {studio,area}=researchView(state);
+  if(!studio)state.ui.researchArea=area;
+  state.ui.researchMessage='';
+  state.ui.researchError='';
 }
 function setResearchFocus(value) {
-  if (runtime.S?.ph!==3 || !RESEARCH_FOCUS.includes(value) || !runtime.S.ui) return false;
-  runtime.S.ui.researchFocus = value;
+  const state=runtime.S;
+  if (state?.ph!==3 || !RESEARCH_FOCUS.includes(value) || !state.ui) return false;
+  focusResearch(state,value);
   R();
+  const selector=value.startsWith('area-')?'[data-lab-area="'+value.slice(5)+'"]':'[data-lab-view="'+value+'"]';
+  document.querySelector(selector)?.focus?.({preventScroll:true});
   return true;
 }
 
@@ -45,15 +50,22 @@ function setResearchFocus(value) {
 // The player still reviews the cost and buys it on the ordinary research card.
 export function openReleaseResearch(id) {
   const state=runtime.S;
-  const topic=RESEARCH.find(entry=>entry.id===id);
+  const topic=researchByKey(id);
   if (!topic || state?.ph!==3 || !state.ui || runtime.modalOpen) return false;
-  const branch=topicBranch(topic);
-  if (topic.track || researchFocus(state)!=='all') state.ui.researchFocus=branch?.id || 'all';
+  focusResearch(state,researchDestination(topic));
   selectTab('research');
   const card=document.querySelector('[data-research-topic="'+topic.id+'"]');
   if (card) {
+    const group=card.closest?.('details.lab-group');
+    // Reveal immediately so a transitioning, hidden details panel doesn't
+    // swallow focus when following an Advisor or prerequisite link.
+    if(group){
+      group.setAttribute('data-reveal','');
+      group.open=true;
+    }
     card.tabIndex=-1;
     card.focus({preventScroll:true});
+    group?.removeAttribute('data-reveal');
     card.scrollIntoView({block:'center',behavior:state.settings?.reducedMotion?'instant':'smooth'});
   }
   return true;
@@ -79,24 +91,6 @@ function projectedEfficiency(state) {
         '</small></div>';
     }).join('') + '</div></section>';
 }
-function branchSelector(state, statuses, focus) {
-  return '<div class="research-lab-branch-grid" role="group" aria-label="Research specializations">' +
-    [['all','All disciplines',RESEARCH,'🧪'],...RESEARCH_BRANCHES.map(branch =>
-      [branch.id,branch.name,RESEARCH.filter(topic => branch.topics.includes(topic.id)),branch.icon||BRANCH_ICONS[branch.id]])]
-      .map(([id,label,topics,icon]) => {
-        const completed = topics.filter(topic => state.research?.unlocked?.[topic.id] === true).length;
-        const progress = topics.length ? Math.round(completed/topics.length*100) : 0;
-        return '<button type="button" class="research-lab-branch' + (focus === id ? ' is-active' : '') +
-          '" aria-pressed="' + (focus===id) + '" onclick="setResearchFocus(\'' + id + '\')">' +
-          '<span class="research-lab-branch-heading"><span>' + icon + ' ' + label +
-          '</span><strong>' + completed + '/' + topics.length + '</strong></span>' +
-          '<span class="research-lab-branch-track"><i style="width:' + progress + '%"></i></span>' +
-          '<small>' + progress + '% researched · ' +
-          topics.filter(topic=>researchStatus(state,topic.id).available).length+' ready</small></button>';
-      }).join('') + '</div>';
-}
-
-
 export function researchCard(state, topic, prerequisiteAction='') {
   const status = researchStatus(state, topic.id);
   const budget = researchUnlockBudget(state, topic.id, RESEARCH);
@@ -138,55 +132,37 @@ export function researchCard(state, topic, prerequisiteAction='') {
       '</button>' : '<span class="research-compact-check" aria-label="Completed">✓</span>')) + '</article>';
 }
 
-function researchSection(id, title, note, entries, state) {
-  if (!entries.length) return '';
-  return '<section class="research-compact-section" aria-labelledby="' + id + '">' +
-    '<header class="workspace-header"><div><h3 id="' + id + '">' + title +
-    '</h3>' + (note ? '<p class="mu">' + note + '</p>' : '') +
-    '</div><span class="research-status">' +
-    entries.length + '</span></header><div class="research-compact-list">' +
-    entries.map(topic => researchCard(state, topic)).join('') + '</div></section>';
-}
-
 function researchScreen(embedded=false) {
   const state = runtime.S;
   if(state.ph!==3)return '<section class="c empty-state"><h3>Available after launch</h3>'+
     '<p>Earn '+RELEASE_REWARDS.launch+' RP when your game goes live.</p></section>';
   const balance = points(state.research?.points);
-  const focus = researchFocus(state);
-  const completedTotal = RESEARCH.filter(topic => state.research?.unlocked?.[topic.id] === true).length;
+  const {studio,area}=researchView(state);
   const earned = points(state.research?.earned);
   const invested = Math.max(0, earned - balance);
-  const visibleTopics = focus === 'all' ? RESEARCH :
-    RESEARCH.filter(topic => topicBranch(topic)?.id === focus);
-  const statuses = visibleTopics.map(topic => ({ topic, status: researchStatus(state, topic.id) }));
-  const completed = statuses.filter(entry => entry.status.unlocked).map(entry => entry.topic);
-  const ready = statuses.filter(entry => entry.status.available)
-    .sort((a,b) => topicTier(a.topic)-topicTier(b.topic) || a.status.cost-b.status.cost)
-    .map(entry => entry.topic);
-  const next = statuses.filter(entry => !entry.status.unlocked && !entry.status.available)
-    .sort((a, b) => a.status.missing.length - b.status.missing.length ||
-      topicTier(a.topic)-topicTier(b.topic) || a.status.cost - b.status.cost).map(entry => entry.topic);
+  const groups=featureResearchProgress(state);
+  const upgrades=RESEARCH.filter(topic=>!topic.track);
+  const learned=groups.reduce((sum,group)=>sum+group.count,0);
+  const completed=upgrades.filter(topic=>researchStatus(state,topic.id).unlocked).length;
+  const viewButton=(id,label,active,count,total)=>
+    '<button type="button" class="bt" data-lab-view="'+id+'" aria-pressed="'+active+
+    '" onclick="setResearchFocus(\''+id+'\')">'+label+' <span>'+count+'/'+total+'</span></button>';
   return (embedded ? '' : '<header class="workspace-header research-lab-header"><div><h2>🔬 R&D Lab / Research</h2>' +
-    '</div>' +
-    '<span class="workspace-phase">Active laboratory</span></header>') +
-    '<section class="c research-compact-overview"><div class="research-compact-heading">' +
-    '<div><h3>Technology portfolio</h3></div>' +
-    '<div class="research-points-balance"><strong>' + n(projectResearch(state)) + ' RP</strong><span>Available research points</span></div></div>' +
-    '<div class="research-compact-stats"><span><b>' + completedTotal + '/' + RESEARCH.length +
-      '</b> technologies unlocked</span>' +
-      '<span><b>' + n(invested) + '</b> RP invested</span>' +
-      '<span><b>' + n(earned) + '</b> RP earned</span>' +
-      '<span><b>' + statuses.filter(entry => entry.status.available).length + '</b> ready in view</span></div>' +
-    '<p class="mu research-cost-rule">Each purchase adds 5 RP to remaining costs.</p>' +
+    '</div></header>') +
+    '<section class="live-feature-catalog research-lab" aria-label="Research specializations">'+
+    '<div class="lab-toolbar"><div class="lab-views" role="group" aria-label="Research type">'+
+    viewButton('features','Features',!studio,learned,RESEARCH.length-upgrades.length)+
+    viewButton('studio','Studio research',studio,completed,upgrades.length)+'</div>'+
+    '<div class="lab-balance"><strong title="Available research points">'+projectResearch(state).toLocaleString('en-US')+
+    ' RP available</strong><small>Each purchase adds '+RESEARCH_COST_STEP+' RP to remaining costs.</small></div>'+
+    inlineAdvisor('research')+'</div>'+
     (state.ui?.researchError ? '<p class="bad" role="alert">' + esc(state.ui.researchError) + '</p>' : '') +
     (state.ui?.researchMessage ? '<p class="ok" role="status">' + esc(state.ui.researchMessage) + '</p>' : '') +
-    '</section>' + branchSelector(state, statuses, focus) +
-    projectedEfficiency(state) + inlineAdvisor('research') +
-    researchSection('research-ready', 'Ready to research', '', ready, state) +
-    researchSection('research-upcoming', 'Technology roadmap',
-      '', next, state) +
-    researchSection('research-complete', 'Completed', '', completed, state);
+    (studio?studioResearchGroups(state,researchCard):featureResearchGroups(state,area,groups))+
+    '<details class="lab-portfolio" data-detail-key="lab:portfolio"><summary>Technology portfolio · '+
+    (learned+completed)+'/'+RESEARCH.length+' unlocked</summary>'+
+    '<p class="mu">'+n(invested)+' RP invested · '+n(earned)+' RP earned</p>'+
+    projectedEfficiency(state)+'</details></section>';
 }
 function trainingScreen(embedded=false) {
   const selected = runtime.S.ui?.trainingTab;

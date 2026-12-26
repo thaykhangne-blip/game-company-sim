@@ -51,6 +51,7 @@ test('Release Polish methods is one research card with exactly four purchasable 
 test('Research card shows level, correct next RP price and maximum 4/4',t=>{
   const {state}=gameFixture(t,3);
   state.research.points=400;state.research.earned=400;
+  state.ui.researchFocus='studio';
   let html=researchScreen();
   assert.match(html,/data-research-topic="release-polish-methods"/);
   assert.match(html,/data-research-level="0"/);

@@ -251,6 +251,7 @@ function firstUpdate(s,decision) {
     ]) {
       const {unlocked,topic,cost} = researchStatus(s,id);
       if (!unlocked) return department(s,'development','research') ||
+        (s.ui.researchFocus!=='studio' && prompt(action("setResearchFocus('studio')"),'Open Studio research')) ||
         prompt(action("researchTopic('"+id+"')"),'Unlock '+topic.name,cost+' RP · '+reason);
     }
     if (s.ui.tab !== 'ceo') return prompt(nav('ceo'),'Open CEO Office');
@@ -325,6 +326,8 @@ export function resolveTarget(step) {
   const menu = closed.at(-1);
   const summary = menu.querySelector(':scope > summary');
   if (menu.matches('[data-department-nav]')) return {target:summary,title:'Open Departments'};
+  if (menu.matches('[data-research-branch]'))
+    return {target:summary,title:'Open '+summary.querySelector('.lab-title').textContent};
   if (menu.matches('.subnav-dropdown')) {
     const group = summary.getAttribute('aria-label').split(',')[0];
     return {target:summary,title:'Open '+group};

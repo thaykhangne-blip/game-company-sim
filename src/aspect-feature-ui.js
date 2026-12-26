@@ -1,5 +1,5 @@
 import { aspectFeature, aspectTracks, aspectSelections, aspectPrice, aspectScore, plannedAspectFeatures } from './aspect-features.js';
-import { featurePanelSummary } from './feature-area-ui.js';
+import { featurePanelSummary, aspectIcons } from './feature-area-ui.js';
 import { developmentCost } from './development-costs.js';
 import { liveFeatureQuote } from './live-feature-plan.js';
 import { canDevelopLive } from './research.js';
@@ -8,14 +8,6 @@ import { tierBadge, studyRows } from './feature-tier-ui.js';
 import { researchStep } from './feature-research-ui.js';
 import { esc, $f } from './utils.js';
 
-const icons={
-  gameplay:['launch','trophy','chart','planner','sliders'],
-  story:['globe','book','banners','chat','brief'],
-  art:['art','catalog','update','play','production'],
-  audio:['music','play','sound','sliders','headphones'],
-  tech:['globe','settings','server','bars','qa'],
-  comm:['chat','people','headphones','news','heart']
-};
 const points=value=>Number(value.toFixed(2)).toString();
 export const qualityText=value=>value.toFixed(2).replace(/(\.\d)0$/,'$1');
 
@@ -84,7 +76,7 @@ export function aspectPanels(state,group,{area,plan,history,editing,panels}){
         retained:topic=>included.some(item=>item.id===topic.features[0])});
     return '<details class="c tech-panel aspect-track" data-aspect-track="'+track.key+
       '" data-detail-key="aspect:'+(plan?.id||'launch')+':'+track.key+'">'+
-      featurePanelSummary(icons[group][index],track.title,badge,summary,editing)+
+      featurePanelSummary(aspectIcons[group][index],track.title,badge,summary,editing)+
       (basic?'<section class="study-tier"><div class="tier-heading"><strong>Basic</strong></div>'+
         '<div class="tech-options">'+basic+'</div></section>':'')+sets+'</details>';
   }).join('');

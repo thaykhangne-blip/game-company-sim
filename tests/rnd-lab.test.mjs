@@ -59,6 +59,7 @@ test('legacy HR Research saves open R&D Lab Research without losing saved prefer
 test('research portfolio exposes branch choices, future effects and a read-only affordability roadmap',t=>{
   const {state,fields}=gameFixture(t,3);
   state.research.points=state.research.earned=95;
+  state.ui.researchFocus='studio';
   const before=structuredClone(state);
   const html=researchScreen();
   for(const name of ['Adaptive build pipeline','Reusable asset library','Event orchestration',
@@ -66,14 +67,15 @@ test('research portfolio exposes branch choices, future effects and a read-only 
     'Remaining path','Research specializations','Technology portfolio']){
     assert.match(html,new RegExp(name));
   }
-  assert.equal((html.match(/data-research-topic=/g)||[]).length,RESEARCH.length);
+  assert.equal((html.match(/data-research-topic=/g)||[]).length,RESEARCH.filter(topic=>!topic.track).length);
   assert.doesNotMatch(html, /research-lab-recommendation|NEXT RESEARCH PATH|AVAILABLE NOW|Remaining path total/);
   assert.deepEqual(state,before,'research preview must not touch save state');
   selectTab('research');
   assert.equal(setResearchFocus('roster'),true);
   assert.equal(runtime.S.ui.researchFocus,'roster');
   assert.match(fields.get('#main').innerHTML,/Combat simulation suite/);
-  assert.doesNotMatch(fields.get('#main').innerHTML,/Event orchestration/);
+  assert.match(fields.get('#main').innerHTML,/data-research-branch="roster"[^>]* open/);
+  assert.doesNotMatch(fields.get('#main').innerHTML,/data-research-branch="live-operations"[^>]* open/);
   assert.equal(setResearchFocus('invalid-focus'),false);
   assert.equal(runtime.S.ui.researchFocus,'roster');
   const restored=structuredClone(runtime.S);

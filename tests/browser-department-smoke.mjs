@@ -582,6 +582,20 @@ try {
   })()`);
   assert.deepEqual(researchLink,[2,'research','roster-expansion',true],
     'Distinct CEO links and the exact missing research card without buying it');
+  const lab=await evaluate(`(() => {
+    const get=selector=>document.querySelector(selector);
+    const rosterOpen=get('[data-research-branch="roster"]').open;
+    window.runtime.S.research={earned:500,points:500,unlocked:{}};
+    window.openReleaseResearch('learn-qhd');
+    const topic=document.activeElement.dataset.researchTopic;
+    get('[data-research-tech="learn-qhd"]').click();
+    const panel=get('[data-research-track="graphics"]');
+    const progress=[...panel.querySelectorAll('.lab-tier-meter strong')].map(el=>el.textContent);
+    return {rosterOpen,topic,progress,open:panel.open,visible:!!panel.querySelector('.tier-learned').offsetWidth,
+      locked:!get('[data-research-tech="learn-uhd"]'),fit:panel.scrollWidth<=panel.clientWidth+1};
+  })()`);
+  assert.deepEqual(lab,{rosterOpen:true,topic:'learn-qhd',progress:['1/4','0/5','0/5'],
+    open:true,visible:true,locked:true,fit:true},'Research shortcuts reveal the study and the group stays open after learning');
   const study=await evaluate(`(() => {
     const s=window.runtime.S, plan=s.releasePlans.find(p=>p.status==='draft');
     s.research={earned:500,points:500,unlocked:{}};
