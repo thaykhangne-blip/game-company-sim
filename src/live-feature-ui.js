@@ -1,3 +1,7 @@
+import { catalogFinder } from './catalog-finder.js';
+import { selectionReview } from './feature-review-ui.js';
+import { researchGoal } from './research-guide.js';
+import { postProduction } from './production-phase.js';
 import { featureOrders, orderRows, shippedRow } from './feature-orders-ui.js';
 import { aspectSelections } from './aspect-features.js';
 import { aspectPanels } from './aspect-feature-ui.js';
@@ -15,7 +19,7 @@ import { canDevelopFeature, requiredResearch } from './research.js';
 import { featureResearchDrawer, researchStep } from './feature-research-ui.js';
 import { recurringCommissionsInPlan } from './live-recurring-features.js';
 import { canPickFeatures, featureBlocker, featureHistory, featurePriority, featureSelectionQuote,
-  liveFeatureById, liveFeatureQuote, packagedFeatures, toggleFeaturePick } from './live-feature-plan.js';
+  liveFeatureById, liveFeatureLimit, liveFeatureQuote, packagedFeatures, toggleFeaturePick } from './live-feature-plan.js';
 
 const points=value=>Number(value.toFixed(2));
 function toggleLiveFeature(planId,id) {
@@ -114,6 +118,7 @@ function featureRow(context,feature,category) {
   const closed=plan && plan.status!=='draft';
   const excluded=plan?.updateKind==='hotfix' && type!=='patch';
   const pick=editing && isFeature;
+  const full=pick && context.full && !chosen;
   const researchId=feature.research || (isFeature && state.research?.unlocked?.['feature-lab']
     ? featureTopic(id)?.id : requiredResearch(type));
   const needsStudy=category==='locked' && !excluded && !needsParent && !closed && researchId;
@@ -121,17 +126,20 @@ function featureRow(context,feature,category) {
     context.steps.set(researchId,researchStep(state,researchId));
   const step=needsStudy && context.steps.get(researchId);
   const blocker=step || !isFeature?'':featureBlocker(state,plan,feature,history);
-  const canStart=plan && !closed && !excluded && !blocker && (!isFeature || !repeated) &&
+  const canStart=plan && !closed && !excluded && !full && !blocker && (!isFeature || !repeated) &&
     (pick || canCommissionForRelease(state,type) && projectCash(state)>=quote.cost);
   const status=chosen?'Selected':excluded?'Feature updates only':needsParent?'Prerequisite':
-    step?'Research required':closed?'Production closed':blocker?'Locked':
+    step?'Research required':closed?'Production closed':full?'All slots filled':blocker?'Locked':
     !pick && plan && !canCommissionForRelease(state,type)?'Approve CEO Brief':
     !pick && projectCash(state)<quote.cost?'Insufficient funds':'Available';
   const note=needsParent?'Release '+parent.name+' first':step?step.label:!closed && !excluded?blocker:'';
   const hint=step?.shortfall?'Need '+step.shortfall+' more RP':
-    step?.steps>1?step.steps+' research steps left':'';
-  const action=closed || excluded || needsParent?'<span class="mu">—</span>':
-    step && !chosen?step.button:
+    step?.steps>1?step.steps+' research steps left · '+step.total+' RP total':'';
+  const action=needsParent && !closed && !excluded?
+    '<button type="button" class="catalog-link" onclick="showFeature(\''+parent.id+'\')">View prerequisite</button>':
+    closed || excluded?'<span class="mu">—</span>':
+    step && !chosen?step.button+(step.steps>1?
+      '<button type="button" class="catalog-link" onclick="trackResearch(\''+researchId+'\')">Track path</button>':''):
     pick?'<button type="button" class="bt feature-pick" '+(feature.aspectTrack?'data-remove-aspect':'data-pick-feature')+'="'+id+
       '" aria-pressed="'+chosen+'" aria-label="'+(chosen?'Remove ':'Select ')+esc(feature.name)+
       '" onclick="toggleLiveFeature('+plan.id+',\''+id+'\')"'+(!canStart&&!chosen?' disabled':'')+'>'+
@@ -189,10 +197,12 @@ function featureCards() {
   const picks=new Set(plan?.featurePicks||[]);
   const area=plan?.updateKind==='hotfix'?'tech':
     catalogArea(state);
-  const context={state,plan,history,picks,editing,...featureOrders(state),steps:new Map(),panels:technologyPanels(state,plan,{history}),configured:new Map(quote.selected.map(item=>[item.id,item]))};
+  const packaged=packagedFeatures(state,plan).length;
+  const full=editing && picks.size+packaged>=liveFeatureLimit;
+  const context={state,plan,history,picks,editing,full,remaining:quote.limit-quote.cost,
+    ...featureOrders(state),steps:new Map(),panels:technologyPanels(state,plan,{history,full}),
+    configured:new Map(quote.selected.map(item=>[item.id,item]))};
   const groups=LIVE_FEATURE_GROUPS.map(group=>groupView(context,group,group.id===area));
-  const selected=quote.selected.map(item=>'<button class="bt" type="button" aria-label="Remove '+esc(item.name)+
-    '" onclick="toggleLiveFeature('+plan.id+',\''+item.id+'\')">'+esc(item.name)+' ×</button>').join('');
   return '<section class="live-feature-catalog" data-live-project-type="feature">'+
     '<div class="workspace-header"><h3>Feature catalog</h3><div class="workspace-actions">'+
     '<button type="button" class="bt" onclick="selectLiveTab(\'releases\')">Release Planner</button>'+
@@ -201,12 +211,13 @@ function featureCards() {
     (editing?'<div class="launch-quote" role="status" aria-live="polite">'+
       '<span>New selections<b>'+picks.size+'</b></span><span>Cost on approval<b'+(quote.cost>quote.limit?' class="bad"':'')+'>'+
       $f(quote.cost)+'</b></span><span>Workload<b>'+points(quote.work)+' WP</b></span>'+
-      '<span>Already packaged<b>'+packagedFeatures(state,plan).length+'</b></span></div>':'')+
-    (editing && selected?'<div class="live-feature-picks">'+selected+'</div>':'')+
+      '<span>Already packaged<b>'+packaged+'</b></span></div>':'')+
+    (editing?selectionReview(state,plan,quote,quote.limit):'')+
     (!plan?'<p class="workspace-notice">Choose features in an update. '+
       '<button type="button" class="bt" onclick="openNewLiveUpdate()">Create new update</button></p>':'')+
     (quote.error || state.ui?.updateError?'<p class="bad" role="alert">'+esc(state.ui?.updateError||quote.error)+'</p>':'')+
-    (plan?.updateKind==='hotfix'?'':featureResearchDrawer(state))+
+    (plan?.updateKind==='hotfix'?'':catalogFinder('live')+
+      (postProduction(state)?'':researchGoal(state))+featureResearchDrawer(state))+
     '<div class="live-feature-areas" role="group" aria-label="Feature category">'+groups.map(row=>row.button).join('')+
     '</div>'+groups.map(row=>row.panel).join('')+'</section>';
 }

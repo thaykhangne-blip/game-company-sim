@@ -13,7 +13,7 @@ export const qualityText=value=>value.toFixed(2).replace(/(\.\d)0$/,'$1');
 
 // Selections share the regular catalog, approval and package paths. Each
 // button quotes the change to the current plan, including integration work.
-export function aspectPanels(state,group,{area,plan,history,editing,panels}){
+export function aspectPanels(state,group,{area,plan,history,editing,panels,remaining=Infinity,full=false}){
   const live=state.ph===3;
   if(plan?.updateKind==='hotfix')return '';
   const pending=live?plannedAspectFeatures(state,plan,group):[];
@@ -27,6 +27,9 @@ export function aspectPanels(state,group,{area,plan,history,editing,panels}){
   const research=studying && !lab?researchStep(state,'feature-lab'):null;
   const capped=score>=5;
   const technology=panels[group]||'';
+  // Rank only choices that can actually be added now. Use the incremental
+  // score and workload on this draft, including integration and efficiency.
+  let best=null;
   const table=aspectTracks(group).map((track,index)=>{
     const chosen=track.features.filter(item=>selected.has(item.id));
     const owned=track.features.filter(item=>history?.shipped.has(item.id));
@@ -46,19 +49,24 @@ export function aspectPanels(state,group,{area,plan,history,editing,panels}){
       const existing=history?.active.get(id);
       const shipped=history?.shipped.has(id);
       if(!live && !editing && !picked)return '';
-      const enabled=editing && !existing && !shipped && (!live || lab);
+      const enabled=editing && !existing && !shipped && (!live || lab) && (!full || picked);
       const attr=live?'data-pick-feature':'data-feature';
       const action=live?"toggleLiveFeature("+plan?.id+",'"+id+"')":"toggleLaunchFeature('"+id+"')";
       // Picked cards show their share of the approved total in selection
       // order. Unpicked cards preview the next addition to this area.
       const count=picked?choices.indexOf(item):choices.length;
       let detail=shipped?'In game':existing?(existing.ready?'Ready for release':'In production'):
-        research?research.label:!editing?(live?'Planning closed':'Included at launch'):'';
+        research?'Requires Feature laboratory':full && !picked?'All slots filled':!editing?(live?'Planning closed':'Included at launch'):'';
       if(!detail){
         const price=live?liveFeatureQuote(state,item,count):aspectPrice(item,count);
         const cost=live?price.cost:developmentCost(state,price.cost);
         const before=[...pending,...choices.slice(0,count)];
         const delta=aspectScore(base,[...before,item])-aspectScore(base,before);
+        if(enabled && !picked && cost<=remaining && delta>0){
+          const rate=delta/price.need;
+          if(!best || rate>best.rate || rate===best.rate && cost<best.cost)
+            best={id,name,rate,cost,delta,work:price.need};
+        }
         detail=$f(cost)+' · '+points(price.need)+' WP';
         detail+='<span class="aspect-gain">'+(delta?'+'+points(delta)+' pts':capped?'At maximum':'&lt;0.01 pts')+'</span>';
       }
@@ -71,16 +79,27 @@ export function aspectPanels(state,group,{area,plan,history,editing,panels}){
     };
     const basic=track.features.filter(item=>!item.researchTier).map(card).join('');
     const sets=!live && !editing?chosen.filter(item=>item.researchTier).map(card).join(''):
-      studyRows(state,tiers,{allowed:studying && lab,
+      studyRows(state,tiers,{allowed:studying && lab,tracking:studying,
         production:topic=>card(aspectFeature(topic.features[0])),
         retained:topic=>included.some(item=>item.id===topic.features[0])});
     return '<details class="c tech-panel aspect-track" data-aspect-track="'+track.key+
       '" data-detail-key="aspect:'+(plan?.id||'launch')+':'+track.key+'">'+
       featurePanelSummary(aspectIcons[group][index],track.title,badge,summary,editing)+
       (basic?'<section class="study-tier"><div class="tier-heading"><strong>Basic</strong></div>'+
-        '<div class="tech-options">'+basic+'</div></section>':'')+sets+'</details>';
+        '<div class="tech-options">'+basic+'</div></section>':'')+
+      (!live && editing && !included.some(item=>item.researchTier)?
+        '<details class="catalog-future" data-detail-key="future:'+track.path+'"><summary>After launch · '+
+        tiers.reduce((sum,tier)=>sum+tier.total,0)+' upgrades</summary>'+sets+'</details>':sets)+'</details>';
   }).join('');
   if(!table)return technology;
+  const core=area?.next;
+  const preferCore=!live && editing && core && core.cost<=remaining && core.points>0 &&
+    (!best || core.points/core.work>=best.rate);
+  const tip=preferCore?'Core features give the most points per WP here.':best?
+    'Best gain per WP · <button type="button" class="catalog-link" onclick="showFeature(\''+best.id+
+    '\')">'+esc(best.name)+'</button> · +'+points(best.delta)+' pts · '+$f(best.cost)+' · '+points(best.work)+' WP':
+    capped?'Score at maximum':full?'Remove a selection to free a slot.':'';
+
   return '<div class="aspect-features" data-aspect-features="'+group+'">'+
     '<div class="aspect-score"><strong>Improvement score</strong><b>'+
     (live && score!==(state.q?.[group]||0)?qualityText(state.q?.[group]||0)+' → ':'')+
@@ -88,6 +107,6 @@ export function aspectPanels(state,group,{area,plan,history,editing,panels}){
     '<div class="aspect-meter" aria-hidden="true"><i style="width:'+score*20+'%"></i></div>'+
     (research?'<div class="workspace-actions"><small>'+esc(research.label)+'</small>'+research.button+'</div>':
     editing?'<small class="mu">'+(live?'Before release maintenance. ':'')+
-      'Each extra feature takes more work and costs more. Gains taper near 5.</small>':'')+
+      (tip||'Each extra feature takes more work and costs more. Gains taper near 5.')+'</small>':'')+
     technology+table+'</div>';
 }

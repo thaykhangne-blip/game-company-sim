@@ -44,6 +44,8 @@ Each launch feature sets part of its category’s starting quality in **Improvem
 
 In **Production → Features**, open any of the six areas to browse its groups. Each of the 30 groups starts with three **Basic** features. For example, open **Gameplay → Practice & trials** to add a combat sandbox. After launch, research the **Feature laboratory**. Each group has three research tiers with three features each. Learn them in any order within a tier. Finishing the set opens the next tier automatically. You can decide which learned features to ship. Each card shows cost, work points and the gain for that area in **Improvements**. Adding more features to the same area increases integration costs and workload. Gains taper as the score approaches 5.
 
+Search **Production → Features** across all six areas. Use the arrow keys and Enter to jump to a choice. **Best gain per WP** highlights an affordable option in the current area. When you switch technology settings, the preview shows the change in cost and work, including any required base feature. Open **Review selections** to check costs and workload by area, jump to a pick or remove it. Live drafts also show remaining budget, slots used and any shortfall for a Major update.
+
 With a Development Manager, use **Add manager picks** in the CEO Brief or Features to fill out the launch package. Experienced managers put more weight on your game’s genre and strategy. You can change their picks before approval.
 
 ## After launch
@@ -62,9 +64,11 @@ Check **CEO Office → Overview** for the selected game’s launch readiness or 
 
 Launch choices stay marked **In game**. Pick additional features from the same groups before approving the update. Their points apply once at publication, before the regular maintenance loss. The catalog previews the combined score, and the release report shows the gains.
 
-The **Features** table puts your selections and commissions first. Filter by status to check progress, review shipped features or see what’s locked. Use the type menu to narrow those results. Learn individual features from their cards, open **Research** to browse all branches, or use a locked row’s **Research** button to buy the next prerequisite at the displayed RP price. Each purchase raises remaining prices by 5 RP. Select the unlocked feature separately to include it in your update.
+The **Features** table puts your selections and commissions first. Filter by status to check progress, review shipped features or see what’s locked. Use the type menu to narrow those results. Use **Quick research** to learn a feature or check its prerequisites without leaving the draft.
 
 In **R&D Lab → Research**, choose a feature area just like in **Production → Features**. Each group shows how many features you’ve learned in Tiers I, II and III. Expand a group to learn a feature or check the prerequisites for the next tier. Find Graphics in Game Technology, Sound in Audio & Music, Languages in Community & Support and Game systems in Gameplay.
+
+Search for a study and choose **Track** to follow one goal per game. Check the next prerequisite and total remaining RP in Research or Features. Each **Learn** action buys one step and raises remaining prices by 5 RP. The estimate updates after each purchase, including those made by managers. Once you’ve learned a feature, use **View in Features** to find it. You decide whether to add it to the draft.
 
 Use **Studio research** for upgrades such as roster expansion, event development and release polish. Open **Technology portfolio** to review your production savings.
 

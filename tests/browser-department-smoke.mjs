@@ -627,6 +627,35 @@ try {
   assert.deepEqual(study,{path:['events','feature-lab','learn-hdr','weather-rendering'],
     points:351,tab:'features',category:'art',unlocked:true,sound:true,open:true,fit:true,untouched:true},
     'Inline research and category filters work on mobile without changing the approved scope');
+  const tracked=await evaluate(`(()=>{
+    const get=selector=>document.querySelector(selector);
+    const s=runtime.S, before=JSON.stringify(s.releasePlans), cash=s.cash;
+    window.openFeatureLab();
+    const input=get('[data-finder="lab"] input');
+    input.value='4K';
+    input.focus();
+    input.dispatchEvent(new Event('input',{bubbles:true}));
+    window.R();
+    const retained=document.activeElement.value;
+    get('.catalog-matches .bt').click();
+    const steps=[];
+    for(let i=0;i<8 && get('[data-goal-next]');i++){
+      const step=get('[data-goal-next]');
+      steps.push(step.dataset.goalNext);
+      step.click();
+    }
+    const goal=get('[data-research-goal]');
+    const fit=goal.scrollWidth<=goal.clientWidth+1;
+    goal.querySelector('[onclick*=showFeature]').click();
+    const target=document.activeElement.dataset.techOption;
+    const focused=get('[data-tech-track=graphics]').open;
+    window.trackResearch('');
+    return {steps,target,fit,focused,retained,area:s.ui.featureArea,
+      same:JSON.stringify(s.releasePlans)===before && cash===s.cash};
+  })()`);
+  assert.deepEqual(tracked,{steps:['learn-qhd','learn-fps90','learn-fsr','learn-uhd'],target:'uhd',
+    retained:'4K',area:'tech',fit:true,focused:true,same:true},
+    'Track a locked study, skip owned prerequisites and reveal its production option without selecting it');
   const socialSwitch=await evaluate(`(async()=>{
     const {startSecondGame}=await import('/src/game-portfolio.js');
     const state=window.runtime.S;

@@ -214,7 +214,7 @@ function setNavigationRenderer(renderer) {
   renderNavigation = typeof renderer === 'function' ? renderer : () => {};
 }
 
-function selectTab(key) {
+function selectTab(key, {previewFeature=false}={}) {
   resetSchedulePage(runtime.S);
   const ui = normalizeNavigation();
   const destination = route(key);
@@ -230,7 +230,9 @@ function selectTab(key) {
   // Reconcile older, already-approved plans on real navigation, not during
   // render or save-file loading. The manager handoff is idempotent and keeps
   // every job in the canonical production/release package models.
-  if(ui.tab==='live' && runtime.S?.ph===3){
+  // Following a research result is a read-only preview. A new unlock can
+  // make a previously blocked manager order possible on a normal tab visit.
+  if(ui.tab==='live' && runtime.S?.ph===3 && !previewFeature){
     const handoff=reconcileApprovedManagerScope(runtime.S);
     if(!handoff.ok) ui.executiveError=handoff.error||
       'Manager production could not be assigned. Review your approved plan.';

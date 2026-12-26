@@ -88,7 +88,7 @@ test('every branch can be researched from Features and tier links keep the curre
   assert.ok(openTechnologyResearch('sound'));
   assert.equal(s.ui.featureResearchBranch,'sound');
   assert.equal(researchTopic('learn-surround'),true);
-  assert.match(html(),/data-research-topic="learn-surround".*?✓ Unlocked/);
+  assert.match(html(),/data-research-topic="learn-surround".*?5\.1 surround ✓.*?View in Features/);
   assert.equal(s.ui.liveTab,'features');
   assert.equal(s.ui.featureArea,'audio');
   assert.equal(s.research.points,497);

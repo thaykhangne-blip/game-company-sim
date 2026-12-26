@@ -3,6 +3,8 @@ import { runtime } from './state.js';
 import { esc, n } from './utils.js';
 import { RESEARCH, researchByKey, researchStatus, unlockResearch } from './research.js';
 import { RESEARCH_BRANCHES, researchUnlockBudget, researchProductionQuote } from './research-progression.js';
+import { catalogFinder } from './catalog-finder.js';
+import { productionLink, researchSuggestion } from './research-guide.js';
 import { RESEARCH_COST_STEP } from './research-pricing.js';
 import { featureResearchProgress, featureResearchGroups, studioResearchGroups, researchDestination, researchView } from './research-groups-ui.js';
 import { RELEASE_REWARDS } from './releases.js';
@@ -123,6 +125,8 @@ export function researchCard(state, topic, prerequisiteAction='') {
         const price = budget.pathCosts.find(entry => entry.id === id)?.cost;
         return '<li>' + esc(required?.name || id) + ' · ' + price + ' RP</li>';
       }).join('') + '</ol></details>' : '') + '</div>' +
+    (status.unlocked && topic.featureId?productionLink(state,topic):!status.unlocked && nextStudy && !prerequisiteAction?
+      '<button type="button" class="catalog-link" onclick="trackResearch(\''+topic.id+'\')">Track</button>':'')+
     (prerequisiteAction || (nextStudy ?
       '<button type="button" class="bt" onclick="openReleaseResearch(\''+nextStudy.id+'\')" '+
       'aria-label="View prerequisite: '+esc(nextStudy.name)+'">View prerequisite</button>' :
@@ -156,6 +160,7 @@ function researchScreen(embedded=false) {
     '<div class="lab-balance"><strong title="Available research points">'+projectResearch(state).toLocaleString('en-US')+
     ' RP available</strong><small>Each purchase adds '+RESEARCH_COST_STEP+' RP to remaining costs.</small></div>'+
     inlineAdvisor('research')+'</div>'+
+    catalogFinder('lab')+researchSuggestion(state,groups,area,studio)+
     (state.ui?.researchError ? '<p class="bad" role="alert">' + esc(state.ui.researchError) + '</p>' : '') +
     (state.ui?.researchMessage ? '<p class="ok" role="status">' + esc(state.ui.researchMessage) + '</p>' : '') +
     (studio?studioResearchGroups(state,researchCard):featureResearchGroups(state,area,groups))+

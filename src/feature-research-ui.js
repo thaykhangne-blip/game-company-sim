@@ -2,7 +2,8 @@ import { projectResearch } from './company-resources.js';
 import { runtime } from './state.js';
 import { $, esc } from './utils.js';
 import { R } from './ui.js';
-import { RESEARCH, researchStatus } from './research.js';
+import { featureGroup, featureResearchProgress } from './research-groups-ui.js';
+import { RESEARCH, researchByKey, researchStatus } from './research.js';
 import { RESEARCH_BRANCHES, researchUnlockBudget } from './research-progression.js';
 import { RESEARCH_COST_STEP } from './research-pricing.js';
 import { researchCard } from './training-ui.js';
@@ -20,8 +21,8 @@ export function researchStep(state,id) {
   const title=shortfall?'Need '+shortfall+' more RP':'Research '+label;
   const button='<button type="button" class="bt feature-research-button" data-research-step="'+step.id+
     '" onclick="researchTopic(\''+step.id+'\')" aria-label="Research '+esc(label)+'" title="'+esc(title)+'"'+
-    (step.available?'':' disabled')+'>Research</button>';
-  return {label,button,shortfall,steps:budget.path.length};
+    (step.available?'':' disabled')+'>Learn · '+step.cost+' RP</button>';
+  return {label,button,shortfall,steps:budget.path.length,total:budget.totalCost};
 }
 
 export function selectFeatureResearch(branch) {
@@ -46,18 +47,25 @@ export function featureResearchDrawer(state) {
     const ready=item.topics.filter(id=>researchStatus(state,id).available).length;
     return '<option value="'+item.id+'"'+(item===branch?' selected':'')+'>'+esc(item.name)+' · '+ready+' ready</option>';
   }).join('');
+  const groups=featureResearchProgress(state,branch.id);
   const cards=branch.topics.map(id=>{
-    const topic=RESEARCH.find(entry=>entry.id===id);
+    const topic=researchByKey(id);
+    if(topic.track){
+      const group=groups.find(item=>item.path===topic.track);
+      return group.tiers[0].studies[0].id===id?featureGroup(state,group,groups.length===1):'';
+    }
     const step=researchStep(state,id);
     const prerequisite=step?.steps>1?'<div class="feature-next-research"><small>Next · '+esc(step.label)+
-      '</small>'+step.button+'</div>':'';
+      '</small>'+step.button+'<button type="button" class="catalog-link" onclick="trackResearch(\''+
+      id+'\')">Track path · '+step.total+' RP</button></div>':'';
     return researchCard(state,topic,prerequisite);
   }).join('');
   return '<details class="feature-research-drawer" data-detail-key="features:research">'+
-    '<summary><strong>Research</strong><span>'+projectResearch(state).toLocaleString('en-US')+
+    '<summary><strong>Quick research</strong><span>'+projectResearch(state).toLocaleString('en-US')+
     ' RP available</span><i class="rnd-nav-chevron" aria-hidden="true"></i></summary>'+
     '<div class="feature-study-controls"><select aria-label="Research group" onchange="selectFeatureResearch(this.value)">'+
-    options+'</select><small>Each purchase adds '+RESEARCH_COST_STEP+' RP to remaining costs.</small></div>'+
+    options+'</select><small>Each purchase adds '+RESEARCH_COST_STEP+' RP to remaining costs.</small>'+
+    '<button type="button" class="catalog-link" onclick="openFeatureLab()">Open R&amp;D Lab →</button></div>'+
     '<div class="research-compact-list">'+cards+'</div></details>'+
     (state.ui?.researchError?'<p class="bad" role="alert">'+esc(state.ui.researchError)+'</p>':
       state.ui?.researchMessage?'<p class="ok" role="status">'+esc(state.ui.researchMessage)+'</p>':'');

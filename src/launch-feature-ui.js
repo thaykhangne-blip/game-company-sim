@@ -1,3 +1,6 @@
+import { catalogFinder } from './catalog-finder.js';
+import { selectionReview } from './feature-review-ui.js';
+import { foundations } from './feature-areas.js';
 import { aspectPanels, qualityText } from './aspect-feature-ui.js';
 import { launchMarketingCost } from './launch-marketing.js';
 import { launchFeatureProposal } from './manager-launch-features.js';
@@ -16,7 +19,8 @@ function areaNames(area) {
 function featureList(area) {
   return area.options.map(option=>'<button type="button" class="bt launch-feature-option" '+
     'data-feature="'+option.id+'" aria-pressed="'+option.selected+'" '+
-    'onclick="toggleLaunchFeature(\''+option.id+'\')">'+esc(option.label)+
+    'onclick="toggleLaunchFeature(\''+option.id+'\')"><span><strong>'+esc(option.label)+
+    '</strong><small>'+esc(foundations.find(item=>item.launchId===option.id).description)+'</small></span>'+
     '<span aria-hidden="true">'+(option.selected?'✓':'+')+'</span></button>').join('');
 }
 function launchArea(area,tile) {
@@ -33,7 +37,7 @@ function launchArea(area,tile) {
       (next?'Next core feature · +'+qualityText(next.points)+' pts · +'+$f(next.cost)+' · +'+next.work+' WP':'All core features selected')+
     '</span>'+inlineAdvisor('investment',area.key)+'</div>';
 }
-function launchGroups(state,areas) {
+function launchGroups(state,areas,remaining) {
   const selected=catalogArea(state);
   const panels=technologyPanels(state,null,{areas});
   const tiles=new Map(state.ph===0?[]:readinessSnapshot(state).tiles.map(tile=>[tile.id,tile]));
@@ -49,7 +53,7 @@ function launchGroups(state,areas) {
       return '<section class="feature-group launch-feature-category" data-feature-area="'+area.key+
         '" data-feature-group="'+area.key+'" id="catalog-'+area.key+'" aria-label="'+esc(area.name)+'"'+
         (area.key===selected?'':' hidden')+'>'+launchArea(area,tile)+
-          aspectPanels(state,area.key,{area,editing:state.ph===0,panels})+'</section>';
+          aspectPanels(state,area.key,{area,editing:state.ph===0,panels,remaining})+'</section>';
     }).join('');
 }
 export function launchManagerPicks(state) {
@@ -61,24 +65,25 @@ export function launchManagerPicks(state) {
     '<button class="bt" type="button" onclick="useLaunchFeatureProposal()">Add manager picks</button></div>';
 }
 function featureCatalog(state) {
-  const {areas,count,cost,work,points}=launchQuote(state);
-  const groups=launchGroups(state,areas);
+  const quote=launchQuote(state);
+  const {areas,count,cost,work,points}=quote;
   if(state.ph!==0)return '<section class="c live-feature-catalog"><div class="workspace-header"><h3>Feature catalog</h3>'+
-    '<button class="bt" onclick="selectDevelopmentTab(\'overview\')">Release Planner</button></div>'+groups+'</section>';
+    '<button class="bt" onclick="selectDevelopmentTab(\'overview\')">Release Planner</button></div>'+launchGroups(state,areas)+'</section>';
   const auth=state.executivePlanning?.launch;
   const available=projectCash(state);
   const budget=auth && auth.status!=='legacy'?Math.min(auth.directives.budget,available):available;
   const limit=Math.max(0,budget-launchMarketingCost(auth?.directives));
   return '<section class="c launch-catalog-header live-feature-catalog"><div class="workspace-header"><h3>Feature catalog</h3>'+
-    '<div class="workspace-actions"><button class="bt" onclick="selectDevelopmentTab(\'overview\')">Release Planner</button></div></div>'+
+    '<div class="workspace-actions"><button class="bt" onclick="selectDevelopmentTab(\'overview\')">Release Planner</button>'+
+    '<button type="button" class="bt on" onclick="selectDevelopmentTab(\'brief\')">Review CEO Brief</button></div></div>'+
     '<div class="launch-quote" role="status" aria-live="polite"><span>Selected <b>'+count+'</b></span>'+
     '<span>Production cost <b'+(cost>limit?' class="bad"':'')+'>'+$f(cost)+'</b></span>'+
-    '<span>Workload <b>'+work+' WP</b></span>'+
+    '<span title="'+(work/C.pts)+' person-weeks at starting capacity">Workload <b>'+work+' WP</b></span>'+
     '<span>Live Improvements <b>'+qualityText(points)+' / '+(areas.length*5)+'</b></span>'+
-    '<span title="One starting specialist produces 4 work points per week">Person-weeks <b>'+work/C.pts+'</b></span></div>'+
+    '</div>'+selectionReview(state,null,quote,limit)+
     (cost>limit?'<p class="bad" role="alert">'+(budget===available?'Available funds':'CEO budget')+
       ' exceeded by '+$f(cost-limit)+'.</p>':'')+
-    launchManagerPicks(state)+groups+'</section>';
+    launchManagerPicks(state)+catalogFinder('launch')+launchGroups(state,areas,limit-cost)+'</section>';
 }
 function launchFeatureBreakdown(state,quote=launchQuote(state)) {
   if(state.ph>0 && !state.launchFeatures)return '';
