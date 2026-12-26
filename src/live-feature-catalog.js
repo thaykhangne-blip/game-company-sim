@@ -134,6 +134,15 @@ function buildLiveCatalog(advanced,baseTier) {
     ['asset-streaming','resource-picker','Background downloads','Load the next region while players finish the current chapter.',30000,40]
   ]);
   rows.push(...advanced.filter(item=>!researchGroups[item.id]));
+  // Append new systems after all original rows, including saved aspect IDs.
+  const oldLength=rows.length;
+  addUpgrades([
+    ['battle-log','tutorial','Battle log','Inspect each turn, status change and damage source.',19000,22],
+    ['quest-hints','journal','Quest hints','Offer optional clues at each stage of a quest.',20000,24],
+    ['linked-phases','boss-rush','Linked boss phases','Carry party choices into the next boss fight.',45000,55],
+    ['scene-outcomes','scene-choices','Scene consequences','Let earlier decisions change later scenes.',44000,54]
+  ]);
+  rows.splice(oldLength,0,...aspectFeatures);
   const production={
     art:[['Visual direction','art',20],['Motion and assets','art',35],['In-game integration','eng',30],['Visual review','art',15]],
     audio:[['Sound direction','art',20],['Recording and mixing','art',35],['Audio integration','eng',30],['Playback tests','eng',15]],
@@ -141,7 +150,7 @@ function buildLiveCatalog(advanced,baseTier) {
     comm:[['Community needs','cm',20],['Player experience','des',25],['Service integration','eng',35],['Support checks','cm',20]]
   };
   // Append after existing IDs to preserve indexed language and research saves.
-  return [...rows,...aspectFeatures].map(item=>{
+  return rows.map(item=>{
     // Localized banter follows the voice cast, but still needs recording and mixing.
     const stages=production[item.id==='party-banter'?'audio':item.group];
     return (item.launchId || item.buildsOn || item.aspectTrack) && stages ? {...item,stages} : item;

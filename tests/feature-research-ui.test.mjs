@@ -41,7 +41,7 @@ test('buy each prerequisite from a filtered feature without leaving the plan or 
   assert.doesNotMatch(html(),/data-live-feature="photo-mode"/);
   assert.doesNotMatch(html(),/selectTab\('research'\)/);
   assert.equal(chooseFeatureFilter('art','bogus'),false);
-  for(const [id,cost] of [['events',5],['feature-lab',40],['graphics-1',16],['weather-rendering',65]]){
+  for(const [id,cost] of [['events',5],['feature-lab',40],['learn-hdr',16],['weather-rendering',65]]){
     const line=row(html(),'dynamic-weather');
     assert.ok(line.includes("researchTopic('"+id+"')"),id);
     assert.ok(line.includes(cost+' RP'));
@@ -74,8 +74,8 @@ test('buy each prerequisite from a filtered feature without leaving the plan or 
 
 test('every branch can be researched from Features and tier links keep the current category',t=>{
   const {s,html}=setup(t);
-  assert.equal(LIVE_FEATURES.filter(item=>!item.aspectTrack).length,89);
-  assert.equal(LIVE_FEATURES.filter(item=>item.aspectTrack).length,180);
+  assert.equal(LIVE_FEATURES.filter(item=>!item.aspectTrack).length,93);
+  assert.equal(LIVE_FEATURES.filter(item=>item.aspectTrack).length,360);
   const topics=new Set();
   for(const branch of RESEARCH_BRANCHES){
     assert.ok(selectFeatureResearch(branch.id));
@@ -87,8 +87,8 @@ test('every branch can be researched from Features and tier links keep the curre
   assert.ok(chooseFeatureArea('audio'));
   assert.ok(openTechnologyResearch('sound'));
   assert.equal(s.ui.featureResearchBranch,'sound');
-  assert.equal(researchTopic('sound-1'),true);
-  assert.match(html(),/data-research-topic="sound-1".*?✓ Unlocked/);
+  assert.equal(researchTopic('learn-surround'),true);
+  assert.match(html(),/data-research-topic="learn-surround".*?✓ Unlocked/);
   assert.equal(s.ui.liveTab,'features');
   assert.equal(s.ui.featureArea,'audio');
   assert.equal(s.research.points,497);
@@ -113,7 +113,7 @@ test('the catalog shows only spendable RP and respects the other game’s alloca
   assert.equal(s.studioResources[2].research,496);
   data[2].research=485;
   assert.equal(setReservations(s,data),'');
-  assert.equal(researchTopic('graphics-1'),true);
+  assert.equal(researchTopic('learn-hdr'),true);
   assert.equal(projectResearch(s),9);
   assert.equal(s.studioResources[2].research,485);
 });

@@ -42,7 +42,7 @@ The notice above your workspace links to the next decision. When another game pa
 
 Each launch feature sets part of its category’s starting quality in **Improvements**. The first through fourth picks in a category add 1.5, 1.3, 1.0 and 0.7 points respectively. The catalog shows the next pick’s cost and workload.
 
-In **Production → Features**, open any of the six areas to browse its groups. Each of the 30 groups starts with three **Basic** features. For example, open **Gameplay → Practice & trials** to add a combat sandbox. After launch, research the **Feature laboratory** and unlock Tiers I, II and III in each group. Each tier adds one option to that group alone. Each card shows cost, work points and the gain for that area in **Improvements**. Adding more features to the same area increases integration costs and workload. Gains taper as the score approaches 5.
+In **Production → Features**, open any of the six areas to browse its groups. Each of the 30 groups starts with three **Basic** features. For example, open **Gameplay → Practice & trials** to add a combat sandbox. After launch, research the **Feature laboratory**. Each group has three research tiers with three features each. Learn them in any order within a tier. Finishing the set opens the next tier automatically. You can decide which learned features to ship. Each card shows cost, work points and the gain for that area in **Improvements**. Adding more features to the same area increases integration costs and workload. Gains taper as the score approaches 5.
 
 With a Development Manager, use **Add manager picks** in the CEO Brief or Features to fill out the launch package. Experienced managers put more weight on your game’s genre and strategy. You can change their picks before approval.
 
@@ -62,7 +62,11 @@ Check **CEO Office → Overview** for the selected game’s launch readiness or 
 
 Launch choices stay marked **In game**. Pick additional features from the same groups before approving the update. Their points apply once at publication, before the regular maintenance loss. The catalog previews the combined score, and the release report shows the gains.
 
-The **Features** table puts your selections and commissions first. Filter by status to check progress, review shipped features or see what’s locked. Use the type menu to narrow those results. Research the next tier from its card, open **Research** to browse all branches, or use a locked row’s **Research** button to buy the next prerequisite at the displayed RP price. Each purchase raises remaining prices by 5 RP. Select the unlocked feature separately to include it in your update.
+The **Features** table puts your selections and commissions first. Filter by status to check progress, review shipped features or see what’s locked. Use the type menu to narrow those results. Learn individual features from their cards, open **Research** to browse all branches, or use a locked row’s **Research** button to buy the next prerequisite at the displayed RP price. Each purchase raises remaining prices by 5 RP. Select the unlocked feature separately to include it in your update.
+
+**Graphics**, **Sound**, **Languages** and **Game systems** follow the same rule. The progress count shows how many features you’ve learned in the current tier. Finishing a set sends an Advisor message in Studio Chat with a link to Research. Older saves keep each paid tier and its original purchase cost.
+
+Development managers consider learned options when filling the feature count in an approved brief. To delegate RP purchases, enable **Learn features with RP** in the Development manager’s permissions. Autonomous managers learn up to one feature per live week using available project RP. In Supervised mode you approve each purchase. Managers prioritize unfinished sets and weaker areas.
 
 In **Roster composition**, switch between **Characters** and **Weapons**. **Gaps** shows categories that nobody covers or has in production. Select a gap to review a 4★ or 5★ draft, or select a populated category or rarity to see its members. The forecast includes upcoming work. Only ready or released members affect gameplay.
 

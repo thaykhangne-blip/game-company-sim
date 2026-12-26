@@ -225,7 +225,7 @@ test('three Basics per group are selectable at launch and existing advanced choi
     const tracks=aspectTracks(area.key);
     assert.equal(tracks.length,5);
     for(const track of tracks){
-      assert.deepEqual(track.features.map(item=>item.id).sort(),
+      assert.deepEqual(track.features.filter(item=>!item.slot).map(item=>item.id).sort(),
         STAGE_DESIGNS[track.key].options.map(option=>'aspect-'+area.key+'-'+option.id).sort());
       let previous={cost:0,work:0,points:0};
       for(const item of track.features){
@@ -239,10 +239,10 @@ test('three Basics per group are selectable at launch and existing advanced choi
     }
   }
   assert.equal(new Set(choices).size,90);
-  assert.equal(aspectFeatures.length,180);
+  assert.equal(aspectFeatures.length,360);
   assert.ok(setLaunchSelection(state,choices));
   // Simulate a pre-tier studio whose original launch scope included all 180.
-  for(const item of aspectFeatures.filter(item=>item.researchTier)){
+  for(const item of aspectFeatures.filter(item=>item.researchTier && !item.slot)){
     state.launchFeatures.push(item.id);
     state.inv[item.group]++;
   }

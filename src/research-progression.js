@@ -2,7 +2,7 @@ import { projectResearch } from './company-resources.js';
 // Research is still purchased by research.js. This module only describes the
 // additional branches and the bounded effects captured when new work starts.
 import { ASP } from './feature-areas.js';
-import { tiersFor, featureTopic, aspectTiers } from './technology-research.js';
+import { tierStudies, featureTopic } from './technology-research.js';
 import { completedResearchUpgrades, RESEARCH_COST_STEP, researchBaseCost } from './research-pricing.js';
 // Each study unlocks one production job. Research never ships the feature.
 const studies = [
@@ -15,11 +15,11 @@ const studies = [
     description:'Let completed quests change a town’s buildings, shops and residents.',
     steps:['Town outcomes','Location variants','Quest state','Continuity checks'] },
   { group:'art', id:'dynamic-weather', name:'Dynamic weather', research:'weather-rendering',
-    title:'Weather rendering', prerequisite:'graphics-1', rp:50, cost:38000, need:48,
+    title:'Weather rendering', prerequisite:'learn-hdr', rp:50, cost:38000, need:48,
     description:'Bring moving storms, rain puddles and clearing skies to the open world.',
     steps:['Weather direction','Sky and rain effects','Weather transitions','Scene review'] },
   { group:'audio', id:'music-player', name:'Soundtrack jukebox', research:'music-library',
-    title:'Music collection systems', prerequisite:'sound-1', rp:35, cost:24000, need:30,
+    title:'Music collection systems', prerequisite:'learn-adaptive-music', rp:35, cost:24000, need:30,
     description:'Collect tracks from cleared stages and choose a new home screen theme.',
     steps:['Track selection','Loop editing','Player controls','Playback tests'] },
   { group:'tech', id:'battle-replays', name:'Battle replays', research:'input-recording',
@@ -32,6 +32,7 @@ const studies = [
     steps:['Guild permissions','Room decorations','Shared placement','Multiplayer checks'] }
 ];
 
+const branchStudies=id=>tierStudies.filter(study=>study.branch===id).map(study=>study.id);
 const RESEARCH_BRANCHES = [
   { id:'feature-design', name:'Feature design', description:'Specialized systems for the six feature categories.',
     topics:studies.map(study=>study.research) },
@@ -46,14 +47,14 @@ const RESEARCH_BRANCHES = [
     topics: ['events', 'endgame-operations', 'event-operations', 'event-orchestration', 'event-forecasting', 'cooperative-operations'] },
   { id: 'game-systems', name: 'Game systems and stories',
     description: 'Expand the world, add features and unlock more involved quest and encounter systems.',
-    topics: ['world-expansion', 'feature-lab', ...tiersFor('game-systems').map(topic=>topic.id), 'narrative-toolchain', 'feature-prototyping', 'branching-narratives', 'endless-content'] },
+    topics: ['world-expansion', 'feature-lab', ...branchStudies('game-systems'), 'narrative-toolchain', 'feature-prototyping', 'branching-narratives', 'endless-content'] },
   ...[['graphics','Graphics','Game Technology'],['sound','Sound','Audio & Music'],
     ['languages','Languages','Community & Support']].map(([id,name,description])=>({
-      id,name,description,topics:tiersFor(id).map(topic=>topic.id)
+      id,name,description,topics:branchStudies(id)
     })),
   ...ASP.map(([area,name,icon])=>({
     id:'area-'+area,name,icon,description:'Research feature groups in '+name+'.',
-    topics:aspectTiers.filter(topic=>topic.branch==='area-'+area).map(topic=>topic.id)
+    topics:branchStudies('area-'+area)
   }))
 ];
 
@@ -238,17 +239,29 @@ function researchBranch(topicId) {
   return typeof topicId === 'string' ? RESEARCH_BRANCHES.find(branch => branch.topics.includes(topicId)) ?? null : null;
 }
 
+// The production catalog is static. Avoid rebuilding and validating the
+// same index for every card. Mutable custom catalogs are always rechecked.
+const indexes=new WeakMap();
+function catalogIndex(topics) {
+  if(indexes.has(topics))return indexes.get(topics);
+  if(!Array.isArray(topics) || !topics.every(topic=>record(topic) &&
+      typeof topic.id==='string' && topic.id.length>0 && Number.isSafeInteger(topic.cost) && topic.cost>=0 &&
+      Array.isArray(topic.requires) && topic.requires.every(id=>typeof id==='string')))return null;
+  const index=new Map(topics.map(topic=>[topic.id,topic]));
+  if(index.size!==topics.length)return null;
+  if(Object.isFrozen(topics))indexes.set(topics,index);
+  return index;
+}
+
 // Pass the combined RESEARCH catalog from research.js. This avoids maintaining a
 // second purchase implementation or duplicating the costs of existing topics.
 function researchUnlockBudget(state, id, topics) {
   const points = pointsOf(state);
   const invalid = reason => ({ ok: false, id, points, unlocked: false, cost: 0, prerequisiteCost: 0,
     totalCost: 0, shortfall: 0, path: [], pathCosts: [], missing: [], affordable: false, reason });
-  if (typeof id !== 'string' || !Array.isArray(topics) || !topics.every(topic => record(topic) &&
-      typeof topic.id === 'string' && topic.id.length > 0 && Number.isSafeInteger(topic.cost) && topic.cost >= 0 &&
-      Array.isArray(topic.requires) && topic.requires.every(required => typeof required === 'string')) ||
-      new Set(topics.map(topic => topic.id)).size !== topics.length) return invalid('The research catalog is invalid.');
-  const catalog = new Map(topics.map(topic => [topic.id, topic])), topic = catalog.get(id);
+  const catalog=catalogIndex(topics);
+  if(!catalog || typeof id!=='string')return invalid('The research catalog is invalid.');
+  const topic=catalog.get(id);
   if (!topic) return invalid('Unknown research topic.');
   const levelOf = entry => {
     const level = state?.research?.levels?.[entry.id];

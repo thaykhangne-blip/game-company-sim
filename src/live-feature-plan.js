@@ -1,14 +1,14 @@
 import { aspectFeature, aspectPrice, builtAspectCount } from './aspect-features.js';
 import { featurePlanner, strategyFit } from './manager-feature-fit.js';
 import { projectCash } from './company-resources.js';
-import { featureTopic, lockedTechnology } from './technology-research.js';
-import { forGroup, optionById, shippedTechnology, technologyChange, technologyCost,
+import { featureTopic, lockedTechnology, optionTopic, hasTechnology } from './technology-research.js';
+import { technologyGroups, options, forGroup, optionById, shippedTechnology, technologyChange, technologyCost,
   technologySummary, validTechnology } from './game-technology.js';
 import { selectedLaunchFeatures, setLaunchSelection } from './launch-features.js';
 import { LIVE_FEATURES, UPDATE_TYPES } from './config.js';
 import { foundations } from './feature-areas.js';
 import { developmentCost } from './development-costs.js';
-import { canDevelopFeature, requiredResearch, RESEARCH } from './research.js';
+import { canDevelopFeature, requiredResearch, researchByKey } from './research.js';
 import { researchProductionQuote } from './research-progression.js';
 import { recurringCommissionsInPlan } from './live-recurring-features.js';
 
@@ -57,7 +57,7 @@ function featureBlocker(state,plan,feature,history=featureHistory(state)) {
     plan.featurePicks?.includes(feature.id) && state.research?.unlocked?.['feature-lab'];
   if(!retained && !canDevelopFeature(state,feature.id)){
     const id=state.research?.unlocked?.['feature-lab'] ? feature.research || featureTopic(feature.id)?.id : requiredResearch('feature');
-    return 'Complete '+(RESEARCH.find(topic=>topic.id===id)?.name||'Feature laboratory')+' in Research first.';
+    return 'Complete '+(researchByKey(id)?.name||'Feature laboratory')+' in Research first.';
   }
   return '';
 }
@@ -76,7 +76,20 @@ function featurePriority(state,item,history) {
 }
 function availableManagerFeatures(state,plan) {
   const history=featureHistory(state);
-  return LIVE_FEATURES.filter(item=>!featureBlocker(state,plan,item,history))
+  const candidates=LIVE_FEATURES.filter(item=>!featureBlocker(state,plan,item,history));
+  const previous=shippedTechnology(state);
+  // A learned setting can upgrade an existing package. Keep one candidate
+  // per setting until ranking, then commit only one version of the package.
+  for(const group of technologyGroups){
+    const feature=features.get(group.id);
+    for(const option of options){
+      if(option.group!==group.id || !optionTopic(option.id) || !hasTechnology(state,optionTopic(option.id)) ||
+         !validTechnology([option.id],[group.id],previous))continue;
+      const item=configuredFeature(feature,[option.id],previous,history);
+      if(!featureBlocker(state,plan,item,history))candidates.push(item);
+    }
+  }
+  return candidates
     .sort((a,b)=>featurePriority(state,b,history)-featurePriority(state,a,history));
 }
 function managerFeatureChoices(state,plan,count,budget) {
@@ -105,19 +118,23 @@ function managerFeatureChoices(state,plan,count,budget) {
       const fit=(strategyFit(strategy,item.group)?52:0)+weakness*9-36*overlap+
         (styleMatches[state.g?.mechanics]?.includes(item.id)?30:0)+
         (item.bonus??3)*4-(quality==='speed'?need*.7:need*.12)-cost/10000;
-      return {row,score:featurePriority(state,item,history)+skill*fit};
+      const learned=item.technology?.length || featureTopic(item.id);
+      const newOption=learned?100+10*(item.researchTier||optionTopic(item.technology?.[0])?.tier||1):0;
+      return {row,score:featurePriority(state,item,history)+skill*fit+newOption};
     }).sort((a,b)=>b.score-a.score);
     if(!ranked.length)break;
     const needed=count-chosen.length-1;
     const best=skill>=.45 && needed>0 ? ranked.find(({row})=>{
-      const rest=options.filter(other=>other!==row).sort((a,b)=>a.cost-b.cost).slice(0,needed);
+      const others=options.filter(other=>other.item.id!==row.item.id).sort((a,b)=>a.cost-b.cost);
+      const ids=new Set();
+      const rest=others.filter(other=>!ids.has(other.item.id) && ids.add(other.item.id)).slice(0,needed);
       return rest.reduce((sum,other)=>sum+other.cost,row.cost)<=budget;
     }) : null;
     const {row}=best||ranked[0];
     chosen.push(row.item);
     groups.push(row.item.group);
     budget-=row.cost;
-    options.splice(options.indexOf(row),1);
+    for(let i=options.length-1;i>=0;i--)if(options[i].item.id===row.item.id)options.splice(i,1);
     if(row.item.aspectTrack){
       const area=row.item.group;
       prior.set(area,(prior.get(area)||0)+1);

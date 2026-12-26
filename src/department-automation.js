@@ -1,3 +1,4 @@
+import { recommendStudy, learnManagerFeature, studyName } from './manager-feature-research.js';
 import { productionShortfalls } from './update-workflow.js';
 import { launchBannerOrder } from './launch-roster.js';
 import { prepareManagerBanners } from './manager-banners.js';
@@ -24,7 +25,7 @@ import { startMarketingActivity, marketingHype, marketingActivitiesStatus } from
 
 const AUTOMATION_MODES = Object.freeze(['manual', 'assisted', 'supervised', 'autonomous']);
 const DEPARTMENT_PERMISSIONS = Object.freeze({
-  development: ['work-recovery', 'commission-content'],
+  development: ['work-recovery', 'commission-content', 'learn-feature'],
   qa: ['work-recovery', 'commission-content', 'start-qa'],
   operations: ['work-recovery', 'commission-content'],
   marketing: ['work-recovery', 'campaign'],
@@ -291,6 +292,8 @@ function processFinanceAllocation(state) {
 function actionArgsValid(action,p) {
   if (!object(p) || Object.keys(p).length>4 ||
       JSON.stringify(p).length>300) return false;
+  if (action==='learn-feature')return Object.keys(p).length===2 && typeof p.topic==='string' &&
+    p.topic.length<=90 && positive(p.rp);
   if (action===ALLOCATION) return !Object.keys(p).length;
   if (action==='work-recovery') return ['recovery','balanced'].includes(p.mode) &&
     Object.keys(p).length===1;
@@ -319,6 +322,7 @@ function actionArgsValid(action,p) {
 }
 function applyCanonical(state,dept,action,payload) {
   switch(action) {
+    case 'learn-feature': return learnManagerFeature(state,payload);
     case ALLOCATION: {
       const plan=forecastReservations(state);
       if (!plan) return fail('Resource allocation requires two active games.');
@@ -396,7 +400,7 @@ function actionQuote(state,department,action,payload) {
     if (!result?.ok) return fail(result?.error || 'This action is not available.');
     const cost=Math.max(0,Math.round((state.cash-preview.cash)*100)/100);
     if (!safeCost(cost)) return fail('Action cost is not safe for delegation.');
-    return {ok:true,cost,label:action.replaceAll('-',' ')};
+    return {ok:true,cost,label:action==='learn-feature'?studyName(result.topic):action.replaceAll('-',' ')};
   } catch { return fail('The current game state cannot validate this proposed action.'); }
 }
 function uniqueKey(state,department,action,payload) {
@@ -485,6 +489,16 @@ function reviewManagerRequest(state,id,decision) {
        state.organization.managerIds.finance!==req.managerId)) {
     expireAllocationRequests(state);
     return fail('Finance delegation is no longer available.');
+  }
+  if(decision==='approve' && req.action==='learn-feature'){
+    const policy=policyFor(state,'development'),cover=managementCoverage(state,'development');
+    if(policy.mode==='manual' || !policy.permissions.includes(req.action) ||
+       !cover.available || cover.head.employee.id!==req.managerId){
+      req.status='expired';req.finishedDay=state.d||0;
+      req.reason='Research delegation is no longer authorized.';
+      writeAudit(state,req.department,req.action,'expired',0,req.key,req.id);
+      return fail(req.reason);
+    }
   }
   if(decision==='approve' && req.department==='hr' &&
       ['team-rotation','internship','outsourcing'].includes(req.action)){
@@ -685,6 +699,9 @@ function routineCandidate(state,dept) {
       state.employeeWellbeing?.workModes?.[dept.id]))
       return {action:'work-recovery',payload:{mode:'recovery'}};
   }
+  if(dept.id==='development' && actions.includes('learn-feature') &&
+      !state.departmentAutomation.requests.some(req=>req.action==='learn-feature' &&
+        ['pending','suggested'].includes(req.status)))return recommendStudy(state);
   return null;
 }
 function advanceDepartmentAutomationWeek(state) {

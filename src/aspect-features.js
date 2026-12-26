@@ -1,6 +1,7 @@
 // One permanent feature per former aspect choice. The original option IDs
 // identify the same work in old saves, even where the player-facing name has
 // changed. A more expensive choice never replaces an unrelated cheaper one.
+import { advancedChoices } from './advanced-aspect-features.js';
 import { STAGE_DESIGNS } from './design-catalog.js';
 
 const tracks={
@@ -52,15 +53,22 @@ const topics=Object.entries(tracks).flatMap(([group,rows])=>rows.map(([title,nam
   const key=group+':'+index;
   const choices=STAGE_DESIGNS[key].options.map((option,i)=>({option,name:names[i]}))
     .sort((a,b)=>a.option.cost-b.option.cost || a.option.work-b.option.work);
-  const features=choices.map(({option,name},i)=>({
-    id:'aspect-'+group+'-'+option.id, group, name, description:title,
-    aspectTrack:key, level:i+1, researchTier:Math.max(0,i-2), cost:10000+i*4000, need:14+i*5,
-    points:(55+15*i)/100, bonus:3
-  }));
-  return {key,group,title,features,path:'aspect-'+group+'-'+(index+1)};
+  const path='aspect-'+group+'-'+(index+1);
+  const features=choices.flatMap(({option,name},i)=>{
+    const researchTier=Math.max(0,i-2);
+    const extra=researchTier?advancedChoices[group][index][researchTier-1]:[];
+    return [name,...extra].map((label,slot)=>({
+      id:slot?path+'-t'+researchTier+'-'+slot:'aspect-'+group+'-'+option.id,
+      group,name:label,description:title,aspectTrack:key,level:i+1,researchTier,slot,
+      cost:10000+i*4000+slot*1000,need:14+i*5+slot,points:(55+15*i+slot*4)/100,bonus:3
+    }));
+  });
+  return {key,group,title,features,path};
 }));
 export const aspectGroups=topics;
-export const aspectFeatures=topics.flatMap(topic=>topic.features);
+// Keep the original catalog indices for older saves.
+export const aspectFeatures=topics.flatMap(topic=>topic.features)
+  .sort((a,b)=>a.slot-b.slot);
 const byId=new Map(aspectFeatures.map(item=>[item.id,item]));
 export const aspectFeature=id=>byId.get(id);
 export const aspectTracks=group=>topics.filter(row=>row.group===group);

@@ -1,7 +1,7 @@
 import { projectResearch } from './company-resources.js';
 import { runtime } from './state.js';
 import { esc, n } from './utils.js';
-import { RESEARCH, researchStatus, unlockResearch } from './research.js';
+import { RESEARCH, researchByKey, researchStatus, unlockResearch } from './research.js';
 import { RESEARCH_BRANCHES, researchUnlockBudget, researchProductionQuote } from './research-progression.js';
 import { RELEASE_REWARDS } from './releases.js';
 import { HR_TABS, selectTab } from './navigation.js';
@@ -26,7 +26,7 @@ const topicBranch = topic => RESEARCH_BRANCHES.find(branch => branch.topics.incl
 function topicTier(topic, trail = []) {
   if(topic.track)return topic.tier;
   if (trail.includes(topic.id)) return 1;
-  const prerequisites = topic.requires.map(id => RESEARCH.find(entry => entry.id === id)).filter(Boolean);
+  const prerequisites = topic.requires.map(id => researchByKey(id)).filter(Boolean);
   return Math.max(topic.tier || 1, prerequisites.length ?
     1 + Math.max(...prerequisites.map(entry => topicTier(entry, [...trail,topic.id]))) : 1);
 }
@@ -48,7 +48,7 @@ export function openReleaseResearch(id) {
   const topic=RESEARCH.find(entry=>entry.id===id);
   if (!topic || state?.ph!==3 || !state.ui || runtime.modalOpen) return false;
   const branch=topicBranch(topic);
-  if (researchFocus(state)!=='all') state.ui.researchFocus=branch?.id || 'all';
+  if (topic.track || researchFocus(state)!=='all') state.ui.researchFocus=branch?.id || 'all';
   selectTab('research');
   const card=document.querySelector('[data-research-topic="'+topic.id+'"]');
   if (card) {
@@ -103,9 +103,9 @@ export function researchCard(state, topic, prerequisiteAction='') {
   const branch = RESEARCH_BRANCHES.find(entry => entry.topics.includes(topic.id));
   const benefit = topic.effectDescription || topic.unlocks.filter(id => UNLOCK_LABELS[id])
     .map(id => UNLOCK_LABELS[id]).join(' · ') || topic.description;
-  const missing = status.missing.map(id => RESEARCH.find(item => item.id === id)?.name || id);
+  const missing = status.missing.map(id => researchByKey(id)?.name || id);
   const nextStudy = missing.length && budget.ok && budget.path.length ?
-    RESEARCH.find(entry=>entry.id===budget.path[0]) : null;
+    researchByKey(budget.path[0]) : null;
   const mode = status.unlocked ? 'done' : status.available ? 'ready' : 'locked';
   const reason = status.unlocked ? '' : missing.length ? 'Requires ' + missing.join(' + ') :
     status.points < status.cost ? 'Need ' + n(status.cost - status.points) + ' more RP' : '';
@@ -125,7 +125,7 @@ export function researchCard(state, topic, prerequisiteAction='') {
       '"><summary>View unlock path</summary><p>Remaining path: ' + n(budget.totalCost) +
       ' RP' + (budget.shortfall ? ' · ' + n(budget.shortfall) + ' RP short' : '') +
       '</p><ol>' + budget.path.map(id => {
-        const required = RESEARCH.find(item => item.id === id);
+        const required = researchByKey(id);
         const price = budget.pathCosts.find(entry => entry.id === id)?.cost;
         return '<li>' + esc(required?.name || id) + ' · ' + price + ' RP</li>';
       }).join('') + '</ol></details>' : '') + '</div>' +
@@ -161,9 +161,9 @@ function researchScreen(embedded=false) {
     RESEARCH.filter(topic => topicBranch(topic)?.id === focus);
   const statuses = visibleTopics.map(topic => ({ topic, status: researchStatus(state, topic.id) }));
   const completed = statuses.filter(entry => entry.status.unlocked).map(entry => entry.topic);
-  const ready = statuses.filter(entry => entry.status.available).map(entry => entry.topic)
-    .sort((a,b) => topicTier(a)-topicTier(b) ||
-      researchStatus(state,a.id).cost-researchStatus(state,b.id).cost);
+  const ready = statuses.filter(entry => entry.status.available)
+    .sort((a,b) => topicTier(a.topic)-topicTier(b.topic) || a.status.cost-b.status.cost)
+    .map(entry => entry.topic);
   const next = statuses.filter(entry => !entry.status.unlocked && !entry.status.available)
     .sort((a, b) => a.status.missing.length - b.status.missing.length ||
       topicTier(a.topic)-topicTier(b.topic) || a.status.cost - b.status.cost).map(entry => entry.topic);
@@ -210,6 +210,7 @@ function researchTopic(id) {
   runtime.S.ui.researchMessage = result.ok ?
     (result.topic.maxLevel ? result.topic.name + ': Level ' + result.level + '/' + result.maxLevel +
       ' complete. Future live releases gain up to +' + result.bonus + ' Polish.' :
+      result.topic.track ? result.topic.name+' learned. '+result.topic.description :
       result.topic.name + ' unlocked. ' +
       (result.topic.effectDescription || 'Its production options are now available.')) : '';
   R();

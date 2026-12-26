@@ -6,7 +6,8 @@ For the current game state and upcoming work, see the [README](README.md) and [R
 
 ## Unreleased
 
-- Each of the 30 feature groups starts with three Basic choices. In live updates, research Tiers I–III separately for each group to unlock three more. Existing drafts and production orders keep their selections.
+- Each of the 30 groups has three Basic choices and three sets of three researchable features. Graphics, Sound, Languages and Game systems also use sets. Learn every feature in a tier to open the next one. Existing saves keep completed tiers and paid production.
+- The Advisor sends one message per completed tier, with a link to Research. Development managers include learned upgrades in approved plans and can learn features weekly with the new RP permission.
 - The live feature table puts selections and commissions first. Combine status filters with the type menu and see the next prerequisite, research cost or production progress on each row.
 
 - All feature groups now use the same expandable cards as Graphics, Sound and Languages. Preview options and see selections under the area’s Improvement score.

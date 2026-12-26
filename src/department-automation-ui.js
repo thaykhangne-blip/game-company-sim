@@ -10,6 +10,7 @@ import { AUTOMATION_MODES, DEPARTMENT_PERMISSIONS, policyFor,
 const money = v => '$' + Math.round(v || 0).toLocaleString('en-US');
 const actionLabels = Object.freeze({
   'allocate-resources': ['Balance project reserves', 'Review both games each week. This manager takes over allocation for the studio.'],
+  'learn-feature': ['Learn features with RP', 'Choose up to one feature each live week. Prioritize unfinished tiers and weak areas. Autonomous mode spends available project RP.'],
   'work-recovery': ['Adjust workload', 'Switch this department to recovery or balanced work.'],
   'launch-stages': ['Configure launch stages'],
   'launch-roster': ['Build launch roster'],
@@ -36,6 +37,7 @@ const actionName = key => actionLabels[key]?.[0] || key;
 const internshipRoles = {des:'Design',art:'Art',eng:'Engineering',cm:'Community',
   tester:'QA',ops:'Live Operations',marketing:'Marketing'};
 function actionDetail(row) {
+  if(row.action==='learn-feature')return row.label;
   if (row.action==='allocate-resources') return 'Apply current project needs across both games';
   if (row.action==='internship')
     return (internshipRoles[row.payload?.role]||'Specialist')+' · 12-week internship';
@@ -58,7 +60,7 @@ function reviewRows(state,limit=14) {
       '</td><td><b>' + esc(actionName(row.action)) + '</b><small>Week ' +
       (Math.floor(row.day/7)+1) + ' · ' + esc(row.status) +
       (actionDetail(row) ? ' · ' + esc(actionDetail(row)) : '') +
-      '</small></td><td>' + money(row.cost) + '</td><td><div class="workspace-actions">' +
+      '</small></td><td>' + (row.action==='learn-feature'?esc(row.payload.rp)+' RP':money(row.cost)) + '</td><td><div class="workspace-actions">' +
       '<button type="button" class="bt on" onclick="reviewDepartmentAction(' +
       row.id + ',\'approve\')">Approve</button>' +
       '<button type="button" class="bt" onclick="reviewDepartmentAction(' +
@@ -115,13 +117,18 @@ function managerApprovalQueue(state) {
     '</span></div>' + reviewRows(state) + '</section>';
 }
 function managerActivityHistory(state) {
+  const requests=state.departmentAutomation?.requests||[];
+  const detail=entry=>{
+    const row=entry.action==='learn-feature' && requests.find(r=>r.id===entry.requestId);
+    return row?esc(row.label)+' · '+esc(row.payload.rp)+' RP':money(entry.cost);
+  };
   const audit=(state.departmentAutomation?.audit||[]).slice(-18).reverse();
   return     '<details class="c workspace-panel manager-extra" data-management-audit data-detail-key="manager-audit">' +
     '<summary>Recent management activity</summary>' +
     (audit.length ? '<div class="department-observations">' + audit.map(entry =>
       '<div><span>Week ' + (Math.floor(entry.day/7)+1) + ' · ' +
       esc(entry.department) + ' · ' + esc(actionName(entry.action)) + '</span><b>' +
-      esc(entry.outcome) + ' · ' + money(entry.cost) + '</b></div>').join('') +
+      esc(entry.outcome) + ' · ' + detail(entry) + '</b></div>').join('') +
       '</div>' : '<p class="mu">No actions recorded yet.</p>') +
     '</details>';
 }
