@@ -62,7 +62,7 @@ Check **CEO Office → Overview** for the selected game’s launch readiness or 
 
 Launch choices stay marked **In game**. Pick additional features from the same groups before approving the update. Their points apply once at publication, before the regular maintenance loss. The catalog previews the combined score, and the release report shows the gains.
 
-In **Features**, choose a category and filter by **Standard**, **Recurring**, **Upgrades**, or **Advanced**. Expand **Research** to browse the eight groups, or use a locked feature’s **Research** button to buy the next prerequisite at the displayed RP price. Each purchase raises remaining prices by 5 RP. Select the unlocked feature separately to include it in your update.
+The **Features** table lists active work first. Filter by **Commissioned** to check progress and package status or **In game** to see what shipped. To browse by type, filter by **Standard**, **Recurring**, **Upgrades**, or **Advanced**. Expand **Research** to browse the eight groups, or use a locked feature’s **Research** button to buy the next prerequisite at the displayed RP price. Each purchase raises remaining prices by 5 RP. Select the unlocked feature separately to include it in your update.
 
 In **Roster composition**, switch between **Characters** and **Weapons**. **Gaps** shows categories that nobody covers or has in production. Select a gap to review a 4★ or 5★ draft, or select a populated category or rarity to see its members. The forecast includes upcoming work. Only ready or released members affect gameplay.
 
