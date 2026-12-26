@@ -1,3 +1,4 @@
+import { updateSetupView } from './update-setup-ui.js';
 import { isExecutiveAuthorized } from './executive-planning.js';
 import { checkpointReady } from './release-scope.js';
 import { postProduction, scopeLocked } from './production-phase.js';
@@ -324,8 +325,9 @@ function liveProjectDashboard(state,board=liveProjectReadiness(state),context=nu
       (board.actions === 1 ? ' needs' : 's need') + ' action</small>' : '') +
     '</div>':'')+'</div>'+(plans.length===1?livePlannerActions(state,plan,board.featureQuote,context):'')+
     '<div class="readiness-circle-scroll" tabindex="0" role="region" ' +
-    'aria-label="Production readiness categories; scroll horizontally to view all">' +
+    'aria-label="Production readiness categories">' +
     '<div class="readiness-circle-grid">' + rings + '</div></div>' +
+    (context?updateSetupView(state,plan,context.ready):'')+
     '</section>';
 }
 

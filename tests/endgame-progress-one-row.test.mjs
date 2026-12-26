@@ -51,15 +51,17 @@ test('End-game tab does not invent progress when no rotation is commissioned or 
   assert.doesNotMatch(endgameScreen(state),/endgame-production-progress|role="progressbar"/);
 });
 
-test('eleven release readiness rings always render in one horizontally scrollable row',t=>{
+test('eleven release readiness rings fit the desktop row and wrap by phase on phones',t=>{
   const {state}=gameFixture(t,3);
   const html=liveProjectDashboard(state);
   assert.equal((html.match(/class="readiness-circle-tile/g)||[]).length,11);
   assert.match(html,/class="readiness-circle-scroll" tabindex="0" role="region"/);
-  assert.match(html,/aria-label="Production readiness categories; scroll horizontally to view all"/);
+  assert.match(html,/aria-label="Production readiness categories"/);
   const css=readFileSync(new URL('../src/workspace.css',import.meta.url),'utf8');
   assert.match(css,/\.live-release-readiness \.readiness-circle-grid\s*\{\s*grid-template-columns:repeat\(11,minmax\(0,1fr\)\)/);
-  assert.match(css,/@media\(max-width:1500px\)[\s\S]*?\.live-release-readiness \.readiness-circle-grid\s*\{\s*grid-template-columns:repeat\(11,minmax\(123px,1fr\)\)/);
+  const mobile=readFileSync(new URL('../src/launch.css',import.meta.url),'utf8');
+  assert.match(mobile,/@media\(max-width:1020px\)[\s\S]*?\.live-release-readiness\) \.readiness-circle-grid \{display:flex;flex-direction:column/);
+  assert.doesNotMatch(css,/min-width:1460px/);
   assert.match(css,/\.live-release-readiness \.readiness-circle-scroll\{[^}]*overflow-x:auto/);
   assert.doesNotMatch(css,/\.live-release-readiness \.readiness-circle-grid\s*\{[^}]*repeat\(10,/,
     'stale ten-column layout must not push Marketing to the next line');

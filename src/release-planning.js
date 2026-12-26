@@ -480,6 +480,9 @@ function saveReleasePlan(state, input, editId) {
   if (plan?.minimumReleaseWeek && positive(requestedWeek) &&
       requestedWeek < plan.minimumReleaseWeek)
     return fail('This update needs at least six weeks from its creation date.');
+  if(plan?.minimumReleaseWeek && requestedWeek!==plan.targetWeek &&
+    requestedWeek>plan.createdWeek+MAX_UPDATE_LEAD_WEEKS)
+    return fail('Choose a release date within one game year of creation.');
   const initialSchedule = !plan && draftShell && positive(requestedWeek) && !!updateKind;
 
   const requestedBugs=input.bugFixIds===undefined?plannedBugIds(plan):input.bugFixIds;

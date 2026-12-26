@@ -65,14 +65,16 @@ function bannerSetupTile(state, plan, readiness) {
   const invalid = new Set(readiness.bannerIssues || []);
   const valid = ids.filter(id => !invalid.has('banner:' + id)).length;
   const target=plan.executive?.directives?.goals?.banners;
+  const short=target>valid;
   return {
-    percent: readiness.bannersReady ? 100 : ids.length ? Math.floor(valid / ids.length * 100) : 0,
+    percent: short?Math.floor(100*valid/target):
+      readiness.bannersReady ? 100 : ids.length ? Math.floor(valid / ids.length * 100) : 0,
     pending: readiness.qaPassed && !readiness.bannersReady ? 1 : 0,
     status: target ? valid+'/'+target+' planned banners linked' +
-      (invalid.size?' · Review lineup':readiness.bannersReady?' · Lineup ready':'') :
+      (invalid.size?' · Review lineup':short && readiness.bannersReady?' · Minimum met':readiness.bannersReady?' · Lineup ready':'') :
       readiness.bannersReady ? valid + ' linked · Lineup ready' :
       ids.length ? valid + '/' + ids.length + ' banners valid' : 'Link at least one banner',
-    complete: readiness.bannersReady
+    complete: readiness.bannersReady && !short
   };
 }
 
@@ -274,9 +276,14 @@ function liveProjectReadiness(state) {
     } else if (category.id === 'events' && unscheduledEvents) {
       // Fully developed events still require an explicit post-QA calendar date.
       pending += unscheduledEvents;
-      percent = Math.min(percent, 90);
+      const {scheduled,count:total}=focusedReadiness.eventSchedule;
+      percent = Math.floor(scheduled*100/total);
       status = unscheduledEvents + ' event' + (unscheduledEvents === 1 ? '' : 's') +
-        ' need calendar dates';
+        ' need calendar dates · '+scheduled+'/'+total+' scheduled';
+    } else if (category.id==='events' && focusedReadiness?.qaPassed && focusedReadiness.eventSchedule.count) {
+      count=focusedReadiness.eventSchedule.count;
+      percent=100;
+      status=count+'/'+count+' scheduled';
     } else if (category.id === 'qa' && drafting && !count) {
       status='After production';
     } else if (category.id === 'qa' && count === 1) {

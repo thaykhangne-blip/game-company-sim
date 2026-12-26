@@ -3,6 +3,7 @@ import { projectCash } from './company-resources.js';
 // until a later version ships a replacement; skipping a version is always valid.
 import { checkpointReady } from './release-scope.js';
 
+export const ENDGAME_COST = 40000;
 const ENDGAME_MODES = Object.freeze([
   { id: 'gauntlet', name: 'Boss Gauntlet', icon: '⚔️',
     description: 'Two-sided boss encounters with a strict clear-time rating.',
@@ -53,7 +54,7 @@ function validMode(mode) {
     TEAM_BLESSINGS.some(row => row[0] === mode.blessing) &&
     ROSTER_RULES.some(row => row[0] === mode.rosterRule);
 }
-function modeWork(modes) {
+export function modeWork(modes) {
   return 16 + modes.reduce((sum,mode) => sum + 25 + (mode.teams - 1)*5 +
     (mode.affix !== 'none' ? 4 : 0) + (mode.rosterRule === 'restricted' ? 4 : 0),0);
 }
@@ -92,7 +93,7 @@ function beginEndgameRotation(state) {
   const check = editablePlan(state);
   if (!check.plan) return { ok: false, error: check.error };
   if (endgameForPlan(state,check.plan)) return { ok: false, error: 'This release already has an End-game rotation.' };
-  const cost = 40000;
+  const cost = ENDGAME_COST;
   if (!Number.isFinite(state.cash) || projectCash(state) < cost)
     return { ok: false, error: 'The initial End-game commission costs $40,000.' };
   const endgame = migrateEndgame(state);

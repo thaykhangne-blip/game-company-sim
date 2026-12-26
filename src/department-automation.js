@@ -1,3 +1,4 @@
+import { productionShortfalls } from './update-workflow.js';
 import { launchBannerOrder } from './launch-roster.js';
 import { prepareManagerBanners } from './manager-banners.js';
 import { launchRosterOrder, commissionLaunchRoster } from './manager-launch-roster.js';
@@ -370,6 +371,8 @@ function applyCanonical(state,dept,action,payload) {
       if (state.ph!==3 || !plan || plan.status!=='draft' ||
           plan.executive?.status!=='approved' || !hasPackagedScope(plan))
         return fail('QA delegation requires a real package and an approved, active production brief.');
+      if(plan.executive.pitch && productionShortfalls(state,plan).length)
+        return fail('Review the missing CEO targets before locking production.');
       return startReleaseQA(state,plan.id);
     }
     case 'campaign': {
@@ -666,7 +669,7 @@ function routineCandidate(state,dept) {
     const plan=(state.releasePlans||[]).find(p=>p.status==='draft' &&
       p.executive?.status==='approved' && hasPackagedScope(p) &&
       releaseReadiness(state,p.id).contentReady &&
-      p.qa?.status==='idle');
+      p.qa?.status==='idle' && !(p.executive.pitch && productionShortfalls(state,p).length));
     if (plan) return {action:'start-qa',payload:{planId:plan.id}};
   }
   // CEO-approved live updates now use daily, budget-capped marketing

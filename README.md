@@ -48,7 +48,15 @@ With a Development Manager, use **Add manager picks** in the CEO Brief or Featur
 
 Check **CEO Office → Overview** for the selected game’s launch readiness or live stats and calendar. **Live performance** shows daily revenue alongside weekly sales, active players, and satisfaction. Use **Finance → Analytics** to compare banner sales before planning your next update.
 
-For a live update, check **CEO Office** for the current step. After QA, use the pause notice to finish the banner lineup, set the release week or schedule events. A missing research requirement in **Release Planner** opens the specific study so you can review its cost before spending RP.
+### Create a live update
+
+1. In **CEO Office → Create new update**, compare Feature and Major proposals. Each keeps its own scope and date. The pitch estimates work, base production cost and Polish. Try the suggested week or enter a date 6–52 weeks out. For Feature updates, aim for 3–8 production items.
+2. In **CEO Brief**, check the approval charge, remaining cash and payroll through release. Edit the week before first approval. Research shortcuts open the study for each locked area. Approval commissions selected features and work covered by managers. If Live Operations is vacant, an available Development Manager can handle events.
+3. In **Release Planner**, select unassigned commissions for this update and save the package. **Plan remaining stages** lets you review several jobs together. Check any gaps between the package and your approved targets before you start Release QA. Starting QA locks production.
+4. After QA, use **Release setup** under the rings. Schedule banners, fill in missing event dates together, and review the campaign, livestream and shop offers. Existing event dates stay in place. One valid banner meets the release minimum. A higher target stays visible until you finish the lineup.
+5. Check the week and publication mode. Automatic releases publish when due and ready. For a manual release, choose **Publish release** when it becomes available.
+
+### Live operations
 
 In **Features**, choose a category and filter by **Standard**, **Recurring**, **Upgrades**, or **Advanced**. Expand **Research** to browse the eight groups, or use a locked feature’s **Research** button to buy the next prerequisite at the displayed RP price. Each purchase raises remaining prices by 5 RP. Select the unlocked feature separately to include it in your update.
 
@@ -70,13 +78,9 @@ In **R&D Lab → Released banners**, switch between **All**, **Live** and **Past
 
 In **Banner Studio**, choose a featured 5★ and three 4★ characters to preview the limited banner as you build it. Select a scheduled banner or use the arrows on the artwork to browse the lineups in view.
 
-Before you approve an update, check the **CEO Brief** for payroll pressure and scheduling risks. A new roster can take eight sequential stages plus QA and release preparation. The forecast flags tight dates and leaves the final decision to you.
-
 Managers respect a zero marketing target. Once the studio has recorded operating costs, automatic campaign renewals protect two months of those costs. During a loss, managers also limit renewals to 20% of recent game sales less marketing already spent. Manual purchases and the first approved campaign keep their usual rules.
 
 After two content updates without a new 4★ character, your Development Manager can propose one when the team and budget allow. Check the roster for linked 5★ and 4★ characters. Featuring both on a limited banner adds 4%, 6% or 8% interest depending on the pairing. Only the strongest link counts. Pull rates and pity stay the same.
-
-**Release Planner** groups the rings by phase. Choose features in **Pre-production**, then commission and package work in **Production**. Starting Release QA locks the package. In **Post-production**, use Events and Promotions to set dates and offers. Use **Release details** to change notes or livestream plans.
 
 After QA, managers prepare eligible limited character and weapon banners in **Banners**. At launch, set a launch week first. Edit or remove drafts freely. Drag one onto the calendar to book it and pay the fee. You still need to schedule the standard launch banner.
 

@@ -5,7 +5,7 @@ import { $, esc, $f } from './utils.js';
 import { modal, R, hud } from './ui.js';
 import { advisorStatus, recommendStage } from './advisor-engine.js';
 import { pendingDesignStages, strategyDesignChoices, quoteDesignPlan, approveDesignPlan,
-  quoteLaunchDesigns, approveLaunchDesigns } from './design-plan.js';
+  quoteProjectDesigns, approveProjectDesigns } from './design-plan.js';
 
 const session = { key: null, state: null };
 const strategies = [
@@ -16,9 +16,16 @@ const strategies = [
 ];
 
 export function reviewLaunchDesigns() {
+  return reviewProjectDesigns(null);
+}
+export function reviewUpdateDesigns(id) {
+  const plan=runtime.S.releasePlans?.find(row=>row.id===id);
+  return !!plan && reviewProjectDesigns(plan);
+}
+function reviewProjectDesigns(plan) {
   const state=runtime.S,game=state.g;
-  const quality=state.executivePlanning?.launch?.directives?.quality;
-  let preview=quoteLaunchDesigns(state,quality==='polish'?'quality':quality==='speed'?'fast':'balanced');
+  const quality=(plan?plan.executive:state.executivePlanning?.launch)?.directives?.quality;
+  let preview=quoteProjectDesigns(state,quality==='polish'?'quality':quality==='speed'?'fast':'balanced',plan);
   if(!preview)return false;
   const rows=()=>'<dl class="launch-ledger">'+preview.plans.map(plan=>
     '<div><dt>'+esc(state.jobs[plan.key].lb)+' · '+plan.count+(plan.count===1?' stage':' stages')+
@@ -33,7 +40,7 @@ export function reviewLaunchDesigns() {
     '<p id="launch-design-error" class="bad" role="alert"></p>';
   modal('Plan remaining stages',body,[['Approve stages',()=>{
     if(runtime.S!==state || state.g!==game)return;
-    const result=approveLaunchDesigns(state,preview);
+    const result=approveProjectDesigns(state,preview,plan);
     if(!result.ok){
       $('#launch-design-error').textContent=result.error;
       return false;
@@ -42,7 +49,7 @@ export function reviewLaunchDesigns() {
   }],['Cancel',()=>{}]],'design-dialog config-dialog');
   const selector=$('#launch-design-strategy');
   if(selector)selector.onchange=()=>{
-    preview=quoteLaunchDesigns(state,selector.value);
+    preview=quoteProjectDesigns(state,selector.value,plan);
     $('#launch-design-quote').innerHTML=preview?rows():'';
     $('#launch-design-error').textContent='';
   };

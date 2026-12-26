@@ -155,17 +155,17 @@ function proposeAdvisorEventSchedule(state, planId, skill) {
     'Your advisor spaces activities to keep player interest steady and gives the flagship a headline window.' :
     'Your advisor has prepared a compact schedule. Review spacing to avoid overloading players.' };
 }
-function applyAdvisorEventSchedule(state, proposal) {
+export function applyEventDates(state, proposal) {
   if (!proposal || !Array.isArray(proposal.proposal) || !proposal.proposal.length ||
       new Set(proposal.proposal.map(item => item.updateId)).size !== proposal.proposal.length)
-    return { ok: false, error: 'No valid advisor schedule.' };
+    return { ok: false, error: 'No valid event schedule.' };
   // Prevalidate the entire batch before changing a single scheduled date.
   for (const item of proposal.proposal) {
     const row = eventSchedule(state, item.updateId);
     if (!row.ok || row.plan.id !== proposal.planId || row.locked ||
         !eventSchedulingPermission(state,row.plan).ok ||
         !positive(item.week) || item.week < row.min || item.week > eventCalendarLimit(state))
-      return { ok: false, error: 'The advisor schedule includes an unavailable week or event.' };
+      return { ok: false, error: 'The schedule includes an unavailable week or event.' };
   }
   for (const item of proposal.proposal) {
     const result = setEventWeek(state, item.updateId, item.week);
@@ -205,5 +205,5 @@ function validateEventCalendarState(state) {
 }
 export { CALENDAR_WEEKS, MAX_SCHEDULE_AHEAD, currentWeek, eventCategory, isLaunchEvent, launchEventPlan, eventPlanningPlan, eventOwner, eventRows,
   assignedFlagships, releaseEventScheduleStatus, eventSchedule, eventSchedulingPermission, setEventWeek, clearEventWeek,
-  validFlagshipPackage, proposeAdvisorEventSchedule, applyAdvisorEventSchedule,
+  validFlagshipPackage, proposeAdvisorEventSchedule, applyEventDates as applyAdvisorEventSchedule,
   activeLiveEvents, eventAcquisitionBonus, validateEventCalendarState };

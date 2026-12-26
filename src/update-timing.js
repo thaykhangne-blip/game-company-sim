@@ -78,15 +78,17 @@ function currentWorkload(state,plan) {
 }
 // Production reserve, queued studio tasks, specialized roles, QA and team
 // training all affect this reference estimate. No mutation or invented hires.
-function productionWindow(state,kind='major',plan=null) {
-  const workload=contentWorkload(state,plan) || ROLE_WORK[kind==='hotfix'?'hotfix':'major'];
+function productionWindow(state,kind='major',plan=null,projection=null) {
+  const workload=projection ? Object.fromEntries(ROLES.map(role=>[role,0])) :
+    contentWorkload(state,plan) || ROLE_WORK[kind==='hotfix'?'hotfix':'major'];
+  if(projection)for(const job of projection.jobs)assignWork(workload,job);
   const backlog=currentWorkload(state,plan);
   const capacity=Object.fromEntries(ROLES.map(role=>[role,liveUpdateRoleCapacity(state,role)]));
   const effective=Object.fromEntries(ROLES.map(role=>[role,Math.max(3,capacity[role]*.82)]));
   const byRole=Object.fromEntries(ROLES.map(role=>[role,
     round(((workload[role]||0) + .6 * backlog[role]) / effective[role])]));
   const missing=ROLES.filter(role=>workload[role]>0&&capacity[role]<=0).length;
-  const testing=(8+2*Math.max(1,(plan?.contentKeys?.length||0)+(plan?.bugFixIds?.length||0)||2))/(effective.eng * qaWorkRate(state));
+  const testing=(8+2*Math.max(1,projection?.jobs.length || (plan?.contentKeys?.length||0)+(plan?.bugFixIds?.length||0)||2))/(effective.eng * qaWorkRate(state));
   const weeks=clamp(Math.ceil(Math.max(...Object.values(byRole)) +
     testing*1.1 + 1.5 + missing*1.4),MIN_UPDATE_LEAD_WEEKS,MAX_UPDATE_LEAD_WEEKS);
   return { weeks, byRole, backlog, capacity, workload, missingRoles:missing, testingWeeks:round(testing) };
@@ -113,6 +115,9 @@ function featurePolishPressure(state,plan,keys=plan?.contentKeys) {
     const update=(state?.updates||[]).find(item=>item.id===Number(key.slice(2)));
     return (update?.type || state?.releaseContent?.[key]?.type)==='feature';
   }).length;
+  return featurePressure(plan,count);
+}
+function featurePressure(plan,count) {
   // During major-version planning, a promised feature target already costs
   // coordination effort, even before the first commission is assigned.
   const planned=plan?.planningRequired===true ? plan.majorCheckpointPlan?.targets?.features : null;
@@ -124,15 +129,16 @@ function featurePolishPressure(state,plan,keys=plan?.contentKeys) {
   return {count:projectedCount,threshold:FEATURE_POLISH_THRESHOLD,excess,penalty,
     atThreshold:count===FEATURE_POLISH_THRESHOLD};
 }
-// A 1.x feature update is not a hotfix or a 2.0/3.0 generation change.
- // The explicit contentKeys array is absent in the new-update timing preview:
- // that preview quotes the baseline rather than pretending an empty package
- // has already been selected.
+// Apply size pressure only to Feature updates. A pitch counts its proposed
+// jobs, while a production plan counts distinct commissions in the package.
 function packagePolishPressure(plan,keys=plan?.contentKeys) {
   const applies=plan?.updateKind==='major' && (plan.versionBump||'minor')==='minor' &&
     Array.isArray(keys);
   const count=applies ? [...new Set(keys)].length+
     (plan.endgameRotationId ? 1 : 0) : 0;
+  return packagePressure(applies,count);
+}
+function packagePressure(applies,count) {
   const shortfall=applies?Math.max(0,FEATURE_SERIES_SCOPE_MIN-count):0;
   const excess=applies?Math.max(0,count-FEATURE_SERIES_SCOPE_MAX):0;
   return {applies,count,minimum:FEATURE_SERIES_SCOPE_MIN,maximum:FEATURE_SERIES_SCOPE_MAX,
@@ -148,9 +154,10 @@ function testerPolishBonus(state,plan) {
   const trained = plan?.qa?.status === 'passed' ? 1 : .5;
   return Math.min(9, Math.round(Math.sqrt(effective) * 2.5 * trained));
 }
-function scopedPolish(state,plan,lead,reference) {
-  const result=polishResult(lead,reference),pressure=featurePolishPressure(state,plan),
-    scope=packagePolishPressure(plan);
+function scopedPolish(state,plan,lead,reference,projection=null) {
+  const result=polishResult(lead,reference);
+  const pressure=projection?featurePressure(plan,projection.features):featurePolishPressure(state,plan);
+  const scope=projection?packagePressure(plan.versionBump==='minor',projection.jobs.length):packagePolishPressure(plan);
   const initialScore=Number.isSafeInteger(plan?.initialPolishScore) &&
     plan.initialPolishScore>=8 && plan.initialPolishScore<=97 ? plan.initialPolishScore : null;
   // Once the original release date is committed, an overloaded update must
@@ -213,14 +220,14 @@ function economicContext(state){
 // Search every permissible completion week. Maximize forecast reception and
 // first-eight-week sales while charging a real opportunity cost for waiting.
 // The team estimate is a reference for polish, NOT a rule that extends dates.
-function assessUpdateDeadline(state,kind='major',plan=null){
-  const production=productionWindow(state,kind,plan);
-  const reference=Number.isInteger(plan?.polishWorkWeeks)&&plan.polishWorkWeeks>=6?
+function assessUpdateDeadline(state,kind='major',plan=null,projection=null){
+  const production=productionWindow(state,kind,plan,projection);
+  const reference=!projection && Number.isInteger(plan?.polishWorkWeeks)&&plan.polishWorkWeeks>=6?
     plan.polishWorkWeeks:production.weeks;
   const economy=economicContext(state);
   let best=null;
   for(let weeks=MIN_UPDATE_LEAD_WEEKS;weeks<=MAX_UPDATE_LEAD_WEEKS;weeks++){
-    const effect=scopedPolish(state,plan,weeks,reference);
+    const effect=scopedPolish(state,plan,weeks,reference,projection);
     const salesGain=(effect.salesMultiplier-1)*10;
     const opportunityCost=(weeks-MIN_UPDATE_LEAD_WEEKS)*
       (.10+.085*economy.urgency+(kind==='hotfix'?.025:0));
@@ -234,6 +241,8 @@ function assessUpdateDeadline(state,kind='major',plan=null){
     }
   }
   return {...best,releaseWeek:gameWeek(state)+best.weeks,
+    ...(projection?{projected:scopedPolish(state,plan,plan.targetWeek ?
+      plan.targetWeek-(plan.createdWeek||gameWeek(state)) : best.weeks,reference,projection)}:{}),
     productionWeeks:reference,roleWeeks:production.byRole,
     backlog:production.backlog,capacity:production.capacity,
     missingRoles:production.missingRoles,qaWeeks:production.testingWeeks,

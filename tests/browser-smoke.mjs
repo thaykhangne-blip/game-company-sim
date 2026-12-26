@@ -1018,7 +1018,7 @@ try {
   assert.equal(desktopReadiness.columns, 11, 'desktop grid has eleven equal-width columns');
   assert.equal(desktopReadiness.rows, 1, 'all eleven readiness cards share a row');
   assert.equal(desktopReadiness.inside, true, 'all cards fit within their grid container');
-  assert.equal(desktopReadiness.overflow, false, 'eight columns do not widen the page');
+  assert.equal(desktopReadiness.overflow, false, 'eleven columns do not widen the page');
   const readinessScreenshot = await send('Page.captureScreenshot',
     { format: 'png', captureBeyondViewport: false }, sessionId);
   await writeFile('artifacts/browser-smoke/desktop-release-readiness.png',
@@ -1029,11 +1029,14 @@ try {
     { width: 390, height: 844, deviceScaleFactor: 1, mobile: true }, sessionId);
   const mobileReadiness = await evaluate(`(() => {
     const grid = document.querySelector('#live-releases .live-release-readiness .readiness-circle-grid');
-    return { columns: getComputedStyle(grid).gridTemplateColumns.trim().split(/\\s+/).length,
-      cards: grid.querySelectorAll('.readiness-circle-tile').length,
+    const tiles=[...grid.querySelectorAll('.readiness-circle-tile')];
+    return { phases:[...grid.querySelectorAll('.release-ring-group')].map(group=>group.getAttribute('aria-label')),
+      inside:tiles.every(tile=>tile.getBoundingClientRect().left>=-1 && tile.getBoundingClientRect().right<=innerWidth+1),
+      cards:tiles.length,
       overflow: document.documentElement.scrollWidth > innerWidth + 2 };
   })()`);
-  assert.equal(mobileReadiness.columns, 11, 'readiness rail keeps all columns on phones');
+  assert.deepEqual(mobileReadiness.phases,['Pre-production','Production','Post-production']);
+  assert.equal(mobileReadiness.inside,true,'all rings fit the phone without sideways scrolling');
   assert.equal(mobileReadiness.cards, 11);
   assert.equal(mobileReadiness.overflow, false);
   // New games use CEO approval. Confirmed legacy checkpoint plans remain supported.

@@ -1,5 +1,5 @@
 import { runtime } from './state.js';
-import { $, esc } from './utils.js';
+import { $, esc, $f } from './utils.js';
 import { nextVersion } from './releases.js';
 import { pendingReleasePlan } from './release-planning.js';
 import { REQUIREMENTS } from './release-scope.js';
@@ -7,7 +7,8 @@ import { setSpeed } from './simulation.js';
 import { hud, R } from './ui.js';
 import { openPitchMeeting, changePitchSeries } from './pitch-meeting-ui.js';
 import { selectLiveTab } from './navigation.js';
-import { minimumUpdateWeek, gameWeek, MAX_UPDATE_LEAD_WEEKS, assessUpdateDeadline, recommendedUpdateWeeks, releasePolish } from './update-timing.js';
+import { pitchAgenda, pitchEstimate } from './pitch-meeting.js';
+import { minimumUpdateWeek, gameWeek, MAX_UPDATE_LEAD_WEEKS } from './update-timing.js';
 
 // An update starts as a named, empty release plan. Features, roster and events
 // are commissioned separately and assigned to its package before QA.
@@ -47,7 +48,9 @@ function openNewLiveUpdate() {
   session.sequence = Number(session.token);
   creationSession = session;
   const earliest = minimumUpdateWeek(state);
-  const suggestion = assessUpdateDeadline(state, 'major');
+  session.variants={};
+  session.agenda=pitchAgenda(state,'update','minor',earliest);
+  const suggestion = pitchEstimate(state,session.agenda);
   const recommended = suggestion.weeks;
   session.lastSuggestedWeek = suggestion.releaseWeek;
   const body = '<div class="config-form new-live-update-form" data-new-update-token="' +
@@ -70,24 +73,43 @@ function openNewLiveUpdate() {
     '<input id="new-live-release-week" type="number" min="' + earliest +
     '" max="' + (gameWeek(state) + MAX_UPDATE_LEAD_WEEKS) + '" step="1" value="' + session.lastSuggestedWeek +
     '" oninput="refreshNewLiveReleaseTiming()">' +
-    '<small>At least 6 weeks · Suggested: <strong id="new-live-recommendation">' + recommended +
+    '<small>At least 6 weeks · Suggested <strong id="new-live-recommendation">' + recommended +
     ' weeks</strong></small></label>' +
-    '<p id="new-live-timing-impact" class="mu" aria-live="polite">' +
-      'Projected Polish: ' + suggestion.score + '/100 · Satisfaction ' +
-      (suggestion.satisfaction > 0 ? '+' : '') + suggestion.satisfaction.toFixed(2) +
-      ' · Sales ' + (suggestion.salesMultiplier >= 1 ? '+' : '') +
-      Math.round((suggestion.salesMultiplier - 1) * 100) + '%</p>' +
-    '<small id="new-live-balance-detail">Team estimate: ' + suggestion.productionWeeks +
-      ' weeks. Shorter schedules can lower Polish. ' +
-      'Aim for 3–8 items in regular updates.</small>' +
+    '<button type="button" class="bt" id="new-live-use-week" onclick="refreshNewLiveReleaseTiming(true)">Use suggested week</button>'+
+    '<div class="pitch-estimate" aria-live="polite"><strong id="new-live-scope"></strong>'+
+    '<p id="new-live-timing-impact" class="mu"></p>'+
+    '<small id="new-live-balance-detail"></small></div>'+
     '</fieldset><p id="new-live-update-error" class="bad" role="alert"></p></div>';
   session.submit=openPitchMeeting({
     title:'Create new update · '+state.g.n,form:body,mode:'update',week:suggestion.releaseWeek,
+    initialAgenda:session.agenda,onScope:agenda=>showPitchScope(session,agenda),
     read:()=>readLiveUpdate(session),
     finish:({plan})=>finishLiveUpdate(plan),
     cancel:()=>{if(creationSession===session)creationSession=null;}
   });
+  refreshNewLiveReleaseTiming();
   return true;
+}
+
+// A custom title follows the game. Each series remembers its own date.
+function showPitchScope(session,agenda) {
+  const field=$('#new-live-release-week'),name=$('#new-live-update-name');
+  const changed=agenda.series!==session.agenda.series;
+  if(changed){
+    const previous=session.agenda.series;
+    session.variants[previous]={date:field?.value,suggested:session.lastSuggestedWeek};
+    const saved=session.variants[agenda.series];
+    const version=nextVersion(session.state,agenda.series==='major'?'major':'event');
+    const nextName='Update '+version;
+    if(name && name.value===session.suggestedName)name.value=nextName;
+    session.suggestedName=nextName;
+    if(field){
+      if(saved){field.value=saved.date;session.lastSuggestedWeek=saved.suggested;}
+      else field.value=String(session.lastSuggestedWeek);
+    }
+  }
+  session.agenda=agenda;
+  refreshNewLiveReleaseTiming(Number(field?.value)===session.lastSuggestedWeek);
 }
 
 function refreshNewLiveVersionChoices() {
@@ -104,44 +126,41 @@ function refreshNewLiveVersionChoices() {
   const preview = $('#new-live-major-version-preview');
   const version = nextVersion(runtime.S, selected === 'major' ? 'major' : 'event');
   if (preview) preview.textContent = 'v' + version;
-  const name = $('#new-live-update-name');
-  if (name && name.value === creationSession.suggestedName) {
-    creationSession.suggestedName = 'Update ' + version;
-    name.value = creationSession.suggestedName;
-  }
-  const suggested = gameWeek(runtime.S) + recommendedUpdateWeeks(runtime.S, 'major');
-  const date = $('#new-live-release-week');
-  if (date && (Number(date.value) === creationSession.lastSuggestedWeek || !date.value)) date.value = String(suggested);
-  creationSession.lastSuggestedWeek = suggested;
-  refreshNewLiveReleaseTiming();
   return true;
 }
 
-function refreshNewLiveReleaseTiming() {
-  if (!creationSession || creationSession.state !== runtime.S) return false;
+function refreshNewLiveReleaseTiming(useSuggestion=false) {
+  const session=creationSession;
+  if (!session || session.state !== runtime.S) return false;
   const field = $('#new-live-release-week'), output = $('#new-live-timing-impact');
   if (!field || !output) return false;
-  const week = Number(field.value), min = minimumUpdateWeek(runtime.S);
-  const valid = Number.isSafeInteger(week) && week >= min &&
-    week <= gameWeek(runtime.S) + MAX_UPDATE_LEAD_WEEKS;
-  const kind = 'major';
-  const assessment = assessUpdateDeadline(runtime.S, kind);
-  const recommended = assessment.weeks;
-  const summary = $('#new-live-recommendation');
-  if (summary) summary.textContent = recommended + ' weeks';
-  const details = $('#new-live-balance-detail');
-  if (details) details.textContent = 'Team production: ' + assessment.productionWeeks +
-    ' weeks, based on your current workload.'+
-    (kind==='major' && ($('input[name="new-live-version-bump"]:checked')?.value||'minor')==='minor' ?
-      ' Aim for 3–8 items to protect Polish.' : '');
-  const polish = valid ? releasePolish(runtime.S,
-    { updateKind: kind, versionBump:$('input[name="new-live-version-bump"]:checked')?.value || 'minor',
-      createdWeek: gameWeek(runtime.S), targetWeek: week }) : null;
-  output.textContent = polish ? 'Projected Polish: ' + polish.score + '/100' +
-    ' · Satisfaction ' + (polish.satisfaction > 0 ? '+' : '') + polish.satisfaction.toFixed(2) +
-    ' · Sales ' + (polish.salesMultiplier >= 1 ? '+' : '') +
-    Math.round((polish.salesMultiplier - 1) * 100) + '%' :
-    'Choose week ' + min + '–' + (gameWeek(runtime.S)+MAX_UPDATE_LEAD_WEEKS) + '.';
+  const state=session.state,agenda=session.agenda;
+  const min=minimumUpdateWeek(state),max=gameWeek(state)+MAX_UPDATE_LEAD_WEEKS;
+  const assessment=pitchEstimate(state,agenda,useSuggestion?null:Number(field.value));
+  session.lastSuggestedWeek=assessment.releaseWeek;
+  if(useSuggestion)field.value=String(assessment.releaseWeek);
+  const week=Number(field.value);
+  const valid=Number.isSafeInteger(week) && week>=min && week<=max;
+  const summary=$('#new-live-recommendation'),use=$('#new-live-use-week');
+  if(summary)summary.textContent=assessment.weeks+' weeks';
+  if(use){
+    use.textContent='Use week '+assessment.releaseWeek;
+    use.hidden=week===assessment.releaseWeek;
+  }
+  const scope=$('#new-live-scope');
+  if(scope)scope.textContent=assessment.count+' items · '+assessment.work+' WP · '+$f(assessment.cost)+' base production';
+  const polish=assessment.projected;
+  const penalty=polish.overloadPenalty+polish.underfillPenalty;
+  const details=$('#new-live-balance-detail');
+  if(details)details.textContent='Team estimate · '+assessment.productionWeeks+' weeks. '+
+    (assessment.cost>agenda.values.budget?$f(assessment.cost-agenda.values.budget)+' over budget. ':'')+
+    (assessment.missingRoles?'Staffing gaps. ':'')+
+    (polish.scopeRangeApplies?'Aim for '+polish.scopeMinimum+'–'+polish.scopeMaximum+' items. ':'')+
+    (penalty?'Scope penalty −'+penalty+' Polish. ':'')+'Excludes optional manager picks, payroll and promotion.';
+  output.textContent=valid?'Projected Polish '+polish.score+'/100 · Satisfaction '+
+    (polish.satisfaction>0?'+':'')+polish.satisfaction.toFixed(2)+' · Sales '+
+    (polish.salesMultiplier>=1?'+':'')+Math.round((polish.salesMultiplier-1)*100)+'%' :
+    'Choose week '+min+'–'+max+'.';
   return valid;
 }
 

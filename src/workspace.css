@@ -692,12 +692,6 @@ html[data-reduced-motion="true"] .banner-timeline-block{transition:none;transfor
 .new-update-choice span{display:grid;gap:7px;min-width:0}
 .new-update-choice strong{font-size:20px}
 .new-update-choice small{font-size:11px;line-height:1.45;color:var(--mu)}
-/* Keep every readiness category in one row; never collapse to two lines.
-   On smaller screens only the rings scroll, not their section heading. */
-@media(max-width:1500px){
-  .live-release-readiness .readiness-circle-grid{
-    grid-template-columns:repeat(11,minmax(123px,1fr));min-width:1460px}
-}
 @media(max-width:800px){.live-improvement-list{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:480px){.new-update-type-grid,.new-update-version-grid{grid-template-columns:minmax(0,1fr)}
   .live-content-workspace .workspace-header>.bt{width:100%}}

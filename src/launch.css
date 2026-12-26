@@ -47,25 +47,25 @@
 }
 /* No off-screen gates on phones. Wrap each group together with its phase. */
 @media(max-width:1020px) {
-  #main .launch-release-readiness .readiness-circle-scroll {overflow:visible}
-  #main .launch-release-readiness .readiness-circle-grid {display:flex;flex-direction:column;gap:12px}
-  #main .launch-release-readiness .release-ring-group {
+  #main :is(.launch-release-readiness,.live-release-readiness) .readiness-circle-scroll {overflow:visible}
+  #main :is(.launch-release-readiness,.live-release-readiness) .readiness-circle-grid {display:flex;flex-direction:column;gap:12px}
+  #main :is(.launch-release-readiness,.live-release-readiness) .release-ring-group {
     display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,144px),1fr));gap:7px;
   }
-  #main .launch-release-readiness .release-ring-group:first-child {grid-template-columns:minmax(0,1fr)}
-  #main .launch-release-readiness .ring-heading {grid-column:1/-1}
-  #main .launch-release-readiness .readiness-circle-tile[data-ring-state] {
+  #main :is(.launch-release-readiness,.live-release-readiness) .release-ring-group:first-child {grid-template-columns:minmax(0,1fr)}
+  #main :is(.launch-release-readiness,.live-release-readiness) .ring-heading {grid-column:1/-1}
+  #main :is(.launch-release-readiness,.live-release-readiness) .readiness-circle-tile[data-ring-state] {
     display:grid;grid-template-columns:44px minmax(0,1fr);grid-template-rows:auto 1fr;
     grid-row:auto;align-items:start;gap:4px 8px;min-height:0;padding:10px 8px;text-align:left;
   }
-  #main .launch-release-readiness .readiness-circle-ring {width:44px;height:44px;grid-row:1/3;align-self:center}
-  #main .launch-release-readiness .readiness-circle-inner {width:36px;height:36px}
-  #main .launch-release-readiness .readiness-circle-inner b {font-size:11px}
-  #main .launch-release-readiness .readiness-circle-pct {font-size:9px}
-  #main .launch-release-readiness .readiness-circle-name {font-size:13px;overflow-wrap:anywhere}
-  #main .launch-release-readiness .readiness-circle-name span {display:none}
-  #main .launch-release-readiness .readiness-circle-status {max-width:none}
-  #main .launch-release-readiness .readiness-circle-alert {top:4px;left:3px;width:15px;height:15px;font-size:11px}
+  #main :is(.launch-release-readiness,.live-release-readiness) .readiness-circle-ring {width:44px;height:44px;grid-row:1/3;align-self:center}
+  #main :is(.launch-release-readiness,.live-release-readiness) .readiness-circle-inner {width:36px;height:36px}
+  #main :is(.launch-release-readiness,.live-release-readiness) .readiness-circle-inner b {font-size:11px}
+  #main :is(.launch-release-readiness,.live-release-readiness) .readiness-circle-pct {font-size:9px}
+  #main :is(.launch-release-readiness,.live-release-readiness) .readiness-circle-name {font-size:13px;overflow-wrap:anywhere}
+  #main :is(.launch-release-readiness,.live-release-readiness) .readiness-circle-name span {display:none}
+  #main :is(.launch-release-readiness,.live-release-readiness) .readiness-circle-status {max-width:none}
+  #main :is(.launch-release-readiness,.live-release-readiness) .readiness-circle-alert {top:4px;left:3px;width:15px;height:15px;font-size:11px}
 }
 @media(max-width:640px) {
   #main .launch-world summary {gap:10px;flex-wrap:wrap}
@@ -74,8 +74,8 @@
   #main .launch-world summary b {margin-left:0}
   #main .launch-review .ceo-proposal-table :is(td,th) {padding:9px 6px}
   #main .launch-review .ceo-proposal-table input[type=number] {max-width:100%}
-  #main .launch-release-readiness .release-steps {display:flex;flex-wrap:wrap;justify-content:start}
-  #main .launch-release-readiness .release-steps li:not([aria-current]) {display:none}
-  #main .launch-release-readiness .release-steps li[aria-current] {flex:auto}
-  #main .launch-release-readiness .release-steps li[aria-current]::after {display:block;content:"Step " attr(data-stage) " of 6";height:auto;background:none;text-align:right;color:var(--mu)}
+  #main :is(.launch-release-readiness,.live-release-readiness) .release-steps {display:flex;flex-wrap:wrap;justify-content:start}
+  #main :is(.launch-release-readiness,.live-release-readiness) .release-steps li:not([aria-current]) {display:none}
+  #main :is(.launch-release-readiness,.live-release-readiness) .release-steps li[aria-current] {flex:auto}
+  #main :is(.launch-release-readiness,.live-release-readiness) .release-steps li[aria-current]::after {display:block;content:"Step " attr(data-stage) " of 6";height:auto;background:none;text-align:right;color:var(--mu)}
 }

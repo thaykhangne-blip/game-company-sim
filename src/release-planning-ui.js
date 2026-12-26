@@ -1,3 +1,6 @@
+import { updateSetupView } from './update-setup-ui.js';
+import { updateDesignKeys } from './design-plan.js';
+import { productionShortfalls } from './update-workflow.js';
 import { scopeLocked, unpackagedReleaseContent } from './production-phase.js';
 import { projectCash } from './company-resources.js';
 import { runtime, wk } from './state.js';
@@ -161,21 +164,26 @@ function livePlannerActions(state,plan,picks,context) {
   const approval=!isExecutiveAuthorized(state,plan);
   const editable=plan.status==='draft', catalog=plan.updateKind!=='hotfix';
   const {action,proposal,forecast}=context;
+  const missing=action.area==='qa' && context.ready.contentReady && !context.ready.qaPassed &&
+    context.ready.qa.status==='idle'?productionShortfalls(state,plan):[];
+  const group=updateDesignKeys(state,plan).length>1?
+    '<button type="button" class="bt" onclick="reviewUpdateDesigns('+plan.id+')">Plan remaining stages</button>':'';
   const brief=approval ?
     '<button type="button" class="bt" data-release-executive="'+plan.id+
     '" onclick="selectLiveTab(\'brief\')">Review CEO Brief</button>' :
     auth?.status==='approved' && editable ?
     '<button type="button" class="bt release-planning-brief-link" data-edit-ceo-brief="'+plan.id+
     '" onclick="reopenReleaseCEOBrief('+plan.id+')">Edit planning parameters</button>' : '';
-  const detail=picks ? picks.selected.length+' selected · '+$f(picks.cost)+' · '+work(picks.work)+' WP on approval' :
+  const detail=missing.length?'Below brief · '+missing.map(row=>row.label+' '+row.count+'/'+row.target).join(' · '):
+    picks ? picks.selected.length+' selected · '+$f(picks.cost)+' · '+work(picks.work)+' WP on approval' :
     approval ? (plan.updateKind==='hotfix'?'Small hotfix':plan.versionBump==='major'?'Major update':'Feature update') :
     context.ready.qaPassed ? (action.step===5 ?
       (plan.autoPublish || plan.delayCount ? 'Auto-release' : 'Manual release')+' · Week '+plan.targetWeek :
       'QA passed · Release setup') :
     context.ready.qa.status==='running' ? 'Release QA in progress' :
       context.ready.contentReady ? 'Starting QA locks the package' : 'Production';
-  return plannerActions({mode:'live',approved:!approval,title:plan.name,detail,editable,action,brief,catalog})+
-    scopeLinks(context.gaps)+forecastView(forecast)+(proposal?.managed || proposal?.error ? proposalView(proposal,plan.id):'')+
+  return plannerActions({mode:'live',approved:!approval,title:plan.name,detail,editable,action,brief:group+brief,catalog:catalog&&!context.ready.qaPassed})+
+    scopeLinks(context.gaps)+forecastView(forecast,context.ready.qaPassed?plan:null)+(proposal?.managed || proposal?.error ? proposalView(proposal,plan.id):'')+
     (!proposal && picks?.error?'<p class="bad" role="alert">'+esc(picks.error)+'</p>':'');
 }
 
@@ -190,7 +198,7 @@ function planCard(plan,dashboard) {
   const quote=dashboard ? dashboard.featureQuote : plan.featurePicks?.length ? featureSelectionQuote(state,plan) : null;
   const actions=dashboard?'':livePlannerActions(state,plan,quote,context);
   const editPackage=scopeLocked(plan) ?
-    '<button class="bt" onclick="openReleasePlanEditor('+plan.id+')">Release details</button>' :
+    readiness.qaPassed && plan.updateKind!=='hotfix'?'':'<button class="bt" onclick="openReleasePlanEditor('+plan.id+')">Release details</button>' :
     '<button class="bt" onclick="openReleasePlanEditor(' + plan.id + ')"' +
     (!readiness.planningReady ? ' disabled' : '') + '>Edit package' +
     (!needsApproval && readiness.planningReady && (packageEmpty ||
@@ -296,45 +304,7 @@ function planCard(plan,dashboard) {
     (!canQA && !readiness.qaPassed && qa.status !== 'running' && readiness.reason ?
       '<p class="mu">'+esc(readiness.reason)+'</p>' : '') +
     (qa.status === 'running' && !state.st?.eng ? '<p class="bad">Hire engineers in HR → Recruitment to progress release QA.</p>' : '') + '</section>' +
-    (readiness.qaPassed ?
-      '<section class="release-plan-setup" aria-label="Post-QA release setup">' +
-      '<h4>Release setup</h4>' +
-      (plan.updateKind === 'hotfix' ? '<p class="mu">No banner required.</p>' :
-      plan.bannerRequired!==true && readiness.bannerChoice!==true ?
-      '<div class="release-banner-task" data-optional-banner-setup="'+plan.id+'"><b>'+
-        (readiness.bannerChoice===null?'Include banners?':'Banners skipped')+'</b>'+
-        '<button type="button" class="bt" onclick="chooseReleaseBanners('+plan.id+',true)">Add banners</button>'+
-        (readiness.bannerChoice===null?'<button type="button" class="bt" onclick="chooseReleaseBanners('+
-          plan.id+',false)">Skip banners</button>':'')+'</div>' :
-      '<div class="release-banner-task" data-required-banner-setup="' + plan.id + '">' +
-      '<p class="' + (readiness.bannersReady ? 'ok' : 'bad') + '"><b>' +
-      (readiness.bannersReady ? '✓ Banner lineup complete' : '! Banner lineup required') +
-      '</b> · ' + banners.length + ' linked</p>' +
-      '<button type="button" class="bt" onclick="selectLiveTab(\'banners\')">' +
-      (readiness.bannersReady ? 'Review Banners' : 'Open Banners') + '</button>' +
-      (plan.bannerRequired!==true && !banners.length ? '<button type="button" class="bt" onclick="chooseReleaseBanners('+
-        plan.id+',false)">Skip banners</button>' : '')+'</div>') +
-      (readiness.eventSchedule?.count ?
-        '<section class="release-event-setup" data-release-event-setup="' + plan.id + '">' +
-        '<div class="release-plan-item-heading"><b>Schedule packaged events' +
-        (!readiness.eventsReady ? ' <span class="pending-design-mark" aria-label="Event scheduling required">!</span>' : '') +
-        '</b><span class="' + (readiness.eventsReady ? 'ok' : 'bad') + '">' +
-        readiness.eventSchedule.scheduled + ' / ' + readiness.eventSchedule.count + ' scheduled</span></div>' +
-        '<button type="button" class="bt" onclick="selectLiveTab(\'events\')">Events calendar</button></section>' : '') +
-      '<div class="release-plan-actions">' +
-      // New updates already chose their release date at creation.
-      // Keep the scheduling control only for legacy, undated plans.
-      (!plan.minimumReleaseWeek ? '<button class="bt" onclick="openReleaseSchedule(' + plan.id +
-        ')">' + (scheduled ? 'Change release week' : 'Choose release week') + '</button>' : '') +
-      (plan.updateKind === 'hotfix' ? '' : '<div class="release-livestream-summary">' +
-      '<b>Developer livestream</b><span>' +
-      (stream.enabled ? premiered ? 'Premiered' : 'Included · ' + $f(stream.cost) + ' at premiere · +' + stream.hype + ' hype' :
-        'Not included') +
-      ' · Configure in Release details</span></div>') + '</div>' +
-      (awaitingFunds ?
-        '<p class="bad">Insufficient livestream funds.</p>' : '') +
-      (plan.autoPublishError ? '<p class="bad" role="alert">Auto-release waiting: ' + esc(plan.autoPublishError) + '</p>' : '') +
-      '</section>' :
+    (readiness.qaPassed ? (dashboard?'':updateSetupView(state,plan,readiness)) :
       // Do not ask for a date again in pre-QA for already scheduled updates.
       (plan.minimumReleaseWeek ? '' :
         '<section class="release-plan-setup is-locked"><h4>Release setup <span class="mu">· Locked</span></h4>' +
@@ -459,6 +429,12 @@ function openReleasePlanEditor(id, selectedKey) {
     pack.source === 'live' && pack.createdPlanId === plan.id && pack.enabled !== false) : [];
   session.rotation = plan ? endgameForPlan(state, plan) : null;
   const refresh = 'refreshReleasePlanEditor(\'' + session.token + '\')';
+  // Offer an explicit batch selection limited to this version's commissions.
+  // Never grab an unrelated draft, an earlier backlog item or a reserved job.
+  const ordered=new Set([...(plan?unpackagedReleaseContent(state,plan):[]).map(item=>'u:'+item.id),
+    ...(state.items||[]).filter(item=>plan && item.commissionPlanId===plan.id).map(item=>'r:'+item.id)]);
+  session.unassigned=session.content.flatMap((item,index)=>item.reservedBy==null &&
+    !selected.includes(item.key) && ordered.has(item.key)?[index]:[]);
   const contentOptions = session.content.map((content, index) => {
     const reserved = content.reservedBy != null && content.reservedBy !== plan?.id;
     const owner = reserved ? plansOf(state).find(entry => entry.id === content.reservedBy) : null;
@@ -502,7 +478,7 @@ function openReleasePlanEditor(id, selectedKey) {
     (rotationEditable ? '' : ' · Locked after QA begins') +
     '</span></span></span></label>' : '';
   const body = releasePackageEditor({
-    plan, token: session.token, refresh, contentOptions, bugOptions,
+    plan, token: session.token, refresh, contentOptions, bugOptions,unassigned:session.unassigned.length,
     promotionOptions: promotionOptions + newPackOptions, endgameOption,
     version: previewReleaseVersion(state, selected, plan?.updateKind, plan?.versionBump),
     livestreamCost: $f(livestreamQuote(state, true).cost)
@@ -511,6 +487,17 @@ function openReleasePlanEditor(id, selectedKey) {
     if (releaseModalSession === session) releaseModalSession = null;
   }]], 'design-dialog config-dialog');
   refreshReleasePlanEditor(session.token);
+  return true;
+}
+
+export function includeUpdateCommissions(token) {
+  const session=currentSession('plan',token);
+  if(!session?.plan || session.detailsOnly || scopeLocked(session.plan))return false;
+  for(const index of session.unassigned){
+    const input=$('#rp-content-'+index);
+    if(input && !input.disabled)input.checked=true;
+  }
+  refreshReleasePlanEditor(token);
   return true;
 }
 
@@ -682,7 +669,23 @@ function toggleReleaseLivestream(id, enabled) {
 }
 
 function startReleasePlanQA(id) {
-  return planFeedback(beginQA(runtime.S, id), 'Release QA started. Production is now locked.');
+  const state=runtime.S,plan=plansOf(state).find(row=>row.id===id);
+  const start=()=>planFeedback(beginQA(state,id),'Release QA started. Production is now locked.');
+  const missing=productionShortfalls(state,plan);
+  if(!missing.length || !releaseReadiness(state,plan).contentReady || unpackagedReleaseContent(state,plan).length)
+    return start();
+  const revision=plan.executive.revision;
+  const body='<p>All required work is ready. Starting QA locks this package below the approved targets.</p>'+
+    '<dl class="launch-ledger">'+missing.map(row=>'<div><dt>'+esc(row.label)+'</dt><dd>'+
+      row.count+' / '+row.target+'</dd></div>').join('')+'</dl>';
+  modal('Review before QA',body,[
+    ['Review assignments',()=>selectLiveTab('brief')],
+    ['Start QA with this package',()=>{
+      if(runtime.S!==state || !plansOf(state).includes(plan) || plan.executive.revision!==revision ||
+        JSON.stringify(productionShortfalls(state,plan))!==JSON.stringify(missing))return;
+      start();
+    }],['Cancel',()=>{}]]);
+  return false;
 }
 
 function publishReleasePlanNow(id) {

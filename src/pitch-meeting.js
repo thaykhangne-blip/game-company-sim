@@ -1,3 +1,6 @@
+import { managerForRing } from './manager-release-commission.js';
+import { estimateUpdate } from './update-estimate.js';
+import { GOAL_LIMITS } from './proposal-goals.js';
 import { launchMarketingChoices, setLaunchMarketing } from './launch-marketing.js';
 import { validStudioIdentity } from './studio-identity.js';
 import { projectCash } from './company-resources.js';
@@ -44,6 +47,10 @@ export function pitchAgenda(state,mode,series='minor',week) {
     v.features=Math.max(major?5:0,v.features);
     v.characters4=d.rosterExtras.characters4?'yes':'no';
     v.weapons4=d.rosterExtras.weapons4?'yes':'no';
+    v.banners='auto';
+    v.cosmetics=major?'yes':'auto';
+    v.promotions=major?'yes':'auto';
+    v.endgame='auto';
     v.marketing='auto';
     v.livestream='auto';
   } else {
@@ -65,13 +72,17 @@ export function pitchAgenda(state,mode,series='minor',week) {
     return [key,ids.length?({manager:'Manager picks',core:'Core',expanded:'Expanded'}[key])+
       ' · '+ids.length+' features · '+$f(cost):'Choose in Features'];
   }));
-  const delivery=managementCoverage(state,'marketing').available?
+  const delivery=live && managerForRing(state,'marketing')?
     {...campaign,auto:'Manager decides'}:campaign;
+  const slots={auto:'Automatic',...Object.fromEntries(Array.from({length:GOAL_LIMITS.banners},(_,i)=>
+    [String(i+1),count(i+1,'banner')]))};
   const {campaigns,streams}=launchMarketingChoices();
   const areas=[];
   function offer(id,fields,say) {
     const dept=DEPARTMENTS.find(row=>row.id===id);
-    const speaker=managementCoverage(state,id).head?.employee.name || null;
+    const fallback=live && (id==='operations'?'events':id==='marketing'?'marketing':null);
+    const speaker=fallback?managerForRing(state,fallback)?.name || null:
+      managementCoverage(state,id).head?.employee.name || null;
     areas.push({id,label:dept.name,speaker,fields,say});
   }
   offer('development', live ? [
@@ -83,14 +94,19 @@ export function pitchAgenda(state,mode,series='minor',week) {
       pick('pack','Launch features',packChoices)]:[]),
     number('characters','5★ characters',3),number('weapons','5★ weapons')
   ], a=>live ?
-    'Build '+count(a.features,'feature')+' and '+count(a.improvements,'improvement')+'. Pair '+a.characters+' 5★ '+(a.characters===1?'hero':'heroes')+
-    ' with signature weapons.'+(a.characters4==='yes'?' Add a 4★ hero.':'')+(a.weapons4==='yes'?' Add a 4★ weapon.':'') :
+    [a.features && count(a.features,'feature'),a.improvements && count(a.improvements,'improvement'),
+      a.characters+' 5★ '+(a.characters===1?'hero with signature weapon':'heroes with signature weapons'),
+      a.characters4==='yes' && '4★ hero',a.weapons4==='yes' && '4★ weapon'].filter(Boolean).join(' · ') :
     (practice?'Pick the concept and features in practice. ':choices(GAME_THEMES)[a.theme]+' · '+choices(RPG_TYPES)[a.mechanics]+
       ' · '+packChoices[a.pack]+'. ')+count(a.characters,'five-star character')+' and '+count(a.weapons,'five-star weapon')+'.');
   offer('operations',[number('events','Events',live?(major?7:1):0),
-    ...(live||practice?[]:[number('limited','Limited character banners',0,2),number('weapon','Limited weapon banners',0,2)])], a=>live ?
+    ...(live?[pick('banners','Planned banners',slots),pick('endgame','End-game',campaign),
+      ...(major?[]:[pick('cosmetics','Cosmetic',campaign),pick('promotions','Shop offer',campaign)])]:
+      practice?[]:[number('limited','Limited character banners',0,2),number('weapon','Limited weapon banners',0,2)])], a=>live ?
     'Run one flagship event'+(a.events>1?' and '+count(a.events-1,'smaller event'):'')+
-      (major?'. Include the shop offer and cosmetic.':'.') :
+      ' · '+(a.banners==='auto'?'At least 1 banner':slots[a.banners])+
+      (a.cosmetics==='yes'?' · Cosmetic':'')+(a.promotions==='yes'?' · Shop offer':'')+
+      (a.endgame==='yes'?' · End-game':'') :
     (a.limited||a.weapon?'Standard banner · '+a.limited+' Limited character · '+a.weapon+' Limited weapon · '+count(a.events,'event'):
       a.events?'Open with '+count(a.events,'event')+'.':'Focus on the standard banner, with no launch events.'));
   offer('marketing',[pick('strategy','Strategy',STRATEGIES),...(live?[
@@ -117,6 +133,23 @@ export function pitchProblem(area,values) {
     if(options ? !Object.hasOwn(options,val) : !Number.isSafeInteger(val)||val<min||val>max)
       return {key,error:options?'Choose '+label.toLowerCase()+'.':label+' must be a whole number from '+min+' to '+max+'.'};
   }
+}
+
+function liveTerms(v) {
+  const goals={};
+  for(const key of ['marketing','livestream','endgame','cosmetics','promotions']){
+    if(v[key]!=='auto' && !(v.series==='major' && ['cosmetics','promotions'].includes(key)))
+      goals[key]=Number(v[key]==='yes');
+  }
+  if(v.banners!=='auto')goals.banners=Number(v.banners);
+  return {targets:{features:v.features,characters:v.characters,weapons:v.characters,
+      events:v.events,patches:v.patches,improvements:v.improvements},
+    rosterExtras:{characters4:v.characters4==='yes',weapons4:v.weapons4==='yes'},
+    ...(Object.keys(goals).length?{goals}:{})};
+}
+export function pitchEstimate(state,agenda,targetWeek) {
+  return estimateUpdate(state,{id:(state.releasePlanId||0)+1,updateKind:'major',
+    versionBump:agenda.series,targetWeek},liveTerms({...agenda.values,series:agenda.series}));
 }
 
 // Stage the real creation path in isolation. Only an explicit wrap-up can
@@ -155,11 +188,7 @@ export function preparePitch(state,agenda,details) {
     targets:{features:plan?v.features:next.launchFeatures.length,characters:v.characters,weapons:plan?v.characters:v.weapons,
       events:v.events,patches:plan?v.patches:0,improvements:plan?v.improvements:0}};
   if(plan) {
-    directives.rosterExtras={characters4:v.characters4==='yes',weapons4:v.weapons4==='yes'};
-    for(const key of ['marketing','livestream'])if(v[key]!=='auto'){
-      directives.goals||={};
-      directives.goals[key]=Number(v[key]==='yes');
-    }
+    Object.assign(directives,liveTerms({...v,series:agenda.series}));
   } else if (!agenda.practice) {
     directives.launchBanners={limited:v.limited,weapon:v.weapon};
     setLaunchMarketing(directives,v.marketing,v.livestream);

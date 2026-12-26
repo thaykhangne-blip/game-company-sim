@@ -1,3 +1,4 @@
+import { productionShortfalls } from './update-workflow.js';
 import { unpackagedReleaseContent } from './production-phase.js';
 import { postProductionAttention } from './post-production-attention.js';
 import { launchRosterSummary } from './launch-roster.js';
@@ -169,7 +170,9 @@ function pendingDecision(state) {
         !readiness.qaPassed && readiness.qa.status === 'idle';
     });
     if (readyForQA) return { kind: 'release-qa', area: 'releases', planId:readyForQA.id,
-      message: 'Everything for ' + (readyForQA.name || 'the update') +
+      message: productionShortfalls(state,readyForQA).length ?
+        'Required work is ready. Review the remaining CEO targets in Release Planner before QA.' :
+        'Everything for ' + (readyForQA.name || 'the update') +
         ' is ready. Open Release Planner to start QA.' };
     // Once Release QA passes, stop for the explicit banner decision and
     // every event's calendar date. Even delayed releases must not

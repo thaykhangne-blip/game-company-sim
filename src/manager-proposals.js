@@ -24,10 +24,17 @@ const adviceFor = (state, departmentId, directives, plan) => {
   });
   const targets = Object.keys(MAX_TARGET).filter(key => TARGET_OWNERS[key] === departmentId &&
     (plan || state.ph===3 || (launchTarget(key) && key!=='features')));
-  const history = (state?.managementLegacy?.entries || []).filter(entry =>
-    entry.actor === 'ceo' && ['update-approval','launch-approval','manager-feedback'].includes(entry.kind));
+  // Launch and Major quotas would inflate Feature pitches. Keep feedback
+  // without a saved plan for compatibility with older management histories.
+  const sameSeries = item => !plan || !item?.versionBump || item.versionBump === plan.versionBump;
+  const history = (state?.managementLegacy?.entries || []).filter(entry => {
+    if (entry.actor !== 'ceo') return false;
+    if (entry.kind === 'launch-approval') return !plan;
+    return ['update-approval','manager-feedback'].includes(entry.kind) &&
+      sameSeries(state?.releasePlans?.find(row => row.id === entry.planId));
+  });
   const completed = (state?.releasePlans || []).filter(item =>
-    item.status === 'published' && Number.isFinite(item.satisfactionGain) &&
+    item.status === 'published' && sameSeries(item) && Number.isFinite(item.satisfactionGain) &&
     item.executive?.approvedReport?.directives?.targets);
   const weighted = {};
   for (const key of targets) {

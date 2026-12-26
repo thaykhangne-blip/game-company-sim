@@ -16,7 +16,7 @@ import { majorPackageDecision, packageGaps, flagshipPackageStatus } from './rele
 import { hasPackagedScope, availableReleaseContent, releaseReadiness } from './release-planning.js';
 import { pendingLiveDesign, unpackagedReleaseContent } from './pending-decision.js';
 import { canDevelopLive, requiredResearch } from './research.js';
-import { watchPlanningNeeded } from './watch-model.js';
+import { watchPlanningNeeded, videoForPlan } from './watch-model.js';
 import { livestreamQuote } from './release-livestream.js';
 
 export const stages=['CEO Brief','Scope','Production','Release QA','Setup','Release'];
@@ -167,7 +167,8 @@ export function updateAction(state,plan,r,board,proposal,work=outstandingWork(st
     if(!r.bannersReady)return live(4,'Set up banners','banners',true);
     if(!plan.targetWeek)return action(4,'Set release week','openReleaseSchedule('+id+')','date',true);
     if(!r.eventsReady)return live(4,'Schedule events','events',true);
-    if(!r.livestreamReady || plan.livestream && projectCash(state)<livestreamQuote(state,true).cost)
+    if(!r.livestreamReady || plan.livestream && !plan.livestreamHosted && !videoForPlan(state,plan.id)?.premiered &&
+      projectCash(state)<livestreamQuote(state,true).cost)
       return action(4,'Review livestream','openReleasePlanEditor('+id+')','package',true);
     if(r.ready && r.due && !plan.delayCount && !plan.autoPublish)
       return action(5,'Publish release','publishReleasePlanNow('+id+')','publish',true);

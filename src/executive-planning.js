@@ -1,3 +1,5 @@
+import { guidedStudio } from './tutorial-model.js';
+import { MAX_UPDATE_LEAD_WEEKS, releasePolish } from './update-timing.js';
 import { validLaunchMarketing, launchMarketingCost } from './launch-marketing.js';
 import { DEPARTMENTS } from './organization-model.js';
 import { projectCash } from './company-resources.js';
@@ -55,7 +57,9 @@ function defaultDirectives(state, kind = 'launch', plan = null) {
       { features: 0, patches: 0, characters: 3, weapons: 3, events: 0, improvements: 0 } :
       hotfix ? { features: 0, patches: 1, characters: 0, weapons: 0, events: 0, improvements: 0 } :
       majorSeries ? { features: 5, patches: 0, characters: 2, weapons: 2, events: 7, improvements: 0 } :
-      { features: 1, patches: 0, characters: 1, weapons: 1, events: 1, improvements: 0 } };
+      // The guided update teaches one pair and a flagship. Its research
+      // allowance covers those two unlocks and no optional feature.
+      { features: guidedStudio(state)?0:1, patches: 0, characters: 1, weapons: 1, events: 1, improvements: 0 } };
 }
 function validDirectives(d, launch=false) {
   return object(d) && validGoals(d.goals) && Object.hasOwn(STRATEGIES, d.strategy) &&
@@ -302,7 +306,22 @@ function decideManagerProposal(state,planId,department,key,decision) {
   return {ok:true,entry,changed:before!==chosen,
     plan,approval};
 }
-function saveExecutiveDirectives(state, data, planId = null, versionName) {
+// The pitch date can be corrected until the first commitment. A revision
+// cannot move a production deadline, evade a delay or detach a booking.
+export function draftWeekRange(state,plan) {
+  if(!plan?.minimumReleaseWeek || plan.status!=='draft' || plan.executive?.status!=='draft' ||
+    plan.executive.approvedReport || plan.delayCount || plan.contentKeys.length || plan.bugFixIds?.length ||
+    plan.endgameRotationId || plan.livestream || plan.bannerIds?.length)return null;
+  return {min:Math.max(plan.minimumReleaseWeek,weekOf(state)),max:plan.createdWeek+MAX_UPDATE_LEAD_WEEKS};
+}
+
+export function updateTargetError(plan,targets) {
+  if(plan?.executive?.pitch && plan.versionBump==='major' && (targets.features<5 || targets.events<7))
+    return 'Major updates need at least 5 features and 7 events, including one flagship.';
+  return '';
+}
+
+function saveExecutiveDirectives(state, data, planId = null, versionName, releaseWeek) {
   const plan = planId === null ? null :
     (state?.releasePlans || []).find(row => row.id === planId && active(row));
   if (planId !== null && !plan) return { ok: false, error: 'This update is not available.' };
@@ -317,6 +336,15 @@ function saveExecutiveDirectives(state, data, planId = null, versionName) {
       !versionName.trim() || versionName.trim().length>80))
     return {ok:false,error:'Enter a version name of 1–80 characters.'};
   if (!validDirectives(data,!plan) || !validGoals(data.goals,plan)) return { ok: false, error: 'Review the strategy, budget and targets.' };
+  const targetError=updateTargetError(plan,data.targets);
+  if(targetError)return {ok:false,error:targetError};
+  const reschedule=releaseWeek!==undefined && releaseWeek!==plan?.targetWeek;
+  if(reschedule){
+    const range=draftWeekRange(state,plan);
+    if(!range)return {ok:false,error:'The release week is locked after approval.'};
+    if(!positive(releaseWeek) || releaseWeek<range.min || releaseWeek>range.max)
+      return {ok:false,error:'Choose week '+range.min+' through '+range.max+'.'};
+  }
   if(plan?.featurePicks?.length && data.targets.features < plan.featurePicks.length+packagedFeatures(state,plan).length)
     return {ok:false,error:'Remove selected items in Features before reducing this target.'};
   if (!validPairTargets(plan,data.targets))
@@ -334,8 +362,12 @@ function saveExecutiveDirectives(state, data, planId = null, versionName) {
       data.rosterExtras?.weapons4))
     return {ok:false,error:'Hotfixes cannot add characters or weapons.'};
   const renamed=versionName!==undefined && plan.name!==versionName.trim();
-  const changed = renamed || JSON.stringify(data) !== JSON.stringify(auth.directives);
+  const changed = reschedule || renamed || JSON.stringify(data) !== JSON.stringify(auth.directives);
   if (!changed) return { ok: true, changed: false, plan, approval: auth };
+  if(reschedule){
+    plan.targetWeek=releaseWeek;
+    plan.initialPolishScore=releasePolish(state,plan).baseScore;
+  }
   if(renamed)plan.name=versionName.trim();
   auth.directives = clone(data);
   auth.revision += 1;
@@ -414,6 +446,8 @@ function approveExecutivePlan(state, planId = null) {
     if (!positive(plan.targetWeek) || plan.targetWeek < weekOf(state) ||
         !validDirectives(auth.directives))
       return { ok: false, error: 'Set a valid release date and CEO directives before approval.' };
+    const targetError=updateTargetError(plan,auth.directives.targets);
+    if(targetError)return {ok:false,error:targetError};
     if (!validPairTargets(plan,auth.directives.targets))
       return {ok:false,error:pairTargetError};
     if (!Object.values(auth.directives.targets).some(n => n > 0) &&
