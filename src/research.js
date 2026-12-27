@@ -106,7 +106,7 @@ function reportTier(state,topic) {
   appendAdvisorChat(state,{
     role:'advisor',name:advisor?.name||'Game advisor',skill:skill||undefined,
     context:'research-tier',title:topic.groupName+' · '+tierName(topic)+' complete',
-    text:'We’ve learned all '+current.studies.length+' features for '+state.g?.n+'. '+
+    text:'We’ve learned all '+(current.studies.length+current.starters.length)+' features for '+state.g?.n+'. '+
       (next?tierName(next)+' is open. Which feature should we learn next?':
         'This group is complete. Choose another group to research.'),
     details:names?.join(' · '),actionTab:'research',researchId:next?.studies[0].id||topic.id

@@ -24,7 +24,7 @@ function newPlan(state,name) {
 function htmlRow(html,id) {
   const index=html.indexOf('data-live-feature="'+id+'"');
   assert.ok(index>=0,'missing catalog item '+id);
-  return html.slice(index,html.indexOf('</tr>',index)+5);
+  return html.slice(index,html.indexOf('</article>',index)+10);
 }
 function finishProduction(state,update) {
   const key='u:'+update.id,job=state.jobs[key];
@@ -59,7 +59,7 @@ function publish(state,plan,keys) {
   assert.equal(result.ok,true,result.error);
   return result;
 }
-test('Feature catalog embeds both recurring options, preserves six tables, and removes commission drawer',t=>{
+test('Feature catalog embeds both recurring options, preserves six areas, and removes commission drawer',t=>{
   const state=fixture(t);
   Object.assign(state.research.unlocked,{events:true,'feature-lab':true,'world-expansion':true});
   const recurring=LIVE_FEATURES.filter(feature=>feature.recurring);
@@ -71,7 +71,8 @@ test('Feature catalog embeds both recurring options, preserves six tables, and r
   assert.ok(LIVE_FEATURES.filter(feature=>!feature.recurring).every(feature=>!feature.updateType));
   assert.ok(LIVE_FEATURES.every(feature=>LIVE_FEATURE_GROUPS.some(group=>group.id===feature.group)));
   const html=liveScreen();
-  assert.equal((html.match(/<table class="feature-table"/g)||[]).length,LIVE_FEATURE_GROUPS.length);
+  assert.equal((html.match(/data-feature-group="/g)||[]).length,LIVE_FEATURE_GROUPS.length);
+  assert.doesNotMatch(html,/feature-table/);
   assert.equal((html.match(/data-recurring-feature="/g)||[]).length,recurring.length);
   const patch=htmlRow(html,'quality-patch'),chapter=htmlRow(html,'story-chapter');
   assert.match(patch,/data-recurring-feature="patch"/);

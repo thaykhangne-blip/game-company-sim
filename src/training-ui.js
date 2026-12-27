@@ -3,8 +3,9 @@ import { runtime } from './state.js';
 import { esc, n } from './utils.js';
 import { RESEARCH, researchByKey, researchStatus, unlockResearch } from './research.js';
 import { RESEARCH_BRANCHES, researchUnlockBudget, researchProductionQuote } from './research-progression.js';
+import { starters } from './technology-research.js';
 import { catalogFinder } from './catalog-finder.js';
-import { productionLink, researchSuggestion } from './research-guide.js';
+import { learnedAction, researchSuggestion } from './research-guide.js';
 import { RESEARCH_COST_STEP } from './research-pricing.js';
 import { featureResearchProgress, featureResearchGroups, studioResearchGroups, researchDestination, researchView } from './research-groups-ui.js';
 import { RELEASE_REWARDS } from './releases.js';
@@ -14,7 +15,8 @@ import { benefitsScreen } from './hr-career-ui.js';
 import { staffScreen, recruitmentScreen, facilitiesScreen } from './staff-ui.js';
 import { workforceTeamsScreen } from './workforce-teams-ui.js';
 import { managerScreen } from './manager-ui.js';
-import { R, hud } from './ui.js';
+import { R, hud, modal } from './ui.js';
+import { postProduction } from './production-phase.js';
 import { inlineAdvisor } from './advisor-ui.js';
 
 const UNLOCK_LABELS = {
@@ -52,11 +54,11 @@ function setResearchFocus(value) {
 // The player still reviews the cost and buys it on the ordinary research card.
 export function openReleaseResearch(id) {
   const state=runtime.S;
-  const topic=researchByKey(id);
+  const topic=researchByKey(id)||starters.find(item=>item.id===id);
   if (!topic || state?.ph!==3 || !state.ui || runtime.modalOpen) return false;
   focusResearch(state,researchDestination(topic));
   selectTab('research');
-  const card=document.querySelector('[data-research-topic="'+topic.id+'"]');
+  const card=document.querySelector('[data-research-topic="'+topic.id+'"], [data-starter="'+topic.id+'"]');
   if (card) {
     const group=card.closest?.('details.lab-group');
     // Reveal immediately so a transitioning, hidden details panel doesn't
@@ -125,7 +127,7 @@ export function researchCard(state, topic, prerequisiteAction='') {
         const price = budget.pathCosts.find(entry => entry.id === id)?.cost;
         return '<li>' + esc(required?.name || id) + ' · ' + price + ' RP</li>';
       }).join('') + '</ol></details>' : '') + '</div>' +
-    (status.unlocked && topic.featureId?productionLink(state,topic):!status.unlocked && nextStudy && !prerequisiteAction?
+    (status.unlocked && topic.featureId?learnedAction(state,topic):!status.unlocked && nextStudy && !prerequisiteAction?
       '<button type="button" class="catalog-link" onclick="trackResearch(\''+topic.id+'\')">Track</button>':'')+
     (prerequisiteAction || (nextStudy ?
       '<button type="button" class="bt" onclick="openReleaseResearch(\''+nextStudy.id+'\')" '+
@@ -147,6 +149,7 @@ function researchScreen(embedded=false) {
   const groups=featureResearchProgress(state);
   const upgrades=RESEARCH.filter(topic=>!topic.track);
   const learned=groups.reduce((sum,group)=>sum+group.count,0);
+  const total=groups.reduce((sum,group)=>sum+group.total,0);
   const completed=upgrades.filter(topic=>researchStatus(state,topic.id).unlocked).length;
   const viewButton=(id,label,active,count,total)=>
     '<button type="button" class="bt" data-lab-view="'+id+'" aria-pressed="'+active+
@@ -155,7 +158,7 @@ function researchScreen(embedded=false) {
     '</div></header>') +
     '<section class="live-feature-catalog research-lab" aria-label="Research specializations">'+
     '<div class="lab-toolbar"><div class="lab-views" role="group" aria-label="Research type">'+
-    viewButton('features','Features',!studio,learned,RESEARCH.length-upgrades.length)+
+    viewButton('features','Features',!studio,learned,total)+
     viewButton('studio','Studio research',studio,completed,upgrades.length)+'</div>'+
     '<div class="lab-balance"><strong title="Available research points">'+projectResearch(state).toLocaleString('en-US')+
     ' RP available</strong><small>Each purchase adds '+RESEARCH_COST_STEP+' RP to remaining costs.</small></div>'+
@@ -165,7 +168,7 @@ function researchScreen(embedded=false) {
     (state.ui?.researchMessage ? '<p class="ok" role="status">' + esc(state.ui.researchMessage) + '</p>' : '') +
     (studio?studioResearchGroups(state,researchCard):featureResearchGroups(state,area,groups))+
     '<details class="lab-portfolio" data-detail-key="lab:portfolio"><summary>Technology portfolio · '+
-    (learned+completed)+'/'+RESEARCH.length+' unlocked</summary>'+
+    (learned+completed)+'/'+(total+upgrades.length)+' unlocked</summary>'+
     '<p class="mu">'+n(invested)+' RP invested · '+n(earned)+' RP earned</p>'+
     projectedEfficiency(state)+'</details></section>';
 }
@@ -184,7 +187,55 @@ function trainingScreen(embedded=false) {
       'onclick="selectTrainingTab(\'' + key + '\')">' + label + '</button>').join('') + '</nav>') +
     '<div class="training-content" id="training-' + tab + '">' + content + '</div>';
 }
-function researchTopic(id) {
+// Preview one purchase. Only a current confirmation can spend RP. This
+// never adds production work, even if the study immediately unlocks it.
+function researchTopic(id,{goal,after}={}) {
+  const state=runtime.S;
+  if(!state || runtime.modalOpen)return false;
+  const {topic,cost,points,available,reason,nextLevel}=researchStatus(state,id);
+  const inline=state.ui?.tab==='live' && state.ui.liveTab==='features';
+  const blocked=()=>inline && postProduction(state);
+  const fail=message=>{
+    state.ui.researchMessage='';
+    state.ui.researchError=message;
+    R();
+    return false;
+  };
+  if(!available || blocked())return fail(blocked()?'Production is closed.':reason);
+  const project=state.gameId;
+  const source=document.activeElement;
+  const learn=()=>{
+    if(runtime.MB[0]!==learn)return;
+    runtime.MB=[];
+    if(runtime.S!==state || state.gameId!==project)return;
+    const current=researchStatus(state,id);
+    if(blocked() || !current.available || current.cost!==cost || current.nextLevel!==nextLevel ||
+      (goal && state.ui.researchGoal!==goal)){
+      fail('Research changed. Review the current cost and availability.');
+      return;
+    }
+    if(applyResearch(id))after?.();
+  };
+  const cancel=()=>{
+    runtime.MB=[];
+    source?.focus?.({preventScroll:true});
+  };
+  const label=topic.name+(topic.maxLevel?' · Level '+nextLevel:'');
+  const feature=topic.track || topic.featureId;
+  const rp=value=>value.toLocaleString('en-US')+' RP';
+  modal('Research '+esc(label)+'?',
+    '<div class="study-confirm" data-confirm-study="'+id+'">'+
+    '<p>'+esc(topic.effectDescription||topic.description||'')+'</p>'+
+    '<div><span>Available</span><strong>'+rp(points)+'</strong></div>'+
+    '<div><span>Research cost</span><strong>−'+rp(cost)+'</strong></div>'+
+    '<div><span>Remaining</span><strong>'+rp(points-cost)+'</strong></div>'+
+    (feature?'<p class="mu">Select the feature again to add it to your update.</p>':'')+'</div>',
+    [['Learn · '+rp(cost),learn],['Cancel',cancel]],'research-confirm-dialog');
+  document.querySelector('#md .research-confirm-dialog .modal-actions button:last-child')?.focus?.();
+  return true;
+}
+
+function applyResearch(id) {
   const result = unlockResearch(runtime.S, id);
   runtime.S.ui ||= {};
   runtime.S.ui.researchError = result.ok ? '' : result.error;

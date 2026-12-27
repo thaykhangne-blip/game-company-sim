@@ -77,7 +77,7 @@ test('an autonomous Development manager finishes a partial tier and chat tracks 
   assert.equal(advanceDepartmentAutomationWeek(s).count,1);
   assert.equal(s.research.points,before-cost);
   assert.equal(advanceDepartmentAutomationWeek(s).count,0);
-  assert.equal(tierProgress(s,'languages')[0].count,3);
+  assert.equal(tierProgress(s,'languages')[0].count,25);
   assert.equal(unreadTiers(s),1);
   assert.ok(validDepartmentAutomationState(s));
   const saved=parseGameSave(JSON.stringify(s));

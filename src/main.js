@@ -36,9 +36,9 @@ import { openAdvisorChat, closeAdvisorChat, sendAdvisorChatMessage,
   openStudioChat, selectChatChannel, selectAdvisorGame, respondCEOEvent } from './advisor-chat-view.js';
 import { changeTechnology, openTechnologyResearch } from './game-technology-ui.js';
 import { searchCatalog, catalogSearchKey } from './catalog-finder.js';
-import { openFeatureLab, showFeature, trackResearch, learnGoalStep } from './catalog-navigation.js';
+import { openFeatureLab, showFeature, trackResearch, learnGoalStep, addLearnedFeature } from './catalog-navigation.js';
 import { selectFeatureResearch } from './feature-research-ui.js';
-import { chooseFeatureArea, chooseFeatureFilter, toggleLiveFeature } from './live-feature-ui.js';
+import { chooseFeatureArea, toggleLiveFeature } from './live-feature-ui.js';
 import { openLiveProject, moveLiveOverviewCalendar } from './live-ui.js';
 import { toggleBugFixShortlist } from './live-bugfixes-ui.js';
 import { beginEndgameRotationUI, addEndgameModeUI, changeEndgameMode, changeEndgameRewards, removeEndgameModeUI, skipEndgameRotationUI } from './live-endgame-ui.js';
@@ -91,8 +91,8 @@ function commissionCosmeticPreset(id) {
   const target = $('#cosmetic-target-' + id)?.value;
   return commissionUpdate('cosmetic', id, target == null || target === '' ? null : Number(target));
 }
-Object.assign(window,{searchCatalog,catalogSearchKey,openFeatureLab,showFeature,trackResearch,learnGoalStep});
-Object.assign(window,{changeTechnology,openTechnologyResearch,selectFeatureResearch,chooseFeatureArea,chooseFeatureFilter,toggleLiveFeature,commissionCosmeticPreset,toggleBugFixShortlist,beginEndgameRotationUI,addEndgameModeUI,changeEndgameMode,changeEndgameRewards,removeEndgameModeUI,skipEndgameRotationUI});
+Object.assign(window,{searchCatalog,catalogSearchKey,openFeatureLab,showFeature,trackResearch,learnGoalStep,addLearnedFeature});
+Object.assign(window,{changeTechnology,openTechnologyResearch,selectFeatureResearch,chooseFeatureArea,toggleLiveFeature,commissionCosmeticPreset,toggleBugFixShortlist,beginEndgameRotationUI,addEndgameModeUI,changeEndgameMode,changeEndgameRewards,removeEndgameModeUI,skipEndgameRotationUI});
 Object.assign(window,{selectLiveEvent,moveLiveEventCalendar,moveLiveOverviewCalendar,placeLiveEvent,clearLiveEvent,startLiveEventDrag,allowLiveEventDrop,dropLiveEvent,advisorArrangeLiveEvents,removeLivePromotion,advisorCreatePromotion,openLiveShopPackEditor,saveLiveShopPackEditor,openShopDiscount,saveShopDiscount});
 Object.assign(window,{setEconomyPolicy,openEconomyPacks,addEconomyPack,removeEconomyPack,
   refreshEconomyPacksQuote,saveEconomyPacks,selectMarketingCampaign,startMarketingCampaign,chooseMarketingType,setMajorCheckpointChoice,approveMajorCheckpointPlan,openReleasePlanEditor,refreshReleasePlanEditor,saveReleasePlanEditor,startReleasePlanQA,
@@ -277,6 +277,11 @@ document.addEventListener?.('keydown', event => {
     return;
   }
   if (event.key !== 'Escape') return;
+  if (runtime.modalOpen && document.querySelector('#md .research-confirm-dialog')) {
+    event.preventDefault();
+    mc(1);
+    return;
+  }
   const menu = document.querySelector(openNavMenus);
   if (menu) {
     menu.open = false;

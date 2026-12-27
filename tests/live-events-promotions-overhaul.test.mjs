@@ -27,7 +27,7 @@ function setupEvents(t) {
   return { state, plan: plan.plan };
 }
 
-test('Features organizes 25+ options into actual grouped tables with advanced prerequisites', t => {
+test('Features organizes 25+ options into collapsible panels with advanced prerequisites', t => {
   const { state } = gameFixture(t);
   assert.ok(LIVE_FEATURES.length >= 24);
   assert.equal(new Set(LIVE_FEATURES.map(feature => feature.id)).size, LIVE_FEATURES.length);
@@ -36,7 +36,8 @@ test('Features organizes 25+ options into actual grouped tables with advanced pr
   state.ui.liveTab = 'features';
   const html = liveScreen();
   assert.equal((html.match(/data-feature-group="/g) || []).length, LIVE_FEATURE_GROUPS.length);
-  assert.equal((html.match(/<table class="feature-table"/g) || []).length, LIVE_FEATURE_GROUPS.length);
+  assert.doesNotMatch(html,/feature-table/);
+  assert.equal((html.match(/data-feature-collection="core"/g)||[]).length,LIVE_FEATURE_GROUPS.length);
   assert.match(html, /data-live-feature="team-loadouts"/);
   assert.match(html, /data-live-feature="challenge-tower"/);
   assert.match(html, /data-live-feature="character-episodes"/);

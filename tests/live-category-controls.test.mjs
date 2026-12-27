@@ -24,7 +24,8 @@ test('Features includes recurring patch and chapter in catalog without a separat
   assert.match(html, /Feature catalog/);
   assert.match(html, /data-feature-group="tech"/);
   assert.match(html, /data-feature-group="story"/);
-  assert.match(html, /<table class="feature-table"/);
+  assert.doesNotMatch(html, /<table class="feature-table"/);
+  assert.match(html, /data-feature-collection="recurring"/);
 });
 
 test('commissioned rows retain legacy approval controls without a separate production list', t => {

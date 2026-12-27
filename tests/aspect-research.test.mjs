@@ -10,7 +10,7 @@ import { featureCatalog } from '../src/launch-feature-ui.js';
 import { createUpdatePlan } from '../src/release-planning.js';
 import { migrateExecutivePlanning, approveExecutivePlan } from '../src/executive-planning.js';
 import { availableManagerFeatures, featureSelectionQuote, toggleFeaturePick } from '../src/live-feature-plan.js';
-import { chooseFeatureFilter, featureCards } from '../src/live-feature-ui.js';
+import { featureCards } from '../src/live-feature-ui.js';
 import { parseGameSave } from '../src/storage.js';
 
 function draft(t){
@@ -26,7 +26,7 @@ function draft(t){
   return {state,plan};
 }
 
-test('each launch group has three Basic features and three sets of three live-only features',t=>{
+test('each launch group has three Tier I starters and three sets of three live-only features',t=>{
   const {state}=gameFixture(t,0);
   state.research.points=1000;
   assert.equal(aspectGroups.length,30);
@@ -43,7 +43,9 @@ test('each launch group has three Basic features and three sets of three live-on
     }
   }
   const html=featureCatalog(state);
-  assert.equal((html.match(/Research after launch/g)||[]).length,90);
+  assert.equal((html.match(/After launch · 9 upgrades/g)||[]).length,30);
+  assert.equal((html.match(/data-tier-level="1"/g)||[]).length,30);
+  assert.doesNotMatch(html,/>Basic</);
   assert.doesNotMatch(html,/data-research-tech=/);
   assert.equal(state.research.points,1000);
 });
@@ -113,22 +115,21 @@ test('legacy launch and update drafts keep prior choices until removed without u
   assert.ok(!setLaunchSelection(state,[item.id,'tutorial']));
 });
 
-test('status and type filters combine and selected rows show the same cost as the draft',t=>{
+test('selected Tier I cards show the same cost as the draft without duplicate controls',t=>{
   const {state,plan}=draft(t);
   const [one,two]=aspectGroups[0].features.slice(3);
   for(const id of ['events','feature-lab',featureTopic(one.id).id,featureTopic(two.id).id])
     assert.ok(unlockResearch(state,id).ok);
   for(const item of [one,two])assert.ok(toggleFeaturePick(state,plan,item.id).ok);
-  const table=()=>featureCards().split('id="catalog-gameplay"')[1].split('<tbody>')[1].split('</tbody>')[0];
-  assert.ok(table().startsWith('<tr data-live-feature="'+one.id+'"'));
-  assert.ok(chooseFeatureFilter('gameplay','selected'));
-  assert.ok(chooseFeatureFilter('gameplay','advanced'));
-  const rows=table();
-  assert.equal((rows.match(/data-remove-aspect=/g)||[]).length,2);
-  assert.doesNotMatch(rows,/data-feature-state="(locked|available|shipped)"/);
-  const costs=[...rows.matchAll(/\$([0-9.]+)K/g)].map(match=>Number(match[1])*1000);
-  assert.equal(costs[0]+costs[1],featureSelectionQuote(state,plan).cost);
-  assert.ok(chooseFeatureFilter('gameplay','locked'));
-  assert.match(table(),/data-research-step=/);
-  assert.doesNotMatch(table(),/commissionUpdate|data-pick-feature|data-remove-aspect/);
+  const html=featureCards();
+  const prices=[one,two].map(item=>{
+    const parts=html.split('data-pick-feature="'+item.id+'"');
+    assert.equal(parts.length,2,'one toggle per feature');
+    const card=parts[1].split('</button>')[0];
+    assert.match(card,/aria-pressed="true"/);
+    return Number(card.match(/\$([0-9.]+)K/)[1])*1000;
+  });
+  assert.equal(prices[0]+prices[1],featureSelectionQuote(state,plan).cost);
+  assert.match(html,/data-research-step=/);
+  assert.doesNotMatch(html,/data-remove-aspect|feature-filters|<table/);
 });

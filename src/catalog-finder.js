@@ -2,7 +2,7 @@ import { ASP, foundations } from './feature-areas.js';
 import { aspectFeatures } from './aspect-features.js';
 import { LIVE_FEATURES } from './config.js';
 import { options, technologyGroups } from './game-technology.js';
-import { optionTopic, featureTopic, tierName } from './technology-research.js';
+import { optionTopic, featureTopic, tierName, starters } from './technology-research.js';
 import { RESEARCH, researchStatus } from './research.js';
 import { RESEARCH_BRANCHES } from './research-progression.js';
 import { runtime } from './state.js';
@@ -16,19 +16,21 @@ const normalize=value=>value.toLowerCase().normalize('NFD').replace(/\p{Diacriti
 // Search the catalogs, not the DOM. A filter or a closed panel can hide a
 // perfectly good match. The keys distinguish old launch aliases from live IDs.
 function indexRows(view){
-  if(view==='lab')return RESEARCH.map(topic=>{
+  if(view==='lab')return starters.map(item=>({
+    key:item.id,title:item.name,path:item.groupName+' · Tier I · Available at launch'
+  })).concat(RESEARCH.map(topic=>{
     const branch=RESEARCH_BRANCHES.find(b=>b.topics.includes(topic.id));
     const feature=LIVE_FEATURES.find(item=>item.research===topic.id);
     const title=topic.name;
     const path=topic.track?topic.groupName+' · '+tierName(topic):
       [branch?.name,feature?.name].filter(Boolean).join(' · ');
     return {key:topic.id,title,path,topic,aliases:topic.unlocks.join(' ')};
-  });
+  }));
   const launch=view==='launch';
   const features=launch?[...foundations,...aspectFeatures.filter(item=>!item.researchTier)]:LIVE_FEATURES;
   const rows=features.map(item=>{
     const topic=featureTopic(item.id);
-    const path=[areaNames[item.group],item.aspectTrack && item.description,topic && tierName(topic)]
+    const path=[areaNames[item.group],item.aspectTrack && item.description,topic?tierName(topic):item.aspectTrack && 'Tier I']
       .filter(Boolean).join(' · ');
     return {key:launch?item.launchId||item.id:item.id,title:item.name,path,area:item.group,
       track:item.aspectTrack,study:topic?.id||item.research};
@@ -38,7 +40,7 @@ function indexRows(view){
     if(launch && topic)continue;
     const group=technologyGroups.find(group=>group.id===item.group);
     const kind=item.section==='text'?' text':item.section==='voice'?' voice':'';
-    rows.push({key:'option:'+item.id,title:item.label+kind,path:group.label+(topic?' · '+tierName(topic):''),
+    rows.push({key:'option:'+item.id,title:item.label+kind,path:group.label+' · '+(topic?tierName(topic):'Tier I'),
       area:group.area,option:item.id,study:topic?.id,aliases:item.id});
   }
   return rows;
@@ -80,7 +82,7 @@ export function searchCatalog(input){
       const {key,title,path,topic}=row;
       const status=topic && researchStatus(runtime.S,key);
       const label=!status?'':status.unlocked?'Learned':status.missing.length?'Prerequisites':status.cost+' RP';
-      const action=topic?'openReleaseResearch':'showFeature';
+      const action=view==='lab'?'openReleaseResearch':'showFeature';
       return '<div><button type="button" class="catalog-result" onclick="'+action+'(\''+key+'\')">'+
         '<strong>'+esc(title)+'</strong><small>'+esc([path,label].filter(Boolean).join(' · '))+'</small></button>'+
         (status && !status.unlocked?'<button type="button" class="bt" onclick="trackResearch(\''+key+

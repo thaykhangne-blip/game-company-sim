@@ -23,18 +23,18 @@ export function featureOrders(state) {
   return {orders,legacy};
 }
 
-export function shippedRow(history,feature) {
+export function shippedCard(history,feature) {
   const {id,name,description}=feature;
   const released=history.releases.get(id);
   const source=released?.completed?'Week '+released.completed:history.launch.has(id)?'Launch':'Released';
-  return '<tr data-live-feature="'+id+'" data-feature-state="shipped"><td><strong>'+esc(name)+
-    '</strong><small>'+esc(description)+'</small></td><td><span class="research-status">✓ In game</span></td>'+
-    '<td>'+esc(source)+'</td><td><span class="mu">—</span></td></tr>';
+  return '<article data-live-feature="'+id+'" data-feature-state="shipped" class="feature-choice">'+
+    '<strong>'+esc(name)+'</strong><small>'+esc(description)+'</small>'+
+    '<span class="ok">✓ In game · '+esc(source)+'</span></article>';
 }
 
 // Keep each commission addressable, including multiple patches or chapters
 // in one release. Show the repeat action and next quote only once.
-export function orderRows(context,feature,repeatAction='',nextPrice='') {
+export function orderCards(context,feature,repeatAction='',nextPrice='') {
   const {state,plan,orders,history}=context;
   const {id,recurring,updateType}=feature;
   const entries=orders.get(id);
@@ -50,17 +50,18 @@ export function orderRows(context,feature,repeatAction='',nextPrice='') {
       '<p class="mu">'+(ready?'Production complete.':'No active work.')+'</p>';
     const source=!recurring && history.shipped.has(id)?'Upgrade · ':feature.aspectTrack?feature.description+' · ':'';
     const booking=packaged?'In package':recurring?entries.length+' commissioned':'Commissioned';
-    return '<tr '+(index===0?'data-live-feature="'+id+'"'+
+    return '<article '+(index===0?'data-live-feature="'+id+'"'+
       (recurring?' data-recurring-feature="'+updateType+'"':''):'data-repeat-of="'+id+'"')+
-      ' data-feature-state="'+(ready?'ready':'production')+'" data-live-work-key="update:'+update.id+'">'+
-      '<td><strong>'+esc(label)+'</strong><details class="feature-job" data-live-project-detail="'+update.id+
+      ' data-feature-state="'+(ready?'ready':'production')+'" data-live-work-key="update:'+update.id+'"'+
+      (feature.aspectTrack?' data-aspect-option="'+id+'"':'')+' class="feature-choice feature-order">'+
+      '<strong>'+esc(label)+'</strong><small>'+esc(source)+booking+'</small>'+
+      '<details class="feature-job" data-live-project-detail="'+update.id+
       '" data-detail-key="live:update:'+update.id+'"'+(pending?' open':'')+'><summary>'+
-      (pending?'Review work':'Details')+'</summary>'+info+'</details></td>'+
-      '<td><span class="research-status'+(pending?' bad':'')+'">'+esc(status)+'</span><small>'+
-      esc(source)+booking+'</small></td>'+
-      '<td><strong>'+percent+'%</strong><span class="live-work-bar" role="progressbar" aria-label="'+esc(label)+
-      '" aria-valuenow="'+percent+'" aria-valuemin="0" aria-valuemax="100"><i style="width:'+percent+'%"></i></span></td><td>'+
+      (pending?'Review work':'Details')+'</summary>'+info+'</details>'+
+      '<span class="order-status'+(pending?' bad':ready?' ok':'')+'">'+esc(status)+' · '+percent+'%</span>'+
+      '<span class="live-work-bar" role="progressbar" aria-label="'+esc(label)+
+      '" aria-valuenow="'+percent+'" aria-valuemin="0" aria-valuemax="100"><i style="width:'+percent+'%"></i></span>'+
       (repeat?repeat+'<small>'+nextPrice+'</small>':'<button class="bt" type="button" onclick="selectLiveTab(\'releases\')">Release Planner</button>')+
-      '</td></tr>';
+      '</article>';
   }).join('');
 }

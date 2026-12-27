@@ -1,3 +1,4 @@
+import { mc } from '../src/ui.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { gameFixture } from './helpers/game-fixture.mjs';
@@ -5,7 +6,7 @@ import { runtime } from '../src/state.js';
 import { selectLiveTab } from '../src/navigation.js';
 import { createUpdatePlan } from '../src/release-planning.js';
 import { migrateExecutivePlanning, approveExecutivePlan } from '../src/executive-planning.js';
-import { featureCards, chooseFeatureArea, chooseFeatureFilter, toggleLiveFeature } from '../src/live-feature-ui.js';
+import { featureCards, chooseFeatureArea, toggleLiveFeature } from '../src/live-feature-ui.js';
 import { featureResearchDrawer, selectFeatureResearch, researchStep } from '../src/feature-research-ui.js';
 import { researchTopic } from '../src/training-ui.js';
 import { openTechnologyResearch } from '../src/game-technology-ui.js';
@@ -29,18 +30,17 @@ function setup(t) {
 function row(html,id) {
   const at=html.indexOf('data-live-feature="'+id+'"');
   assert.notEqual(at,-1,id);
-  return html.slice(at,html.indexOf('</tr>',at));
+  return html.slice(at,html.indexOf('</article>',at));
 }
 
-test('buy each prerequisite from a filtered feature without leaving the plan or spending cash',t=>{
+test('buy each prerequisite from a grouped feature without leaving the plan or spending cash',t=>{
   const {s,plan,html}=setup(t);
   const {cash}=s;
   const before=structuredClone(plan);
   assert.ok(chooseFeatureArea('art'));
-  assert.ok(chooseFeatureFilter('art','advanced'));
-  assert.doesNotMatch(html(),/data-live-feature="photo-mode"/);
+  assert.match(html(),/data-live-feature="photo-mode"/);
+  assert.doesNotMatch(html(),/data-feature-kind|data-feature-filter|feature-table/);
   assert.doesNotMatch(html(),/selectTab\('research'\)/);
-  assert.equal(chooseFeatureFilter('art','bogus'),false);
   for(const [id,cost] of [['events',5],['feature-lab',40],['learn-hdr',16],['weather-rendering',65]]){
     const line=row(html(),'dynamic-weather');
     assert.ok(line.includes("researchTopic('"+id+"')"),id);
@@ -48,9 +48,9 @@ test('buy each prerequisite from a filtered feature without leaving the plan or 
     assert.equal(canDevelopFeature(s,'dynamic-weather'),false);
     const start=s.research.points;
     assert.ok(researchTopic(id));
+    mc(0);
     assert.equal(start-s.research.points,cost);
     assert.deepEqual([runtime.tab,s.ui.liveTab,s.ui.featureArea],['live','features','art']);
-    assert.equal(s.ui.featureFilters.art,'advanced');
     assert.deepEqual(plan,before);
     assert.equal(s.cash,cash);
   }
@@ -59,9 +59,8 @@ test('buy each prerequisite from a filtered feature without leaving the plan or 
   assert.equal(researchTopic('weather-rendering'),false);
   assert.equal(s.research.points,374);
   assert.equal(toggleLiveFeature(plan.id,'dynamic-weather'),true);
-  assert.ok(chooseFeatureFilter('art','standard'));
   assert.match(html(),/data-live-feature="photo-mode"/);
-  assert.doesNotMatch(html(),/data-live-feature="dynamic-weather"/);
+  assert.match(row(html(),'dynamic-weather'),/data-feature-state="selected"/);
   assert.deepEqual(plan.featurePicks,['dynamic-weather']);
   assert.equal(s.cash,cash);
   assert.ok(approveExecutivePlan(s,plan.id).ok);
@@ -69,7 +68,7 @@ test('buy each prerequisite from a filtered feature without leaving the plan or 
   assert.equal(saved.updates[0].featureId,'dynamic-weather');
   assert.equal(saved.jobs['u:1'].stages[0].name,'Weather direction');
   assert.equal(saved.research.unlocked['weather-rendering'],true);
-  assert.equal(saved.ui.featureFilters.art,'standard');
+  assert.equal(saved.ui.featureArea,'art');
 });
 
 test('every branch can be researched from Features and tier links keep the current category',t=>{
@@ -88,6 +87,7 @@ test('every branch can be researched from Features and tier links keep the curre
   assert.ok(openTechnologyResearch('sound'));
   assert.equal(s.ui.featureResearchBranch,'sound');
   assert.equal(researchTopic('learn-surround'),true);
+  mc(0);
   assert.match(html(),/data-research-topic="learn-surround".*?5\.1 surround ✓.*?View in Features/);
   assert.equal(s.ui.liveTab,'features');
   assert.equal(s.ui.featureArea,'audio');
@@ -114,6 +114,7 @@ test('the catalog shows only spendable RP and respects the other game’s alloca
   data[2].research=485;
   assert.equal(setReservations(s,data),'');
   assert.equal(researchTopic('learn-hdr'),true);
+  mc(0);
   assert.equal(projectResearch(s),9);
   assert.equal(s.studioResources[2].research,485);
 });

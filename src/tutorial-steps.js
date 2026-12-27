@@ -50,6 +50,7 @@ function clock(title,activity,text) {
 function modalStep(s, view) {
   const dialog = get('#md > div');
   const inputStep = (selector,title,text) => prompt(selector,title,text,{next:'Next',input:true});
+  if (get('#md [data-confirm-study]')) return confirm('Confirm research','Check the RP cost and choose Learn.');
   if (get('#md #pitch-results:not([hidden])')) return prompt('#md > div','Create the CEO Brief',
     'Review the meeting results. Production still needs your approval.',
     {editor:true,allow:'.modal-actions button:first-child'});
