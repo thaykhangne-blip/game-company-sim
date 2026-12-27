@@ -33,7 +33,7 @@ test('research rows move from ready to completed and preserve prerequisite gates
   html = researchScreen();
   assert.match(html, /1\/6 learned/);
   assert.match(html, /✓ Unlocked/);
-  assert.match(html, new RegExp('1/' + RESEARCH.length));
+  assert.match(html, /Technology portfolio · 121\/459 unlocked/);
   assert.match(html, /Need 15 more RP/);
   assert.doesNotMatch(html, /onclick="researchTopic\('events'\)" /);
 });

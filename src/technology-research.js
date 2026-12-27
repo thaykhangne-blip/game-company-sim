@@ -1,5 +1,5 @@
 import { aspectGroups, aspectFeature } from './aspect-features.js';
-import { optionById } from './game-technology.js';
+import { optionById, options as technologyOptions, technologyGroups } from './game-technology.js';
 
 const numerals = ['', 'I', 'II', 'III'];
 const paths=new Map();
@@ -24,7 +24,7 @@ function path(track,label,levels,branch=track,prerequisites=[]) {
       studies.set(key,topic);
       return topic;
     });
-    tiers.push({id,track,branch,tier,options,features,studies:items});
+    tiers.push({id,track,branch,tier,options,features,studies:items,starters:[]});
   }
   return tiers;
 }
@@ -57,6 +57,22 @@ const aspectTiers=aspectGroups.flatMap(group=>{
   return path(group.path,group.title,levels,'area-'+group.group,['feature-lab']);
 });
 
+// These are already learned at launch. They contribute to Tier I progress,
+// but never enter the paid study list, pricing curve or saved unlock ledger.
+const starters=[];
+for(const [track,tiers] of paths){
+  const first=tiers[0];
+  const group=technologyGroups.find(group=>group.branch===track);
+  const add=(id,name,option=false)=>({
+    id:'starter-'+id,track,name,tier:1,groupName:first.studies[0].groupName,
+    options:option?[id]:[],features:option?[]:[id]
+  });
+  first.starters=group?technologyOptions.filter(o=>o.group===group.id && !studies.has(o.id))
+    .map(o=>add(o.id,o.label+(['text','voice'].includes(o.section)?' '+o.section:''),true)):
+    (aspectGroups.find(g=>g.path===track)?.features||[]).filter(f=>!f.researchTier).map(f=>add(f.id,f.name));
+  starters.push(...first.starters);
+}
+
 const tierStudies=[...studies.values()];
 const featureTopic=id=>studies.get(id)?.features.length?studies.get(id):undefined;
 const optionTopic=id=>studies.get(id)?.options.length?studies.get(id):undefined;
@@ -85,8 +101,9 @@ function hasTechnology(state,topic) {
 }
 function tierProgress(state,track) {
   return tiersFor(track).map(tier=>{
-    const count=tier.studies.filter(topic=>hasTechnology(state,topic)).length;
-    return {...tier,count,total:tier.studies.length,complete:count===tier.studies.length};
+    const count=tier.starters.length+tier.studies.filter(topic=>hasTechnology(state,topic)).length;
+    const total=tier.starters.length+tier.studies.length;
+    return {...tier,count,total,complete:count===total};
   });
 }
 function lockedTechnology(state,ids=[]) {
@@ -96,5 +113,5 @@ function lockedTechnology(state,ids=[]) {
   }
   return null;
 }
-export { technologyTiers, aspectTiers, tierStudies, tiersFor, tierProgress, featureTopic, optionTopic, tierName,
+export { technologyTiers, aspectTiers, tierStudies, starters, tiersFor, tierProgress, featureTopic, optionTopic, tierName,
   hasTechnology, lockedTechnology, migrateTechnologyTiers, legacyIds };

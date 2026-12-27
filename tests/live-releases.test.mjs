@@ -1,3 +1,4 @@
+import { mc } from '../src/ui.js';
 import { developmentCost } from '../src/development-costs.js';
 import { planBeforeCommission, savePlannedRelease, legacyFeatureDraft } from './helpers/planned-live-work.mjs';
 import test from 'node:test';
@@ -118,9 +119,11 @@ test('launch, Training unlocks, event production and a new hero form a persisten
   assert.equal(state.reviews.length, 3);
   runtime.modalOpen = false;
   assert.equal(researchTopic('events'), true);
+  mc(0);
   assert.equal(state.research.points,35);
   assert.equal(researchStatus(state,'roster-expansion').cost,10,'the second research price has increased');
   assert.equal(researchTopic('roster-expansion'), true);
+  mc(0);
   assert.equal(state.research.points, 25);
 
   commissionUpdate('event');

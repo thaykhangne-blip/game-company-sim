@@ -485,10 +485,7 @@ function liveImprovementsScreen(state) {
 // Compatibility helper for the old card and progress actions. They now route to
 // dedicated Live tabs, except QA which now lives inside Release Planner.
 function showFeatureArea(area) {
-  const {ui}=runtime.S;
-  ui.featureArea=area;
-  if(ui.featureFilters)delete ui.featureFilters[area];
-  if(ui.featureStatuses)delete ui.featureStatuses[area];
+  runtime.S.ui.featureArea=area;
 }
 
 function openLiveProject(action, id = 0, type = '') {
@@ -507,6 +504,10 @@ function openLiveProject(action, id = 0, type = '') {
     if (!node) return false;
     const group=node.closest?.('[data-feature-group]');
     if(group?.hidden)chooseFeatureArea(group.dataset.featureGroup);
+    // Commissions can sit inside a feature group and a tier panel.
+    for(let panel=node.closest?.('details');panel;panel=panel.parentElement?.closest('details')){
+      panel.open=true;
+    }
     if ('open' in node) node.open = true;
     node.scrollIntoView?.({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
     return true;

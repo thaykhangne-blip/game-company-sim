@@ -5,7 +5,9 @@ import { pendingReleasePlan } from './release-planning.js';
 import { postProduction } from './production-phase.js';
 import { catalogItem } from './catalog-finder.js';
 import { researchDestination } from './research-groups-ui.js';
-import { goalQuote } from './research-guide.js';
+import { researchStatus } from './research.js';
+import { planTechnology, toggleFeaturePick } from './live-feature-plan.js';
+import { goalQuote, studyChoice } from './research-guide.js';
 import { researchTopic } from './training-ui.js';
 
 function reveal(target){
@@ -44,13 +46,6 @@ export function showFeature(key){
   const {area,option,track,study}=row;
   const ui=state.ui;
   ui.featureArea=area;
-  if(live && !option && !track){
-    // Clear filters only for the destination table when they hide the row.
-    if(!document.querySelector('[data-live-feature="'+key+'"]')){
-      if(ui.featureStatuses)delete ui.featureStatuses[area];
-      if(ui.featureFilters)delete ui.featureFilters[area];
-    }
-  }
   if(live && (ui.tab!=='live'||ui.liveTab!=='features')){
     ui.liveTab='features';
     selectTab('live',{previewFeature:true});
@@ -109,7 +104,25 @@ export function learnGoalStep(goal,id,cost){
     R();
     return false;
   }
-  const ok=researchTopic(id);
-  reveal(document.querySelector('[data-research-goal]'));
-  return ok;
+  return researchTopic(id,{goal,after:()=>reveal(document.querySelector('[data-research-goal]'))});
+}
+
+export function addLearnedFeature(planId,study){
+  const state=runtime.S;
+  if(!canGuide(state))return false;
+  const {topic,unlocked}=researchStatus(state,study);
+  if(!unlocked)return false;
+  const {plan,id,option}=studyChoice(state,topic);
+  if(!plan || plan.id!==planId)return false;
+  const result=option?planTechnology(state,plan,option.id):toggleFeaturePick(state,plan,id);
+  state.ui.researchMessage=result.ok?topic.name+' added to the update.':'';
+  state.ui.researchError=result.error||'';
+  if(result.ok){
+    delete state.ui.updateError;
+    delete state.ui.executiveMessage;
+    delete state.ui.executiveError;
+    delete state.ui.technologyError;
+  }
+  R();
+  return result.ok;
 }

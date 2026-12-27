@@ -8,7 +8,7 @@ import { uiIcon } from './ui-icons.js';
 import { featurePanelSummary } from './feature-area-ui.js';
 import { tierBadge, studyRows } from './feature-tier-ui.js';
 import { tierProgress, optionTopic, hasTechnology, tierName } from './technology-research.js';
-import { canDevelopLive } from './research.js';
+import { canDevelopLive, researchStatus } from './research.js';
 import { researchProductionQuote } from './research-progression.js';
 import { developmentCost } from './development-costs.js';
 import { launchQuote, selectedLaunchFeatures } from './launch-features.js';
@@ -83,15 +83,19 @@ function techOption(ctx,item){
   const topic=optionTopic(id);
   const gated=!shipped && !hasTechnology(state,topic);
   const review=gated && ctx.live && ctx.editing;
-  const disabled=!review && (locked || gated || (!level && shipped) || missing || (level && (active || item.cost<floor.cost)));
+  const added=ctx.live && ctx.choices.includes(id);
+  const pending=ctx.history?.active.get(item.group);
+  const disabled=!review && (locked || gated || added || shipped || missing || (level && active));
   const caption=shipped?'In game':gated?
     (ctx.live?'Research · '+tierName(topic):'After launch · '+tierName(topic)):missing?'Requires DLSS':
-    active?(item.cost?'Selected':'Included'):locked?'':optionChange(ctx,item);
-  const action=review?"showFeature('option:"+id+"')":"changeTechnology("+(plan?.id||0)+",'"+id+"')";
+    added?'Added to update':pending?.technology?.includes(id)?(pending.ready?'Ready for release':'In production'):active?(item.cost?'Selected':'Included'):locked?'':optionChange(ctx,item);
+  const action=review?(researchStatus(state,topic.id).available?
+    "researchTopic('"+topic.id+"')":"showFeature('option:"+id+"')"):
+    "changeTechnology("+(plan?.id||0)+",'"+id+"')";
   const label=section==='text'?'Text':section==='voice'?'Voice':item.label;
   const accessible=label===item.label?label:item.label+' '+label.toLowerCase();
   return '<button type="button" class="bt tech-option" data-tech-option="'+id+'" aria-label="'+esc(accessible)+
-    (gated?' · '+esc(caption):'')+'" aria-pressed="'+!!active+'"'+(gated?' data-tier-locked':'')+(disabled?' disabled':'')+' onclick="'+action+'">'+
+    (gated || added || shipped?' · '+esc(caption):'')+'" aria-pressed="'+!!active+'"'+(gated?' data-tier-locked':'')+(disabled?' disabled':'')+' onclick="'+action+'">'+
     '<strong>'+esc(label)+'<span aria-hidden="true">'+(gated?lockIcon:shipped||active?'✓':missing?'':'＋')+'</span></strong>'+
     (caption?'<small>'+esc(caption)+'</small>':'')+'</button>';
 }
@@ -127,11 +131,17 @@ function techGroup(context,group){
   const ctx={...context,shipped,picked,locked};
   const owned=forGroup(previous,id);
   const status=inProgress?'In production':shipped?'In game':picked?'Selected':'';
+  // Keep direct commissioning for legacy plans and show the existing job
+  // inside the same panel as its settings.
+  const base=live && context.renderBase && (inProgress || !editing && !shipped && plan?.status==='draft')?
+    context.renderBase(liveFeatureById(id)):'';
+  const anchor=live && !base?' data-live-feature="'+id+'"':'';
   const step=editing && !researched?researchStep(state,'feature-lab'):null;
   const note=inProgress?[inProgress.name,technologySummary(inProgress.technology||[])].filter(Boolean).join(' · '):
     step?'Feature laboratory required · Next up is '+step.label:context.full && !picked?'All slots filled':owned.length?technologySummary(owned):!editing?'':
     !picked && !shipped?'First selection adds the base feature for '+packagePrice(context,group)+'.':'';
-  const control=!editing || inProgress?'':!researched?
+  const control=!editing || inProgress?'':live && picked?
+    '<button type="button" class="bt" data-tech-option="'+id+'" disabled>✓ Added to update</button>':!researched?
     (step?.button||''):
     (shipped || context.full) && !picked?'':'<button type="button" class="bt" data-tech-option="'+id+
     '" onclick="changeTechnology('+(plan?.id||0)+',\''+id+'\')">'+
@@ -140,9 +150,9 @@ function techGroup(context,group){
     '<summary>Research after release</summary><div class="tech-options">'+
     options.filter(item=>item.group===id && optionTopic(item.id)).map(item=>techOption(ctx,item)).join('')+
     '</div></details>';
-  return '<section data-tech-group="'+id+'" class="tech-group">'+
-    '<div class="tech-group-heading"><div><strong>'+esc(liveFeatureById(id).name)+(status?' · '+status:'')+'</strong>'+
-    (note?'<small>'+esc(note)+'</small>':'')+'</div>'+control+'</div>'+
+  return '<section data-tech-group="'+id+'" class="tech-group"'+anchor+'>'+
+    (base || '<div class="tech-group-heading"><div><strong>'+esc(liveFeatureById(id).name)+(status?' · '+status:'')+'</strong>'+
+    (note?'<small>'+esc(note)+'</small>':'')+'</div>'+control+'</div>')+
     (id==='graphics'?optionGrid(ctx,'resolution','Maximum resolution')+
       optionGrid(ctx,'fps','Frame rate')+optionGrid(ctx,'gpu','Rendering & display'):
       id==='sound-effects'?optionGrid(ctx,'mix','Speaker mix')+optionGrid(ctx,'audio','Audio features'):
@@ -151,7 +161,7 @@ function techGroup(context,group){
 
 // One read of the shipped and pending specs per render. Each parent category
 // owns its details element so saved expansion, prices and unlocks stay local.
-function technologyPanels(state,plan=null,{history=null,areas=null,full=false}={}){
+function technologyPanels(state,plan=null,{history=null,areas=null,full=false,renderBase=null}={}){
   const live=state.ph===3;
   if(!state.g || plan?.updateKind==='hotfix')return {};
   const editing=live?canPickFeatures(plan):state.ph===0;
@@ -175,7 +185,7 @@ function technologyPanels(state,plan=null,{history=null,areas=null,full=false}={
       voiceCount===0?'No voice acting':voiceCount===1?'English voices':voiceCount+' voice languages',
       ...forGroup(combined,'voices').map(optionById).filter(item=>item.section==='localization').map(item=>item.label)]
   };
-  const context={state,plan,live,history,editing,planned,previous,combined,choices,areas,full};
+  const context={state,plan,live,history,editing,planned,previous,combined,choices,areas,full,renderBase};
   const before=mergeTechnology(previous,pending);
   const panels={};
   for(const group of technologyGroups){

@@ -104,7 +104,7 @@ test('launch choices cannot be purchased twice, including old aliases, while res
   assert.equal(commissionUpdate('feature','quality-patch'),false);
   assert.equal(state.cash,before);
   assert.equal(plan.contentKeys.length,0);
-  const row=featureCards().match(/<tr data-live-feature="team-loadouts"[\s\S]*?<\/tr>/)[0];
+  const row=featureCards().match(/<article data-live-feature="team-loadouts"[\s\S]*?<\/article>/)[0];
   assert.match(row,/Team presets/);
   assert.match(row,/Launch/);
   assert.match(row,/In game/);

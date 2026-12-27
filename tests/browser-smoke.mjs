@@ -1055,7 +1055,7 @@ try {
   assert.equal(await evaluate('!!document.querySelector(".banner-calendar")'), false,
     'event commissions are separate from banner planning');
   // Exercise the new Live Operations workflow in a real Chromium DOM:
-  // grouped feature tables, draggable event scheduling, and a paid promotion.
+  // grouped feature choices, draggable event scheduling, and a paid promotion.
   const overhaul = await evaluate(`(() => {
     const previous = structuredClone(window.runtime.S), state = window.runtime.S;
     try {
@@ -1099,7 +1099,7 @@ try {
     }
   })()`);
   assert.ok(overhaul.featureGroups >= 5, 'Features displays organized groups');
-  assert.equal(overhaul.featureTables, overhaul.featureGroups, 'each group has a real table');
+  assert.equal(overhaul.featureTables, 0, 'all choices are in panels without a duplicate table');
   assert.ok(overhaul.recurringRows.includes('patch') && overhaul.recurringRows.includes('chapter'),
     'legacy recurring patch and chapter are still available');
   assert.equal(overhaul.recurringRows.filter(type=>type==='feature').length,8,

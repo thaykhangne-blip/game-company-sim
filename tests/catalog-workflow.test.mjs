@@ -1,12 +1,15 @@
+import { mc } from '../src/ui.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { gameFixture } from './helpers/game-fixture.mjs';
 import { catalogMatches, catalogItem } from '../src/catalog-finder.js';
-import { learnGoalStep, openFeatureLab, showFeature, trackResearch } from '../src/catalog-navigation.js';
-import { goalQuote, nextStudy, productionKey, researchGoal } from '../src/research-guide.js';
+import { researchTopic, researchScreen } from '../src/training-ui.js';
+import { runtime } from '../src/state.js';
+import { addLearnedFeature, learnGoalStep, openFeatureLab, showFeature, trackResearch } from '../src/catalog-navigation.js';
+import { goalQuote, studyChoice, nextStudy, productionKey, researchGoal } from '../src/research-guide.js';
 import { featureResearchProgress } from '../src/research-groups-ui.js';
-import { RESEARCH, unlockResearch } from '../src/research.js';
-import { tiersFor } from '../src/technology-research.js';
+import { RESEARCH, researchByKey, unlockResearch, researchStatus } from '../src/research.js';
+import { starters, tiersFor, tierProgress } from '../src/technology-research.js';
 import { launchQuote, setLaunchSelection } from '../src/launch-features.js';
 import { featureCatalog } from '../src/launch-feature-ui.js';
 import { technologyPanels } from '../src/game-technology-ui.js';
@@ -18,12 +21,12 @@ import { selectLiveTab, selectTab } from '../src/navigation.js';
 import { parseGameSave } from '../src/storage.js';
 
 function draft(t){
-  const {state:s}=gameFixture(t);
+  const {state:s,fields}=gameFixture(t);
   s.research={points:1000,earned:1000,unlocked:{}};
   migrateExecutivePlanning(s);
   const {plan}=createUpdatePlan(s,'Waterfalls','major','minor',21);
   selectLiveTab('features');
-  return {s,plan};
+  return {s,plan,fields};
 }
 
 test('global search resolves all production links and handles launch aliases and live-only tiers',()=>{
@@ -54,6 +57,7 @@ test('a goal quotes every prerequisite and completes one explicit purchase at a 
   assert.equal(learnGoalStep(id,id,10),false);
   for(const step of goal.budget.pathCosts){
     assert.ok(learnGoalStep(id,step.id,step.cost));
+    mc(0);
     assert.equal(learnGoalStep(id,step.id,step.cost),false);
   }
   assert.equal(s.research.points,1000-goal.budget.totalCost);
@@ -153,4 +157,100 @@ test('selection review respects the draft cap, removals, budget and closed phase
   assert.equal(s.cash,before);
   selectTab('ceo');
   assert.equal(trackResearch('events'),false);
+});
+
+test('Tier I includes all launch starters exactly once without paid unlocks or RP inflation',t=>{
+  const {s}=draft(t);
+  const before=structuredClone(s.research);
+  assert.equal(starters.length,120);
+  assert.equal(new Set(starters.map(item=>item.id)).size,120);
+  for(const item of starters){
+    assert.ok(!researchByKey(item.id));
+    assert.ok(catalogItem('live',productionKey(item)));
+    assert.ok(catalogItem('lab',item.id));
+  }
+  for(const [track,free,total] of [['aspect-gameplay-1',3,6],['graphics',5,9],['sound',3,6],['languages',22,25]]){
+    const [tier,next]=tierProgress(s,track);
+    assert.deepEqual([tier.count,tier.total,tier.complete],[free,total,false]);
+    assert.equal(researchStatus(s,next.studies[0].id).available,false);
+  }
+  assert.deepEqual(s.research,before);
+  assert.equal(researchStatus(s,'events').cost,5);
+});
+
+test('confirming a study rechecks its quote, cancellation and stale clicks spend nothing',t=>{
+  const {s,plan,fields}=draft(t);
+  const id='learn-qhd', price=researchStatus(s,id).cost;
+  const before=JSON.stringify(plan);
+  assert.ok(researchTopic(id));
+  assert.match(fields.get('#md').innerHTML,/Research 1440p\?.*Remaining.*994 RP/);
+  assert.equal(researchTopic(id),false);
+  const stale=runtime.MB[0];
+  mc(1);
+  stale();
+  assert.equal(s.research.points,1000);
+  assert.ok(researchTopic(id));
+  assert.ok(unlockResearch(s,'events').ok);
+  mc(0);
+  assert.equal(s.research.points,995);
+  assert.equal(s.research.unlocked[id],undefined);
+  assert.ok(researchTopic(id));
+  const confirm=runtime.MB[0];
+  mc(0);
+  confirm();
+  assert.equal(s.research.points,995-price-5);
+  assert.equal(s.research.unlocked[id],true);
+  assert.equal(JSON.stringify(plan),before);
+  assert.ok(researchTopic('learn-fsr'));
+  plan.status='qa';
+  mc(0);
+  assert.equal(s.research.unlocked['learn-fsr'],undefined);
+});
+
+test('a second action adds learned features once, with separate draft, production and in-game locks',t=>{
+  const {s,plan}=draft(t);
+  for(const id of ['events','feature-lab'])assert.ok(unlockResearch(s,id).ok);
+  const topic=tiersFor('aspect-gameplay-1')[0].studies[0];
+  const key=productionKey(topic);
+  const before=s.cash;
+  assert.ok(openFeatureLab());
+  assert.equal(addLearnedFeature(plan.id,topic.id),false);
+  assert.ok(researchTopic(topic.id));
+  mc(0);
+  const points=s.research.points;
+  assert.equal(plan.featurePicks?.length||0,0);
+  assert.ok(researchScreen().includes('data-add-study="'+topic.id+'"'));
+  assert.equal(addLearnedFeature(plan.id+1,topic.id),false);
+  assert.ok(addLearnedFeature(plan.id,topic.id));
+  assert.equal(addLearnedFeature(plan.id,topic.id),false);
+  assert.deepEqual(plan.featurePicks,[key]);
+  assert.equal(studyChoice(s,topic).status,'Added to update');
+  assert.match(researchScreen(),/disabled>Added to update/);
+  const card=()=>featureCards().split('data-aspect-option="'+key+'"')[1].split('</button>')[0];
+  assert.match(card(),/disabled.*Added to update/);
+  assert.ok(toggleFeaturePick(s,plan,key).ok,'Review selections can still undo a draft pick');
+  assert.doesNotMatch(card(),/disabled|Added to update/);
+  s.updates=[{id:1,type:'feature',featureId:key,done:false,ready:true}];
+  assert.equal(studyChoice(s,topic).status,'Ready for release');
+  s.updates[0].done=true;
+  assert.match(card(),/disabled.*In game/);
+  assert.equal(studyChoice(s,topic).status,'In game');
+  assert.equal(addLearnedFeature(plan.id,topic.id),false);
+  assert.equal(s.cash,before);
+  assert.equal(s.research.points,points);
+});
+
+test('technology and studio research use the same draft locks and never toggle off on a duplicate add',t=>{
+  const {s,plan}=draft(t);
+  for(const id of ['events','feature-lab','learn-hdr','weather-rendering'])assert.ok(unlockResearch(s,id).ok);
+  const before=s.research.points;
+  for(const id of ['learn-hdr','weather-rendering']){
+    assert.ok(addLearnedFeature(plan.id,id));
+    assert.equal(addLearnedFeature(plan.id,id),false);
+  }
+  assert.deepEqual(plan.technologyPicks,['hdr']);
+  assert.deepEqual(plan.featurePicks,['graphics','dynamic-weather']);
+  assert.match(featureCards(),/data-tech-option="hdr"[^>]*disabled[^>]*>.*?Added to update/);
+  assert.match(featureCards(),/data-pick-feature="dynamic-weather"[^>]*disabled>✓ Added to update/);
+  assert.equal(s.research.points,before);
 });

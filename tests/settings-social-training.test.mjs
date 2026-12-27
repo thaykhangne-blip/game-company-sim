@@ -256,6 +256,7 @@ test('Training gates prelaunch research and reports purchases and insufficient p
   selectTab('research');
   assert.equal(state.ui.departmentTab, 'research');
   assert.equal(researchTopic('events'), true);
+  mc(0);
   assert.equal(state.research.points, 35);
   assert.equal(state.research.earned, 40);
   assert.equal(state.research.unlocked.events, true);

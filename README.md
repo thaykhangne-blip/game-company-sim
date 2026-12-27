@@ -42,7 +42,7 @@ The notice above your workspace links to the next decision. When another game pa
 
 Each launch feature sets part of its category’s starting quality in **Improvements**. The first through fourth picks in a category add 1.5, 1.3, 1.0 and 0.7 points respectively. The catalog shows the next pick’s cost and workload.
 
-In **Production → Features**, open any of the six areas to browse its groups. Each of the 30 groups starts with three **Basic** features. For example, open **Gameplay → Practice & trials** to add a combat sandbox. After launch, research the **Feature laboratory**. Each group has three research tiers with three features each. Learn them in any order within a tier. Finishing the set opens the next tier automatically. You can decide which learned features to ship. Each card shows cost, work points and the gain for that area in **Improvements**. Adding more features to the same area increases integration costs and workload. Gains taper as the score approaches 5.
+In **Production → Features**, open any of the six areas to browse its groups. Each of the 30 groups starts with three **Tier I** features you can use at launch. For example, open **Gameplay → Practice & trials** to add a combat sandbox. After launch, research the **Feature laboratory**. Learn the remaining three Tier I features in any order to unlock Tier II. Finish Tier II to unlock Tier III. Graphics, Sound and Languages also count their launch options toward Tier I. You can decide which learned features to ship. Each card shows cost, work points and the gain for that area in **Improvements**. Adding more features to the same area increases integration costs and workload. Gains taper as the score approaches 5.
 
 Search **Production → Features** across all six areas. Use the arrow keys and Enter to jump to a choice. **Best gain per WP** highlights an affordable option in the current area. When you switch technology settings, the preview shows the change in cost and work, including any required base feature. Open **Review selections** to check costs and workload by area, jump to a pick or remove it. Live drafts also show remaining budget, slots used and any shortfall for a Major update.
 
@@ -64,11 +64,13 @@ Check **CEO Office → Overview** for the selected game’s launch readiness or 
 
 Launch choices stay marked **In game**. Pick additional features from the same groups before approving the update. Their points apply once at publication, before the regular maintenance loss. The catalog previews the combined score, and the release report shows the gains.
 
-The **Features** table puts your selections and commissions first. Filter by status to check progress, review shipped features or see what’s locked. Use the type menu to narrow those results. Use **Quick research** to learn a feature or check its prerequisites without leaving the draft.
+Expand a group in **Features** to see choices, production progress and shipped features together. Look for **Core features**, **Feature upgrades** and **Recurring content** below the tier groups. Use **Quick research** to check prerequisites without leaving the draft.
 
 In **R&D Lab → Research**, choose a feature area just like in **Production → Features**. Each group shows how many features you’ve learned in Tiers I, II and III. Expand a group to learn a feature or check the prerequisites for the next tier. Find Graphics in Game Technology, Sound in Audio & Music, Languages in Community & Support and Game systems in Gameplay.
 
-Search for a study and choose **Track** to follow one goal per game. Check the next prerequisite and total remaining RP in Research or Features. Each **Learn** action buys one step and raises remaining prices by 5 RP. The estimate updates after each purchase, including those made by managers. Once you’ve learned a feature, use **View in Features** to find it. You decide whether to add it to the draft.
+Search for a study and choose **Track** to follow one goal per game. Check the next prerequisite and total remaining RP in Research or Features. Each manual **Learn** action asks you to confirm the cost and shows your remaining RP. Each purchase raises remaining prices by 5 RP. The estimate updates after each purchase, including those made by managers.
+
+After learning a feature, select it again to add it to an eligible update draft. The choice locks and shows **Added to update**. Use **Review selections** to undo a pick before approval. Once released, the feature shows **In game**.
 
 Use **Studio research** for upgrades such as roster expansion, event development and release polish. Open **Technology portfolio** to review your production savings.
 

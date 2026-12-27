@@ -35,15 +35,15 @@ test('all 30 aspect groups and 3 technology groups share an icon, badge, preview
     }
     const comm=html.slice(html.indexOf('id="catalog-comm"'));
     assert.ok(comm.indexOf('aspect-score')<comm.indexOf('data-tech-track="languages"'));
-    assert.match(comm,/Player feedback<em>Basic<\/em>/);
+    assert.match(comm,/Player feedback<em>Tier I<\/em>/);
   }
-  assert.match(launch,/Combat modes<em>Basic<\/em>.*?1 selected/);
+  assert.match(launch,/Combat modes<em>Tier I<\/em>.*?1 selected/);
   assert.match(featureCards(),/Combat modes<em>Tier I<\/em>.*?1 in game/);
   assert.ok(toggleFeaturePick(state,plan,'aspect-gameplay-tactical-grid').ok);
   assert.match(featureCards(),/Combat modes<em>Tier I<\/em>.*?1 in game · 1 selected/);
 });
 
-test('one table per area covers shipped, active, ready and selectable features with live progress',t=>{
+test('grouped choices replace the status table and retain every production action',t=>{
   const {state,plan}=catalog(t);
   assert.ok(toggleFeaturePick(state,plan,'aspect-gameplay-tactical-grid').ok);
   assert.ok(toggleFeaturePick(state,plan,'training-arena').ok);
@@ -54,8 +54,12 @@ test('one table per area covers shipped, active, ready and selectable features w
   delete state.jobs['u:2'];
   const before=JSON.stringify(state);
   const html=liveScreen();
-  const table=()=>featureCards().split('id="catalog-gameplay"')[1].split('<tbody>')[1].split('</tbody>')[0];
-  const rows=table();
+  const gameplay=()=>featureCards().split('id="catalog-gameplay"')[1].split('id="catalog-story"')[0];
+  const rows=gameplay();
+  assert.doesNotMatch(html,/feature-table|feature-toolbar|data-feature-filter|data-feature-kind/);
+  assert.match(rows,/data-feature-collection="core"/);
+  assert.match(rows,/data-feature-collection="upgrades"/);
+  assert.match(rows,/data-feature-collection="recurring"/);
   assert.equal(JSON.stringify(state),before);
   assert.doesNotMatch(html,/live-shipped|live-work-progress-card|<h3>In production<\/h3>/);
   assert.match(rows,/data-live-feature="aspect-gameplay-tactical-grid" data-feature-state="production"/);
@@ -66,16 +70,13 @@ test('one table per area covers shipped, active, ready and selectable features w
   assert.match(rows,/data-live-feature="aspect-gameplay-action-combat" data-feature-state="shipped"/);
   assert.match(rows,/data-pick-feature=/);
   assert.equal((rows.match(/data-live-project-detail="1"/g)||[]).length,1);
-  state.ui.featureFilters={gameplay:'orders'};
-  assert.equal((table().match(/<tr /g)||[]).length,2);
-  assert.doesNotMatch(table(),/data-feature-state="shipped"/);
-  state.ui.featureFilters.gameplay='shipped';
-  assert.equal((table().match(/<tr /g)||[]).length,2);
-  assert.doesNotMatch(table(),/data-live-project-detail|commissionUpdate|data-pick-feature/);
+  state.ui.featureFilters={gameplay:'advanced'};
+  state.ui.featureStatuses={gameplay:'orders'};
+  assert.equal(gameplay(),rows,'stale filters in older saves cannot hide content');
   state.ui.featureArea='comm';
   openLiveProject('update',1);
   assert.equal(state.ui.featureArea,'gameplay');
-  assert.match(table(),/data-live-project-detail="1"/);
+  assert.match(gameplay(),/data-live-project-detail="1"/);
 });
 
 test('repeated orders keep individual progress and one repeat action',t=>{

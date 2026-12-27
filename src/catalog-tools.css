@@ -19,7 +19,6 @@ html[data-appearance] #main .live-feature-catalog .catalog-finder label input[ty
 #main .live-feature-catalog .catalog-link{display:inline;padding:3px 1px;margin:0;border:0;background:none;
   color:var(--feature-accent);font-size:13px;font-weight:600;cursor:pointer;line-height:1.4;white-space:normal}
 #main .catalog-link:hover{text-decoration:underline;text-underline-offset:3px}
-#main .feature-table td>.bt+.catalog-link{display:block;margin:4px 0 0 auto}
 #main .catalog-guide,#main .guide-actions{display:flex;flex-wrap:wrap;align-items:center;gap:9px 16px}
 #main .catalog-guide{justify-content:space-between;background:var(--pn);padding:12px 16px;
   border-radius:12px;border:1px solid var(--ui-edge);margin:12px 0}
@@ -74,6 +73,45 @@ html[data-appearance] #main .live-feature-catalog .catalog-finder label input[ty
   #main .catalog-guide{padding:11px 12px}
   #main .catalog-finder input[type=search]{font-size:16px}
   #main .catalog-finder input::placeholder{font-size:13px}
-  #main .feature-table td>.bt+.catalog-link{margin:5px auto 0}
   #main .review-choice button{min-height:39px}
 }
+
+/* Permanent choices and recurring commissions share the tier panels. */
+#main .feature-choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));
+  padding:14px;gap:10px}
+#main .feature-choice{display:flex;flex-direction:column;gap:6px;min-width:0;padding:14px;
+  border:1px solid var(--ui-edge-strong);border-radius:12px;line-height:1.45;font-size:14px;
+  overflow-wrap:anywhere;scroll-margin-top:150px}
+#main .tech-group>.feature-choice{margin-top:14px}
+#main .feature-choice[data-feature-state=selected]{background:var(--tech-tint);border-color:var(--tech-accent)}
+#main .feature-choice small{margin:0}
+#main .feature-choice .choice-price,#main .feature-choice .order-status{font-size:13px;
+  font-variant-numeric:tabular-nums;font-weight:600;margin-top:auto;padding-top:4px}
+#main .feature-choice .choice-actions{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
+#main .feature-choice .bt{white-space:normal;margin:0;max-width:100%;font-size:13px;padding:8px 12px}
+#main .feature-choice .live-work-bar{height:6px}
+#main .feature-job{scroll-margin-top:140px}
+#main .feature-job summary{cursor:pointer;font-weight:600}
+#main .feature-choice :is(.feature-recurring-note,.feature-source,.feature-job summary),
+#main .feature-choice .feature-pick:enabled{color:var(--tech-ink)}
+#main .feature-job p{font-size:12px;margin:6px 0 0}
+#main .study-tier .tech-options+.tech-options{margin-top:9px}
+#main .tier-included{color:var(--mu);font-size:13px;line-height:1.5;margin-bottom:9px}
+#main .tier-included>span:first-child{margin-right:8px}
+#main .tier-included [data-starter]:focus{outline:2px solid var(--tech-accent);outline-offset:2px}
+#main .aspect-track .catalog-future>small{padding:0 16px 8px}
+@media(max-width:620px){
+  #main .feature-choices{padding:10px}
+  #main .feature-choice{padding:12px}
+}
+
+#md .research-confirm-dialog{max-width:430px}
+#md .study-confirm>div{display:flex;justify-content:space-between;gap:12px;padding:8px 0;
+  font-variant-numeric:tabular-nums}
+#md .study-confirm>div:last-of-type{border-top:1px solid var(--ui-edge-strong);font-weight:600}
+#md .study-confirm p{font-size:14px;line-height:1.5}
+#md .research-confirm-dialog .modal-actions button:first-child{background:var(--brand);color:white}
+#main .tech-panel .bt[aria-pressed=true]:disabled,
+#main .tech-panel [data-tech-option]:disabled:not([data-tier-locked]){opacity:1}
+#main .live-feature-catalog .study-added:disabled{opacity:1;color:var(--ok);cursor:default;text-decoration:none}
+#main .live-feature-catalog [data-add-study] small{font-size:12px;margin-top:2px}

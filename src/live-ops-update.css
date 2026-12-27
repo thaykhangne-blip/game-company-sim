@@ -20,10 +20,6 @@
 .feature-table td>small{display:block;font-size:12px;line-height:1.55;margin-top:3px;color:var(--mu)}
 .feature-table td>.bt{white-space:nowrap;margin:0;font-size:12px;padding:7px 11px}
 .feature-table td .research-status{font-size:11px;line-height:1.5;white-space:normal}
-.feature-table tr[data-recurring-feature] td:first-child{border-left:3px solid #e9bd67}
-.feature-table td>.feature-recurring-note{color:#f3ce8f;font-weight:600;font-size:11px}
-.feature-table .feature-research-button{margin:4px 0 0;font-size:11px;padding:6px 9px}
-
 .live-event-preset-group{margin:18px 0}
 .live-event-preset-group .live-preset-card{min-width:0}
 .live-event-preset-group[data-event-category=flagship] .live-preset-card{border-color:#ffcd8052}
@@ -313,54 +309,11 @@ html[data-appearance="light"] #main .live-feature-catalog{--feature-accent:#005e
 #main .live-feature-picks{
   display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:14px 0}
 #main .live-feature-picks .bt{font-size:13px;margin:0;padding:7px 11px;white-space:normal}
-#main .feature-table .live-work-bar{margin-top:6px;height:6px;max-width:180px}
-#main .feature-table .feature-job{margin-top:5px;scroll-margin-top:130px}
-#main .feature-table .feature-job>summary{color:var(--feature-accent);font-size:12px;cursor:pointer;font-weight:600;width:fit-content}
-#main .feature-table .feature-job p{font-size:12px;margin:6px 0 0}
-#main .feature-table [data-feature-state="production"] .research-status{color:var(--feature-accent)}
-#main .feature-table :is([data-feature-state="ready"],[data-feature-state="shipped"]) .research-status{
-  color:var(--ok);background:color-mix(in srgb,var(--ok) 9%,transparent)}
-#main .live-feature-catalog .feature-table .feature-source{color:var(--feature-accent);font-weight:600}
-#main .live-feature-catalog .feature-table td .bt{white-space:normal;margin:0;max-width:100%}
-#main .live-feature-catalog .feature-table td .feature-pick{min-width:min(100%,100px)}
-#main .live-feature-catalog .feature-table .is-picked td{
-  background:color-mix(in srgb,var(--ui-active-border) 10%,transparent)}
-#main .live-feature-catalog .feature-table th:first-child{width:40%}
-#main .live-feature-catalog .feature-table th:nth-child(2){width:25%}
-#main .live-feature-catalog .feature-table th:nth-child(3){width:18%}
-#main .live-feature-catalog .feature-table th:nth-child(4){width:17%}
-#main .live-feature-catalog .feature-table td:last-child,
-#main .live-feature-catalog .feature-table th:last-child{text-align:right}
 #main .ceo-feature-summary{display:grid;gap:5px;margin-top:7px;justify-items:start}
 #main .ceo-feature-summary span{font-size:13px;color:var(--mu)}
 #main .ceo-feature-summary button{margin:3px 0 0}
 @media(max-width:1280px){
   #main .live-feature-areas{grid-template-columns:repeat(3,minmax(0,1fr))}
-}
-@media(max-width:850px){
-  #main .live-feature-catalog .feature-table{min-width:0;display:block}
-  #main .live-feature-catalog .feature-table thead{display:none}
-  #main .live-feature-catalog .feature-table tbody{display:block}
-  #main .live-feature-catalog .feature-table tr{
-    display:grid;grid-template-columns:minmax(0,1fr) auto;border-bottom:1px solid var(--ui-edge-strong);padding:8px}
-  #main .live-feature-catalog .feature-table tbody td{
-    display:block;width:auto;white-space:normal;border:0;min-width:0;padding:5px 6px;overflow-wrap:anywhere}
-  #main .live-feature-catalog .feature-table td:first-child{grid-column:1/-1}
-  #main .live-feature-catalog .feature-table td:nth-child(2){grid-column:1/-1}
-  #main .live-feature-catalog .feature-table td:nth-child(3){grid-area:3/1;align-self:center}
-  #main .live-feature-catalog .feature-table td:last-child{grid-area:3/2}
-  #main .live-feature-catalog .feature-table .feature-table-cost :is(strong,small){display:inline}
-  #main .live-feature-catalog .feature-table .feature-table-cost small:before{content:" · "}
-  #main .live-feature-catalog .feature-table td:last-child{max-width:120px;align-self:center}
-  #main .live-feature-catalog .feature-table td small{white-space:normal}
-  #main .live-feature-catalog .feature-table tr[data-feature-state] td:nth-child(2){align-self:center}
-  #main .live-feature-catalog .feature-table tr[data-feature-state] td:last-child{max-width:140px}
-  #main .live-feature-catalog .feature-table tr[data-feature-state="shipped"] td:last-child{display:none}
-  #main .live-feature-catalog .feature-table tr[data-feature-state="shipped"] td:nth-child(2){grid-area:2/1}
-  #main .live-feature-catalog .feature-table tr[data-feature-state="shipped"] td:nth-child(3){grid-area:2/2;text-align:right}
-  #main .live-feature-catalog .feature-table .is-picked{
-    background:color-mix(in srgb,var(--ui-active-border) 9%,transparent)}
-  #main .live-feature-catalog .feature-table .is-picked td{background:transparent}
 }
 @media(max-width:610px){
   #main .live-feature-areas{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
@@ -369,26 +322,8 @@ html[data-appearance="light"] #main .live-feature-catalog{--feature-accent:#005e
   #main .live-feature-catalog .workspace-actions .bt{font-size:12px;padding:9px 11px;margin:0}
 }
 
-/* Keep filters for a feature's current status separate from its type. */
-#main .feature-toolbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:9px;margin:14px 0}
-#main .feature-toolbar .feature-filters{margin:0}
-#main .feature-toolbar select{width:auto;min-height:36px;font-size:13px;margin:0;padding:7px 30px 7px 11px}
-#main .feature-table .feature-table-cost{font-variant-numeric:tabular-nums}
-#main .live-feature-catalog .feature-table .research-status{font-size:12px;font-weight:600;background:none;border:none;padding:0}
-#main .feature-table [data-feature-state="selected"] .research-status{color:var(--feature-accent)}
-#main .feature-table [data-feature-state="available"] .research-status{color:var(--ok)}
-#main .feature-table [data-feature-state="locked"] .research-status{color:var(--g)}
-#main .live-feature-catalog .feature-table .bt{font-size:13px;min-height:34px;padding:7px 12px}
-#main .live-feature-catalog .feature-table .feature-pick:not(:disabled)[aria-pressed="false"]{color:var(--feature-accent)}
-/* Feature catalog navigation and the lab share the active project's colors. */
-#main .feature-filters,#main .feature-study-controls{
-  display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:12px 0}
-#main .feature-filters .bt{
-  display:inline-flex;gap:6px;align-items:center;margin:0;font-size:13px;min-height:36px;padding:7px 11px}
-#main .feature-filters .bt span{font-size:11px;opacity:.82;font-variant-numeric:tabular-nums}
-#main .feature-filters .bt[aria-pressed="true"]{
-  color:var(--feature-accent);border-color:var(--feature-accent);
-  background:color-mix(in srgb,var(--feature-accent) 10%,var(--pn))}
+#main .feature-study-controls{
+  display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;margin:12px 0}
 #main .feature-research-drawer{
   min-width:0;border:1px solid var(--ui-edge-strong);border-radius:14px;
   padding:0 14px;margin:14px 0;scroll-margin-top:100px}
@@ -398,7 +333,6 @@ html[data-appearance="light"] #main .live-feature-catalog{--feature-accent:#005e
 #main .feature-research-drawer>summary span{color:var(--feature-accent);font-size:13px;font-weight:600}
 #main .feature-research-drawer>summary i{margin-left:auto}
 #main .feature-research-drawer[open]>summary{border-bottom:1px solid var(--ui-edge)}
-#main .feature-study-controls{gap:8px 16px}
 #main .feature-study-controls select{max-width:100%;min-width:0;font-size:14px}
 #main .feature-study-controls small{color:var(--mu)}
 #main .feature-research-drawer .research-compact-list{margin-bottom:14px}
@@ -406,9 +340,7 @@ html[data-appearance="light"] #main .live-feature-catalog{--feature-accent:#005e
 #main .feature-next-research{display:grid;gap:7px;max-width:220px;justify-items:end;text-align:right}
 #main .feature-next-research small{font-size:12px;line-height:1.45}
 #main .live-feature-catalog .feature-research-button{color:var(--feature-accent);margin:0}
-#main .live-feature-catalog .feature-table td .bt+.feature-research-button{margin-top:6px}
 @media(max-width:700px){
-  #main .feature-filters .bt{padding:7px 9px;font-size:12px}
   #main .feature-next-research{max-width:none;text-align:left;justify-items:stretch;width:100%}
   #main .feature-research-drawer{padding:0 10px;scroll-margin-top:140px}
   #main .feature-study-controls select{width:100%}

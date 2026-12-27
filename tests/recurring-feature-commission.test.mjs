@@ -19,7 +19,7 @@ test('each renewable feature button sends its own feature ID to the commission h
   assert.equal(created.ok,true,created.error);
   const html = featureCards();
   for (const id of recurringIds) {
-    const row = html.match(new RegExp('<tr data-live-feature="' + id + '"[\\s\\S]*?<\\/tr>'))?.[0];
+    const row = html.match(new RegExp('<article data-live-feature="' + id + '"[\\s\\S]*?<\\/article>'))?.[0];
     assert.ok(row,'catalog contains ' + id);
     assert.match(row,new RegExp('onclick="commissionUpdate\\(\\x27feature\\x27,\\x27' + id + '\\x27\\)"'),
       id + ' button must pass its catalog ID');

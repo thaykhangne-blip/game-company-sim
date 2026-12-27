@@ -4,7 +4,9 @@ import { researchUnlockBudget } from './research-progression.js';
 import { pendingReleasePlan } from './release-planning.js';
 import { tierName } from './technology-research.js';
 import { uiIcon } from './ui-icons.js';
-import { esc } from './utils.js';
+import { esc, $f } from './utils.js';
+import { optionById, baseTier, tier, shippedTechnology, technologyChange } from './game-technology.js';
+import { canPickFeatures, featureHistory, featureSelectionQuote, packagedFeatures, liveFeatureLimit } from './live-feature-plan.js';
 
 const rp=amount=>amount.toLocaleString('en-US')+' RP';
 export function productionKey(topic){
@@ -18,6 +20,44 @@ export function productionLink(state,topic,label='View in Features'){
     return label===topic.name?esc(label):'<small>Next feature update</small>';
   return key?'<button type="button" class="catalog-link" onclick="showFeature(\''+key+'\')">'+
     esc(label)+' <span aria-hidden="true">→</span></button>':'';
+}
+
+// Preview the same draft that Production will validate. Never let a second
+// click on a learned item toggle it back out of the update.
+export function studyChoice(state,topic){
+  const plan=pendingReleasePlan(state);
+  const option=optionById(topic.options?.[0]);
+  const id=option?.group||productionKey(topic);
+  if(!id)return {};
+  const history=featureHistory(state);
+  const previous=option?shippedTechnology(state):[];
+  const shipped=option?previous.includes(option.id) || baseTier[option.section] &&
+    tier(previous,option.section).cost>=option.cost:history.shipped.has(id);
+  if(shipped)return {status:'In game'};
+  const job=history.active.get(id);
+  if(job && (!option || job.technology?.includes(option.id)))
+    return {status:job.ready || job.releasePending?'Ready for release':'In production'};
+  const picks=plan?.featurePicks||[];
+  if(option?plan?.technologyPicks?.includes(option.id):picks.includes(id))return {status:'Added to update'};
+  if(!canPickFeatures(plan) || job || !state.research?.unlocked?.['feature-lab'])return {};
+  const featurePicks=picks.includes(id)?picks:[...picks,id];
+  if(featurePicks.length+packagedFeatures(state,plan).length>liveFeatureLimit)return {};
+  const technologyPicks=option?technologyChange(plan.technologyPicks||[],previous,option.id):plan.technologyPicks;
+  if(option && !technologyPicks)return {};
+  const next=featureSelectionQuote(state,{...plan,featurePicks,technologyPicks});
+  if(next.error)return {};
+  const before=featureSelectionQuote(state,plan);
+  return {plan,id,option,cost:next.cost-before.cost,work:Number((next.work-before.work).toFixed(2))};
+}
+
+export function learnedAction(state,topic){
+  const {status,plan,cost,work}=studyChoice(state,topic);
+  if(status)return '<button type="button" class="catalog-link study-added" disabled>'+status+'</button>';
+  if(!plan)return productionLink(state,topic);
+  const delta=(cost<0?'Save ':'')+$f(Math.abs(cost))+' · '+Math.abs(work)+' WP';
+  return '<button type="button" class="catalog-link" data-add-study="'+topic.id+
+    '" onclick="addLearnedFeature('+plan.id+',\''+topic.id+'\')">+ Add to update<small>'+
+    delta+'</small></button>';
 }
 
 // Quote a path again at every render. Another purchase or a manager may have
@@ -81,7 +121,7 @@ export function nextStudy(state,groups,area){
     const left=tier.total-tier.count;
     const reason=group.title+' · '+tierName(tier)+' · '+
       (left===1?'Finishes this tier':tier.count+'/'+tier.total+' learned');
-    candidates.push({status,reason,left,count:tier.count});
+    candidates.push({status,reason,left,count:tier.count-tier.starters.length});
   }
   return candidates.sort((a,b)=>Number(b.status.available)-Number(a.status.available) ||
     Number(!!b.count)-Number(!!a.count)||a.left-b.left||a.status.cost-b.status.cost)[0];

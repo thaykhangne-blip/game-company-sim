@@ -588,13 +588,21 @@ try {
     window.runtime.S.research={earned:500,points:500,unlocked:{}};
     window.openReleaseResearch('learn-qhd');
     const topic=document.activeElement.dataset.researchTopic;
-    get('[data-research-tech="learn-qhd"]').click();
+    const learn=()=>get('[data-research-tech="learn-qhd"]').click();
+    learn();
+    const modal=get('#md .research-confirm-dialog');
+    if(!modal || modal.scrollWidth>modal.clientWidth+2 || !modal.textContent.includes('1440p') ||
+        runtime.S.research.points!==500)throw Error('Review the research price before purchase');
+    get('#md .modal-actions button:last-child').click();
+    if(runtime.S.research.points!==500 || runtime.S.research.unlocked['learn-qhd'])throw Error('Cancel spent RP');
+    learn();
+    get('#md .modal-actions button:first-child').click();
     const panel=get('[data-research-track="graphics"]');
     const progress=[...panel.querySelectorAll('.lab-tier-meter strong')].map(el=>el.textContent);
     return {rosterOpen,topic,progress,open:panel.open,visible:!!panel.querySelector('.tier-learned').offsetWidth,
       locked:!get('[data-research-tech="learn-uhd"]'),fit:panel.scrollWidth<=panel.clientWidth+1};
   })()`);
-  assert.deepEqual(lab,{rosterOpen:true,topic:'learn-qhd',progress:['1/4','0/5','0/5'],
+  assert.deepEqual(lab,{rosterOpen:true,topic:'learn-qhd',progress:['6/9','0/5','0/5'],
     open:true,visible:true,locked:true,fit:true},'Research shortcuts reveal the study and the group stays open after learning');
   const study=await evaluate(`(() => {
     const s=window.runtime.S, plan=s.releasePlans.find(p=>p.status==='draft');
@@ -602,9 +610,10 @@ try {
     window.selectLiveTab('features');
     const get=selector=>document.querySelector(selector);
     get('[data-live-area="art"]').click();
-    const kind=get('#catalog-art [data-feature-kind]');
-    kind.value='advanced';
-    kind.dispatchEvent(new Event('change'));
+    window.showFeature('dynamic-weather');
+    const collection=get('#catalog-art [data-feature-collection="upgrades"]');
+    const grouped=collection.open && collection.scrollWidth<=collection.clientWidth+2 &&
+      !get('.live-feature-catalog :is(.feature-table,[data-feature-filter],[data-feature-kind])');
     const before=JSON.stringify(plan), cash=s.cash;
     const path=[];
     for(let i=0;i<4;i++){
@@ -612,21 +621,23 @@ try {
       if(!action || action.disabled || !action.offsetWidth)break;
       path.push(action.dataset.researchStep);
       action.click();
+      get('#md .modal-actions button:first-child').click();
     }
     get('.feature-research-drawer summary').click();
     const groups=get('.feature-study-controls select');
     groups.value='sound';
     groups.dispatchEvent(new Event('change'));
     get('.feature-research-drawer [data-research-topic="learn-surround"] button').click();
+    get('#md .modal-actions button:first-child').click();
     const drawer=get('.feature-research-drawer');
-    return {path,points:s.research.points,tab:s.ui.liveTab,category:s.ui.featureArea,
+    return {path,grouped,points:s.research.points,tab:s.ui.liveTab,category:s.ui.featureArea,
       unlocked:!!get('[data-pick-feature="dynamic-weather"]:enabled'),
       sound:!!s.research.unlocked['learn-surround'],open:drawer.open,fit:drawer.scrollWidth<=drawer.clientWidth+2,
       untouched:JSON.stringify(plan)===before && cash===s.cash};
   })()`);
   assert.deepEqual(study,{path:['events','feature-lab','learn-hdr','weather-rendering'],
-    points:351,tab:'features',category:'art',unlocked:true,sound:true,open:true,fit:true,untouched:true},
-    'Inline research and category filters work on mobile without changing the approved scope');
+    grouped:true,points:351,tab:'features',category:'art',unlocked:true,sound:true,open:true,fit:true,untouched:true},
+    'Grouped choices and inline research work on mobile without changing the approved scope');
   const tracked=await evaluate(`(()=>{
     const get=selector=>document.querySelector(selector);
     const s=runtime.S, before=JSON.stringify(s.releasePlans), cash=s.cash;
@@ -643,6 +654,7 @@ try {
       const step=get('[data-goal-next]');
       steps.push(step.dataset.goalNext);
       step.click();
+      get('#md .modal-actions button:first-child').click();
     }
     const goal=get('[data-research-goal]');
     const fit=goal.scrollWidth<=goal.clientWidth+1;
