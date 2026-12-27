@@ -7,7 +7,6 @@ import { launchEventOrder } from './manager-launch-events.js';
 import { projectCash } from './company-resources.js';
 import { uiIcon } from './ui-icons.js';
 import { technologySummary } from './game-technology.js';
-import { updateAssignments } from './update-workflow.js';
 import { featureScoreView } from './feature-score-ui.js';
 import { estimateUpdate } from './update-estimate.js';
 import { releasePolish } from './update-timing.js';
@@ -29,7 +28,7 @@ import { gameConceptStatus } from './game-concept.js';
 import { recordManagementDecision } from './management-legacy.js';
 import { majorScopeStatus, requiresFlagshipEvent, flagshipPackageStatus } from './release-scope.js';
 import { managerProposalDraft, managerTargetFeedback } from './manager-proposals.js';
-import { managerForRing, featureCommissionBlocker } from './manager-release-commission.js';
+import { managerForRing } from './manager-release-commission.js';
 import { CATEGORY as RELEASE_RINGS, liveProjectReadiness } from './live-project-readiness.js';
 import { reportedBugList } from './live-bugfixes.js';
 import { combatProfileLabel, weaponProfileLabel } from './roster-framework-icons.js';
@@ -588,100 +587,6 @@ function executiveReviewControls(state, plan, report) {
       '</div>') +
     '</section>';
 }
-// Outstanding scope lives with the CEO decision, not as a second summary
-// on the Release Planner. Recalculate from actual packaged work on each render
-// so finished manual assignments disappear without relying on stale snapshots.
-function remainingAssignmentView(state,plan) {
-  if (!plan || authorizationFor(state,plan)?.status!=='approved') return '';
-  const content=new Set(plan.contentKeys||[]);
-  const counts=updateAssignments(state,plan);
-  const routes={features:'features',patches:'features',characters:'roster',characters4:'roster',
-    weapons:'roster',weapons4:'roster',events:'events'};
-  const label=key=>({characters4:'4★ character',weapons4:'4★ weapon'}[key]||TARGETS[key]?.label||key);
-  const rows=[];
-  const {targets,rosterExtras}=plan.executive.directives;
-  const locked=plan.status!=='draft';
-  const ordered={...targets,characters4:Number(!!rosterExtras?.characters4),weapons4:Number(!!rosterExtras?.weapons4)};
-  for(const [key,target] of Object.entries(locked?{}:ordered)) {
-    if(!routes[key] || plan.updateKind==='hotfix'&&key!=='patches')continue;
-    if(!Number.isInteger(target)||target<=counts[key])continue;
-    const ring=key==='patches'?'bugfix':routes[key];
-    const manager=managerForRing(state,ring);
-    const viaPlanner=routes[key]==='features';
-    rows.push({key,title:label(key),progress:counts[key]+' / '+target+' commissioned',
-      note:manager ? key==='features' ? featureCommissionBlocker(state,plan) :
-        'Review unfinished assignments and available budget.' :
-        'No available manager. Commission manually.',
-      owner:manager?.name||'CEO-managed',
-      action:
-        "selectLiveTab('"+(viaPlanner?'releases':routes[key])+"')",
-      actionLabel:
-        'Open '+(viaPlanner?'Release Planner':label(key))});
-  }
-  const optional={
-    cosmetics:{title:'Cosmetics',route:'cosmetics',done:()=>
-      [...content].some(key=>(state.updates||[]).some(item=>
-        'u:'+item.id===key&&item.type==='cosmetic'))},
-    'end-game':{title:'End-game',route:'endgame',done:()=>
-      !!plan.endgameRotationId},
-    promotion:{title:'Promotion',route:'promotions',done:()=>
-      (state.livePromotions||[]).some(item=>item.planId===plan.id)||
-      (state.economyPacks?.packs||[]).some(item=>
-        item.source==='live'&&item.createdPlanId===plan.id&&item.enabled!==false)},
-    marketing:{title:'Marketing',route:'marketing',done:()=>
-      (state.marketingActivities?.history||[]).some(item=>item.planId===plan.id)},
-    livestream:{title:'Livestream',route:'watch',done:()=>
-      (state.watchChannel?.videos||[]).some(item=>
-        item.planId===plan.id&&item.type==='livestream')}
-  };
-  const goals=plan.executive.directives.goals||{};
-  const gaps=[...(plan.delegatedScope?.gaps||[])];
-  for(const [key,option] of Object.entries(optional)) {
-    const goal=option.route==='watch'?'livestream':option.route;
-    if(goals[goal]!==1 || gaps.some(message=>message.toLowerCase().startsWith(key+':')))continue;
-    gaps.push(key+': Included in the approved brief.');
-  }
-  for(const raw of gaps) {
-    const pos=raw.indexOf(':');
-    if(pos<1)continue;
-    const slug=raw.slice(0,pos).trim().toLowerCase();
-    if(Object.hasOwn(TARGETS,slug))continue; // live target counts already handled
-    const option=optional[slug];
-    if(locked && ['cosmetics','end-game'].includes(slug))continue;
-    if(!option || goals[option.route==='watch'?'livestream':option.route]===0 || option.done())continue;
-    const manager=managerForRing(state,option.route==='watch'?'livestream':option.route);
-    rows.push({key:slug,title:option.title,progress:'Not assigned',
-      note:raw.slice(pos+1).trim(),owner:manager?.name||'CEO-managed',
-      action:option.route==='watch'?"selectSocialTab('watch')":
-        "selectLiveTab('"+option.route+"')",
-      actionLabel:'Open '+(option.route==='watch'?'Watch':option.title)});
-  }
-  if(requiresFlagshipEvent(plan)) {
-    const flagship=flagshipPackageStatus(state,plan);
-    if(!flagship.ready)rows.push({key:'flagship',title:'Flagship event',
-      progress:'0 / 1 packaged',
-      owner:managerForRing(state,'events')?.name||'CEO-managed',
-      note:'Commission and include one flagship event before Release QA.',
-      action:"selectLiveTab('events')",actionLabel:'Open Events'});
-  }
-  return '<section class="c workspace-panel ceo-remaining-assignments" '+
-    'data-ceo-remaining-assignments="'+plan.id+'">'+
-    '<div class="workspace-header"><div><h3>Remaining assignments</h3>'+
-    '</div><span class="research-status">'+
-    (rows.length?rows.length+' area'+(rows.length===1?'':'s')+' pending':'No assignment gaps')+
-    '</span></div>'+
-    (rows.length?'<div class="ceo-assignment-list">'+rows.map(row=>
-      '<div class="ceo-assignment-row" data-assignment-key="'+esc(row.key)+'">'+
-      '<div class="ceo-assignment-info"><strong>'+esc(row.title)+'</strong>'+
-      '<span class="mu">'+esc(row.progress)+' · '+esc(row.owner)+'</span>'+
-      '<p class="mu">'+esc(row.note)+'</p></div>'+
-      '<button type="button" class="bt" onclick="'+row.action+'">'+
-      esc(row.actionLabel)+'</button></div>').join('')+'</div>':
-      '<p class="mu ceo-assignment-clear">'+
-      (locked?'Production locked. Review the release schedule in Release Planner.':'All planned work assigned.')+'</p>')+
-    '</section>';
-}
-
 function coordinationPanel(state,plan) {
   const forecast=makeNegotiation(state,plan);
   if(!forecast)return '';
@@ -787,7 +692,7 @@ function executiveWorkspace(state) {
   return '<header class="workspace-header ceo-brief-heading"><div><h2>CEO Brief</h2>' +
     '</div>' + releaseTiming(state,plan) + '</header>' +
     feedback + launchBriefSections(state) +
-    (!plan?'<div class="launch-review">'+body+'</div>':'<div class="update-review">'+body+'</div>')+remainingAssignmentView(state,plan);
+    (!plan?'<div class="launch-review">'+body+'</div>':'<div class="update-review">'+body+'</div>');
 }
 function status(result, success) {
   runtime.S.ui ||= {};

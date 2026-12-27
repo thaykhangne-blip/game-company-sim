@@ -21,7 +21,7 @@ test('CEO review does not repeat the full manager proposal in its approval summa
   const brief=source('executive-directives-ui.js');
   assert.match(brief,/Department proposal/);
   assert.match(brief,/Review &amp; approve/);
-  assert.match(brief,/Remaining assignments/);
+  assert.doesNotMatch(brief,/Remaining assignments|No assignment gaps|All planned work assigned/);
   assert.match(brief,/const scopes=compact &&/);
   assert.doesNotMatch(brief,/Review the managers’ plan and authorize production/);
   assert.doesNotMatch(brief,/Save changes now, or approve below/);

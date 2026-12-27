@@ -1511,24 +1511,6 @@ html[data-reduced-motion="true"] .banner-draft-card{transition:none;transform:no
 .release-planning-brief-actions{display:flex;justify-content:flex-start;margin:12px 0}
 .release-planning-brief-link{font-weight:650}
 
-/* CEO Brief owns the remaining assignments, based on the live package. */
-.ceo-remaining-assignments>.workspace-header{align-items:center;gap:12px}
-.ceo-remaining-assignments>.workspace-header h3{margin:0 0 5px}
-.ceo-remaining-assignments>.workspace-header p{margin:0;line-height:1.5}
-.ceo-assignment-list{display:grid;gap:0;border-top:1px solid var(--pn2);margin-top:12px}
-.ceo-assignment-row{display:flex;gap:12px;justify-content:space-between;align-items:center;
-  padding:13px 0;border-bottom:1px solid var(--pn2)}
-.ceo-assignment-info{min-width:0;display:grid;gap:4px}
-.ceo-assignment-info strong{font-size:13px}
-.ceo-assignment-info .mu{font-size:12px}
-.ceo-assignment-info p{margin:0;overflow-wrap:anywhere;line-height:1.5}
-.ceo-assignment-row>.bt{flex-shrink:0;white-space:nowrap}
-.ceo-assignment-clear{margin:13px 0 0}
-@media(max-width:600px){
-  .ceo-remaining-assignments>.workspace-header{align-items:flex-start;flex-wrap:wrap}
-  .ceo-assignment-row{align-items:flex-start;flex-direction:column}
-}
-
 /* Manager ownership for every ring, including optional and waiting teams. */
 .live-release-readiness .readiness-circle-tile{min-height:191px}
 .readiness-circle-owner{display:block;max-width:100%;padding:3px 5px;border-radius:6px;
