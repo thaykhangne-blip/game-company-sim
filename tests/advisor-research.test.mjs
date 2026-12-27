@@ -34,38 +34,38 @@ test('Research advisor gives an exact affordable next unlock and real market rea
   const snapshot=JSON.stringify(state);
   const result=recommendResearch(state);
   assert.equal(marketTrend(state.d).content,'event');
-  assert.equal(result.id,'events');
-  assert.equal(result.name,'Live event development');
-  assert.equal(result.cost,5);
-  assert.equal(result.goalId,'events');
+  assert.equal(result.id,'learn-aspect-comm-core-rpg-panel');
+  assert.equal(result.name,'Veteran player panel');
+  assert.equal(result.cost,3);
+  assert.equal(result.goalId,result.id);
   assert.equal(result.available,true);
   assert.match(result.reason,/No published update metrics are available yet/);
   assert.match(result.reason,/Fresh limited-time events/);
-  assert.match(result.details,/Next unlock: Live event development · 5 RP · Balance: 40 RP/);
-  assert.match(result.steps[0],/R&D Lab → Research → Live operations/i);
-  assert.match(result.steps[1],/Unlock Live event development \(5 RP\) now/);
+  assert.match(result.details,/Veteran player panel · 3 RP · Balance: 40 RP/);
+  assert.match(result.steps[0],/R&D Lab → Research → Community/);
+  assert.match(result.steps[1],/Unlock Veteran player panel \(3 RP\) now/);
   assert.equal(result.nextTab,'research');
   assert.deepEqual(recommendResearchNext(state),result,'no random advice or gameplay RNG');
   assert.equal(JSON.stringify(state),snapshot,'asking for research advice never mutates save state');
 });
 
-test('Low polish on latest update prioritizes direct four-level Polish research',t=>{
+test('low polish prioritizes reliability features and realistic scope',t=>{
   const {state}=studio(t,28);
-  state.research.points=15;
+  state.research.points=1;
   state.releases=[{id:5,key:'plan:5',day:21,version:'1.2.0',
     planId:5,type:'character',name:'New Dawn',polishScore:48,satisfactionGain:-5}];
   const next=recommendResearch(state);
   assert.equal(latestPublishedVersion(state).version,'1.2.0');
-  assert.equal(next.id,'release-polish-methods');
-  assert.equal(next.goalId,'release-polish-methods');
+  assert.equal(next.id,'learn-aspect-tech-resilient-services');
+  assert.equal(next.goalId,next.id);
   assert.match(next.reason,/v1\.2\.0/);
   assert.match(next.reason,/polish 48\/100/);
   assert.match(next.reason,/release satisfaction −5\.0 pts/);
   assert.match(next.reason,/Fresh limited-time events/);
-  assert.match(next.reason,/adds \+2 Polish/);
+  assert.match(next.reason,/leave time for QA/);
   assert.match(next.reason,/Post-release revenue and retention are not yet tracked/);
-  assert.match(next.details,/Need 25 more RP/);
-  assert.match(next.steps[1],/Earn 25 more RP/);
+  assert.match(next.details,/Need 2 more RP/);
+  assert.match(next.steps[1],/Earn 2 more RP/);
   assert.match(next.steps[2],/Use the unlocked capability/);
 });
 
@@ -98,22 +98,21 @@ test('Version revenue decline shifts research focus from cheap events to engagem
   assert.equal(marketTrend(state.d).content,'event');
   const result=recommendResearch(state);
   assert.equal(result.version,update.version);
-  assert.equal(result.goalId,'cooperative-operations');
-  assert.equal(result.id,'feature-lab','the exact prerequisite needed for cooperative raids is suggested first');
+  assert.equal(result.goalId,'learn-aspect-gameplay-tactical-grid');
+  assert.equal(result.id,result.goalId);
   assert.match(result.reason,/Last published update: v1\.1\.0/);
   assert.match(result.reason,/8 tracked days/);
   assert.match(result.reason,/gross revenue\/day \$300/);
   assert.match(result.reason,/revenue\/day −\$300 vs previous tracked version/);
   assert.match(result.reason,/Latest tracked sales or player retention weakened/);
-  assert.match(result.steps.join(' '),/Cooperative live content/);
+  assert.match(result.steps.join(' '),/Tactical grid/);
   const stable=structuredClone(state);
   stable.liveAnalytics.eras.at(-1).baseRevenue=8*700;
   stable.liveAnalytics.eras.at(-1).grossRevenue=8*700;
   assert.equal(validLiveAnalyticsState(stable),true);
   const noDecline=recommendResearchNext(stable);
-  assert.equal(noDecline.goalId,'event-orchestration',
-    'stronger revenue makes cost-efficient event technology the better next unlock');
-  assert.equal(noDecline.id,'event-orchestration');
+  assert.equal(noDecline.goalId,'learn-aspect-comm-core-rpg-panel');
+  assert.equal(noDecline.id,noDecline.goalId);
 });
 
 test('Missing analytics never fabricates update sales, and completed research returns no stale purchase',t=>{
@@ -123,7 +122,7 @@ test('Missing analytics never fabricates update sales, and completed research re
   const advice=recommendResearch(state);
   assert.match(advice.reason,/Post-release revenue and retention are not yet tracked/);
   assert.doesNotMatch(advice.reason,/gross revenue\/day|daily player survival/);
-  assert.equal(advice.goalId,'feature-lab');
+  assert.ok(RESEARCH.find(t=>t.id===advice.goalId)?.track);
   state.research.unlocked=Object.fromEntries(RESEARCH.map(topic=>[topic.id,true]));
   const done=recommendResearch(state);
   assert.equal(done.complete,true);
@@ -139,7 +138,7 @@ test('Research advisor gives exactly three distinct, clearly separated picks wit
   assert.match(inlineAdvisor('research'),/Recommend next research/);
   const advice=recommendResearch(state);
   assert.deepEqual(advice.picks.map(pick=>pick.name),
-    ['Live event development','Production tooling','Roster expansion']);
+    ['Veteran player panel','Exit surveys','Event ratings']);
   assert.equal(new Set(advice.picks.map(pick=>pick.id)).size,3);
   for(const pick of advice.picks) {
     const topic=RESEARCH.find(item=>item.id===pick.id);
@@ -156,9 +155,8 @@ test('Research advisor gives exactly three distinct, clearly separated picks wit
   assert.equal(original.actionTab,undefined);
   const html=fields.get('#advisor-chat-root').innerHTML;
   assert.match(html,/advisor-research-picks/);
-  assert.match(html,/Live event development/);
-  assert.match(html,/Production tooling/);
-  assert.match(html,/Roster expansion/);
+  for (const pick of advice.picks)assert.ok(html.includes(pick.name));
+  assert.doesNotMatch(html,/Live event development|Production tooling|Roster expansion/);
   assert.doesNotMatch(html,/What to do next|Open Research|Remaining path|Next unlock:|more RP/);
   assert.equal(validAdvisorChat(state),true);
   assert.equal(sendAdvisorChatMessage('What should I research next based on the market and last update?'),false);
@@ -181,7 +179,7 @@ test('Research advisor shows latest-update context and changes three picks when 
   state.d=28;
   const advice=recommendResearch(state);
   assert.equal(advice.picks.length,3);
-  assert.equal(advice.picks[0].id,'release-polish-methods');
+  assert.equal(advice.picks[0].id,'learn-aspect-tech-resilient-services');
   assert.equal(new Set(advice.picks.map(pick=>pick.id)).size,3);
   assert.equal(askStudioAdvisor('research'),true);
   const answer=advisorMessages(state).at(-1);
@@ -194,11 +192,11 @@ test('Research advisor shows latest-update context and changes three picks when 
 test('Research advisor handles fewer than three remaining technologies without repeats',t=>{
   const {state}=studio(t,28);
   state.research.unlocked=Object.fromEntries(RESEARCH.map(topic=>[topic.id,true]));
-  delete state.research.unlocked['branching-narratives'];
+  delete state.research.unlocked['learn-rt'];
   const advice=recommendResearch(state);
   assert.equal(advice.complete,false);
-  assert.deepEqual(advice.picks.map(pick=>pick.id),['branching-narratives']);
-  state.research.unlocked['branching-narratives']=true;
+  assert.deepEqual(advice.picks.map(pick=>pick.id),['learn-rt']);
+  state.research.unlocked['learn-rt']=true;
   const done=recommendResearch(state);
   assert.equal(done.complete,true);
   assert.deepEqual(done.picks,[]);

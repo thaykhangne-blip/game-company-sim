@@ -15,7 +15,7 @@ import { $, esc, $f } from './utils.js';
 import { R, hud } from './ui.js';
 import { RELEASE_REWARDS } from './releases.js';
 import { canCommissionForRelease, pendingReleasePlan } from './release-planning.js';
-import { canDevelopFeature, requiredResearch } from './research.js';
+import { canDevelopFeature } from './research.js';
 import { featureResearchDrawer, researchStep } from './feature-research-ui.js';
 import { recurringCommissionsInPlan } from './live-recurring-features.js';
 import { canPickFeatures, featureBlocker, featureHistory, featurePriority, featureSelectionQuote,
@@ -62,8 +62,7 @@ function featureCard(context,feature) {
   const excluded=plan?.updateKind==='hotfix' && type!=='patch';
   const pick=editing && isFeature;
   const full=pick && context.full && !chosen;
-  const researchId=isFeature && state.research?.unlocked?.['feature-lab']
-    ? feature.research || featureTopic(id)?.id : requiredResearch(type);
+  const researchId=isFeature ? featureTopic(id)?.id : null;
   const needsStudy=category==='locked' && !excluded && !needsParent && !closed && researchId;
   if(needsStudy && !context.steps.has(researchId))
     context.steps.set(researchId,researchStep(state,researchId));
@@ -110,7 +109,7 @@ const families=[
   ['recurring','Recurring content','planner']
 ];
 function family(feature){
-  return feature.recurring?'recurring':feature.buildsOn || feature.research || featureTopic(feature.id)?'upgrades':'core';
+  return feature.recurring?'recurring':feature.buildsOn || featureTopic(feature.id)?'upgrades':'core';
 }
 
 function collection(context,area,items,[key,title,icon]){

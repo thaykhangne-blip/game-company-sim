@@ -1,6 +1,6 @@
 import { legacyIds } from './technology-research.js';
 // Each completed research purchase raises every outstanding price by a fixed
-// five RP. A polish level counts as one purchase, like a research topic.
+// five RP. Historic purchase counts are preserved across migrations.
 const RESEARCH_COST_STEP = 5;
 
 function completedResearchUpgrades(state, topics = []) {
@@ -8,15 +8,9 @@ function completedResearchUpgrades(state, topics = []) {
   if (Number.isSafeInteger(research.upgradesCompleted) && research.upgradesCompleted >= 0)
     return research.upgradesCompleted;
   const unlocked = research.unlocked && typeof research.unlocked === 'object' ? research.unlocked : {};
-  if(!Object.keys(unlocked).length && !Object.keys(research.levels||{}).length)return 0;
+  if(!Object.keys(unlocked).length)return 0;
   let count = 0;
-  for (const topic of topics) {
-    if (topic.maxLevel) {
-      const level = Number.isSafeInteger(research.levels?.[topic.id]) ?
-        Math.max(0, Math.min(topic.maxLevel, research.levels[topic.id])) : 0;
-      count += unlocked[topic.id] === true ? topic.maxLevel : level;
-    } else if (unlocked[topic.id] === true) count++;
-  }
+  for (const topic of topics) if (unlocked[topic.id] === true) count++;
   for(const id of legacyIds)if(unlocked[id]===true)count++;
   // Older saves used three shared technology unlock IDs. Count each once
   // before the migration maps them into the newer independent research tracks.
@@ -25,18 +19,12 @@ function completedResearchUpgrades(state, topics = []) {
   return count;
 }
 
-function researchBaseCost(topic, state) {
-  if (topic?.maxLevel) {
-    const level = Number.isSafeInteger(state?.research?.levels?.[topic.id]) ?
-      Math.max(0, Math.min(topic.maxLevel, state.research.levels[topic.id])) :
-      state?.research?.unlocked?.[topic.id] === true ? topic.maxLevel : 0;
-    return topic.levelCosts?.[level] || 0;
-  }
+function researchBaseCost(topic) {
   return topic?.cost || 0;
 }
 
 function researchPrice(state, topic, additionalCompleted = 0, topics = []) {
-  return researchBaseCost(topic, state) +
+  return researchBaseCost(topic) +
     (completedResearchUpgrades(state, topics) + additionalCompleted) * RESEARCH_COST_STEP;
 }
 

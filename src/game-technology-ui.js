@@ -1,5 +1,5 @@
 import { projectResearch } from './company-resources.js';
-import { researchStep, selectFeatureResearch } from './feature-research-ui.js';
+import { selectFeatureResearch } from './feature-research-ui.js';
 import { runtime } from './state.js';
 import { $, esc, $f } from './utils.js';
 import { R, hud, toggleLaunchFeature } from './ui.js';
@@ -8,7 +8,7 @@ import { uiIcon } from './ui-icons.js';
 import { featurePanelSummary } from './feature-area-ui.js';
 import { tierBadge, studyRows } from './feature-tier-ui.js';
 import { tierProgress, optionTopic, hasTechnology, tierName } from './technology-research.js';
-import { canDevelopLive, researchStatus } from './research.js';
+import { researchStatus } from './research.js';
 import { researchProductionQuote } from './research-progression.js';
 import { developmentCost } from './development-costs.js';
 import { launchQuote, selectedLaunchFeatures } from './launch-features.js';
@@ -126,8 +126,7 @@ function techGroup(context,group){
   const picked=planned.has(id);
   const shipped=history?.shipped.has(id)||false;
   const inProgress=history?.active.get(id);
-  const researched=!live || canDevelopLive(state,'feature');
-  const locked=!editing || !!inProgress || !researched || (context.full && !picked);
+  const locked=!editing || !!inProgress || (context.full && !picked);
   const ctx={...context,shipped,picked,locked};
   const owned=forGroup(previous,id);
   const status=inProgress?'In production':shipped?'In game':picked?'Selected':'';
@@ -136,13 +135,11 @@ function techGroup(context,group){
   const base=live && context.renderBase && (inProgress || !editing && !shipped && plan?.status==='draft')?
     context.renderBase(liveFeatureById(id)):'';
   const anchor=live && !base?' data-live-feature="'+id+'"':'';
-  const step=editing && !researched?researchStep(state,'feature-lab'):null;
   const note=inProgress?[inProgress.name,technologySummary(inProgress.technology||[])].filter(Boolean).join(' · '):
-    step?'Feature laboratory required · Next up is '+step.label:context.full && !picked?'All slots filled':owned.length?technologySummary(owned):!editing?'':
+    context.full && !picked?'All slots filled':owned.length?technologySummary(owned):!editing?'':
     !picked && !shipped?'First selection adds the base feature for '+packagePrice(context,group)+'.':'';
   const control=!editing || inProgress?'':live && picked?
-    '<button type="button" class="bt" data-tech-option="'+id+'" disabled>✓ Added to update</button>':!researched?
-    (step?.button||''):
+    '<button type="button" class="bt" data-tech-option="'+id+'" disabled>✓ Added to update</button>':
     (shipped || context.full) && !picked?'':'<button type="button" class="bt" data-tech-option="'+id+
     '" onclick="changeTechnology('+(plan?.id||0)+',\''+id+'\')">'+
     (picked?shipped?'Clear upgrades':'Remove feature':'+ Add feature')+'</button>';

@@ -66,7 +66,6 @@ import { liveAttentionTabs } from './live-project-readiness.js';
 import { syncProductionMotion } from './production-motion.js';
 import { motionViewKey, siblingTabs, captureChartMotion, animateChartMotion, captureTabMotion,
   markViewTransition, captureProgressMotion, animateProgressMotion } from './motion.js';
-import { canDevelopLive, requiredResearch, researchStatus, RESEARCH } from './research.js';
 import { canCommissionForRelease } from './release-planning.js';
 import { stageQualityFeedback, qualityOverview, rosterCompositionCard, liveRosterCompositionCard } from './quality-ui.js';
 import { marketingScreen } from './marketing-ui.js';
@@ -351,7 +350,9 @@ function hint(){
     else if(prodDone())text='Production complete. Continue to post-production from '+prefix+'Release Planner.';
   }else if(state.ph===2){
     const attention=postProductionAttention(state);
-    if(!state.qa)text=state.jobs?.qa ? 'Final launch QA is running.' :
+    if(!state.qa && !state.lw)text='Set the launch date in '+prefix+'Release Planner.';
+    else if(!state.qa && !launchStandardBannerStatus(state).count)text='Schedule a Standard banner for launch week in '+prefix+'Banners.';
+    else if(!state.qa)text=state.jobs?.qa ? 'Final launch QA is running.' :
       'Complete launch testing in '+prefix+'Release QA.';
     else if(attention.roster)text=attention.roster+'. Review '+prefix+'Roster.';
     else if(state.mk==null)text='Choose the launch campaign in '+prefix+'Marketing.';
@@ -632,9 +633,7 @@ function autoCommissionRoster(request = 'auto') {
 function rosterCtl(kind = null) {
   const state = runtime.S, live = state.ph === 3;
   if (postProduction(state)) return '<p class="mu">You cannot create more characters or weapons after production.</p>';
-  const allowed = (!live || canDevelopLive(state, 'roster')) && canCommissionForRelease(state,'roster');
-  const research = RESEARCH.find(topic => topic.id === requiredResearch('roster'));
-  const researchCost = research ? researchStatus(state,research.id).cost : 20;
+  const allowed = canCommissionForRelease(state,'roster');
   const plan=live && pendingReleasePlan(state);
   const activeMajorPlan=(state.releasePlans||[]).find(plan=>['draft','qa','ready'].includes(plan.status)&&
     plan.planningRequired===true&&!plan.majorCheckpointPlan?.confirmed);
@@ -644,12 +643,8 @@ function rosterCtl(kind = null) {
     !plan ? '<div class="workspace-notice">Plan an update first. <button class="bt" onclick="openNewLiveUpdate()">Create new update</button></div>' :
     plan.updateKind==='hotfix' ? '<div class="workspace-notice">Minor updates only allow bug fixes.</div>' :
     '<div class="workspace-notice">Approve this update first. <button class="bt" onclick="selectLiveTab(\'brief\')">Review CEO Brief</button></div>' :
-    !allowed ? '<div class="workspace-notice"><b>' + esc(research?.name || 'Roster expansion') +
-    ' · ' + researchCost + ' RP</b> <button class="bt" onclick="openReleaseResearch(\'roster-expansion\')">View research</button></div>' : '';
-  const signatureLocked=live && !canDevelopLive(state,'signature');
-  const signatureNotice=allowed && signatureLocked?'<div class="workspace-notice">5★ pairs require Signature weapons · '+
-    researchStatus(state,'signature-weapons').cost+' RP <button class="bt" onclick="openReleaseResearch(\'signature-weapons\')">View research</button></div>':'';
-  return notice + signatureNotice + '<div class="roster-commission-choices">' + [4, 5].map(rarity => {
+    '';
+  return notice + '<div class="roster-commission-choices">' + [4, 5].map(rarity => {
     const types = Object.keys(RO).filter(type => +type[0] === rarity &&
       (kind == null || kind === (type.endsWith('w') ? 'weapon' : 'character')));
     if (!types.length) return '';
@@ -672,7 +667,7 @@ function rosterCtl(kind = null) {
           Number((scope.need+(pair?.need||0)).toFixed(2)) +
           ' base work points</small></div></div><div class="roster-choice-actions">' +
           '<button class="bt on" onclick="addItem(\'' + type + '\')" ' +
-          (!allowed || pair && signatureLocked || projectCash(state) < basePrice ? 'disabled' : '') +
+          (!allowed || projectCash(state) < basePrice ? 'disabled' : '') +
           '>Customize · ' + $f(basePrice) + '+</button>' +
           (!live ? '<button class="bt roster-auto-button" onclick="autoCommissionRoster(\'' + type +
           '\')" ' + (!auto.ok ? 'disabled' : '') +
@@ -1153,7 +1148,7 @@ function developmentScreen() {
     '<section class="c empty-state" data-development-events="locked"><h3>Events unlock in production</h3>' +
     '<p>Begin game production to commission launch events. Choose their dates in post-production.</p>' +
     '<button type="button" class="bt" onclick="selectDevelopmentTab(\'overview\')">Go to Release Planner</button></section>' :
-    launchEventEstimate(runtime.S) + eventWorkspace(runtime.S);
+    eventWorkspace(runtime.S);
   else if (devTab === 'banners') content = bannerScreen();
   else if (devTab === 'economy') content = economyScreen();
   else if (devTab === 'marketing') content = marketingScreen();

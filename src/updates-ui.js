@@ -5,7 +5,6 @@ import { UPDATE_TYPES } from './config.js';
 import { LIVE_EVENT_PRESETS, LIVE_COSMETIC_PRESETS } from './live-content-catalog.js';
 import { runtime } from './state.js';
 import { esc, $f } from './utils.js';
-import { canDevelopLive, requiredResearch, researchStatus, RESEARCH } from './research.js';
 import { researchProductionQuote } from './research-progression.js';
 import { RELEASE_REWARDS, currentGameVersion } from './releases.js';
 import { cosmeticTargetAvailable } from './release-planning.js';
@@ -22,15 +21,8 @@ const UPDATE_DESCRIPTIONS = {
   chapter: 'Add a new story chapter.'
 };
 
-function researchRequirement(type) {
-  const topic = RESEARCH.find(item => item.id === requiredResearch(type));
-  return topic ? '<p class="workspace-notice">Requires <b>' + esc(topic.name) + '</b> · ' + researchStatus(runtime.S,topic.id).cost +
-    ' RP <button class="bt" onclick="openReleaseResearch(\'' + topic.id + '\')">View research</button></p>' : '';
-}
-
 function updateCard(type) {
-  const state = runtime.S, update = UPDATE_TYPES[type], researchAllowed = canDevelopLive(state, type),
-    allowed = researchAllowed && canCommissionForRelease(state);
+  const state = runtime.S, update = UPDATE_TYPES[type], allowed = canCommissionForRelease(state);
   const quote = researchProductionQuote(state, type, developmentCost(state, update.cost), update.need);
   return '<section class="c workspace-panel" data-live-project-type="' + esc(type) + '"><h3>' + esc(update.name) + '</h3><p class="mu">' +
     UPDATE_DESCRIPTIONS[type] + '</p><p><b>' + $f(quote.cost) + '</b> · ' + quote.need +
@@ -38,16 +30,15 @@ function updateCard(type) {
     (quote.sources.length ? '<p class="ok">Research applied: ' + (quote.workMultiplier < 1 ? '5% less work' : '') +
       (quote.workMultiplier < 1 && quote.costMultiplier < 1 ? ' · ' : '') + (quote.costMultiplier < 1 ? '10% lower commission cost' : '') + '.</p>' : '') +
     '<p class="ok">Release reward: +' +
-    RELEASE_REWARDS[type] + ' RP</p>' + (!researchAllowed ? researchRequirement(type) : '') +
+    RELEASE_REWARDS[type] + ' RP</p>' +
     '<button class="bt on" onclick="commissionUpdate(\'' + type + '\')"' +
     (!allowed || projectCash(state) < quote.cost ? ' disabled' : '') + '>Develop ' + esc(update.name.toLowerCase()) +
     '</button>' + (allowed && projectCash(state) < quote.cost ? '<p class="bad">Insufficient cash.</p>' : '') + '</section>';
 }
 
-function eventPresetCards() {
+function eventPresetCards(dialog = false) {
   const state = runtime.S, prelaunch = [1,2].includes(state.ph);
-  const researched = prelaunch || canDevelopLive(state, 'event');
-  const allowed = researched && canCommissionForRelease(state);
+  const allowed = canCommissionForRelease(state,'event');
   const plan = prelaunch ? launchEventPlan(state) : pendingReleasePlan(state);
   const flagships = plan ? assignedFlagships(state, plan.id).length : 0;
   const section = (category, label, description) =>
@@ -64,7 +55,7 @@ function eventPresetCards() {
         '<p><b>' + $f(quote.cost) + '</b> · ' + quote.need + ' work pts · ' +
         preset.durationWeeks + ' weeks' +
         (prelaunch ? ' · Launch activity' : ' · +' + RELEASE_REWARDS.event + ' RP') + '</p>' +
-        '<button type="button" class="bt on" onclick="commissionUpdate(\'event\',\'' +
+        '<button type="button" class="bt on" onclick="' + (dialog ? "createStudioEvent('" : "commissionUpdate('event','") +
           preset.id + '\')"' + (unavailable ? ' disabled' : '') +
         '>Commission ' + (category === 'flagship' ? 'flagship' : 'event') + '</button>' +
         (category === 'flagship' && flagships >= 1 ?
@@ -73,7 +64,6 @@ function eventPresetCards() {
     }).join('') + '</div></section>';
   return '<section class="c workspace-panel" data-live-project-type="event"><h3>Event formats</h3>' +
     '' +
-    (!researched ? researchRequirement('event') : '') +
     section('flagship', '★ Flagship events · ' + Math.min(flagships,1) + '/1',
       prelaunch ? 'One flagship for launch.' :
         'One flagship per update.') +
@@ -81,9 +71,7 @@ function eventPresetCards() {
     '</section>';
 }
 function cosmeticPresetCards() {
-  const state = runtime.S, allowed = canCommissionForRelease(state) && canDevelopLive(state, 'cosmetic');
-  if(!canDevelopLive(state,'cosmetic'))return '<section class="c workspace-panel" data-live-project-type="cosmetic">'+
-    '<h3>Create cosmetics</h3>'+researchRequirement('cosmetic')+'</section>';
+  const state = runtime.S, allowed = canCommissionForRelease(state,'cosmetic');
   const candidates = (state.items || []).filter(item => cosmeticTargetAvailable(state,item));
   return '<section class="c workspace-panel" data-live-project-type="cosmetic"><h3>Create cosmetics</h3>' +
     '<p class="mu">Choose any released or planned character or weapon. Unreleased targets must be included in the same release package.</p>' +
@@ -134,8 +122,6 @@ function updatesScreen({ includePlans = true, compact = false, embedded = false,
     '<p>Earn ' + RELEASE_REWARDS.launch + ' RP at launch to start researching new features.</p></section>';
   const updates = Array.isArray(state.updates) ? state.updates : [];
   const active = updates.filter(update => !update.done);
-  const rosterResearchAllowed = canDevelopLive(state, 'roster');
-  const rosterAllowed = rosterResearchAllowed && canCommissionForRelease(state);
   if (compact) return '<details class="' + (embedded ? 'dashboard-drawer' : 'c dashboard-drawer') +
     ' live-new-projects" data-detail-key="live:new-updates">' +
     '<summary>Commission content · ' + types.map(type => UPDATE_TYPES[type]?.name || type).join(', ') +
@@ -160,9 +146,9 @@ function updatesScreen({ includePlans = true, compact = false, embedded = false,
     '<p class="mu">Banners require passed Release QA.</p>' +
     (state.ui?.updateError ? '<p class="bad" role="alert">' + esc(state.ui.updateError) + '</p>' : '') + '</section>' +
     (includePlans ? releasePlannerScreen() : '') + '<div class="workspace-grid">' + ['patch', 'event', 'chapter'].map(type => type === 'event' ? eventPresetCards() : updateCard(type)).join('') +
-    '<section class="c workspace-panel"><h3>Characters and weapons ' + '' + '</h3>' +
+    '<section class="c workspace-panel"><h3>Characters and weapons</h3>' +
     '<p class="ok">Release reward: +' + RELEASE_REWARDS.character + ' RP per character · +' + RELEASE_REWARDS.weapon + ' RP per weapon</p>' +
-    (!rosterResearchAllowed ? researchRequirement('roster') : '') + '<button class="bt" onclick="selectLiveTab(\'roster\')">Open Roster</button></section></div>' +
+    '<button class="bt" onclick="selectLiveTab(\'roster\')">Open Roster</button></section></div>' +
     featureCards() + (other.length ? '<header class="workspace-header"><h3>In development</h3></header>' +
       other.map(updatePipeline).join('') : '');
 }

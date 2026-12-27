@@ -37,7 +37,6 @@ function unlock(state,number,track='graphics'){
 function update(state){
   state.ph=3;
   state.research.points=state.research.earned=5000;
-  Object.assign(state.research.unlocked,{events:true,'feature-lab':true});
   migrateExecutivePlanning(state);
   return createUpdatePlan(state,'Frontiers','major','minor',21).plan;
 }
@@ -68,21 +67,21 @@ test('live research uses RP, respects prerequisites and persists across saves',t
   assert.ok(selectDepartmentTab('research'));
   assert.ok(setResearchFocus('area-tech'));
   assert.match(departmentWorkspace(state),/Graphics · Tier III/);
-  assert.match(technologyPanels(state,plan).tech,/Learn · 16 RP/);
+  assert.match(technologyPanels(state,plan).tech,/Learn · 6 RP/);
   assert.equal(unlockResearch(state,'learn-uhd').ok,false);
   assert.equal(state.research.points,5000);
   for(const id of ['learn-qhd','learn-fps90','learn-hdr'])assert.ok(unlockResearch(state,id).ok);
   assert.equal(unlockResearch(state,'learn-uhd').ok,false);
   assert.ok(unlockResearch(state,'learn-fsr').ok);
   assert.equal(unlockResearch(state,'learn-qhd').ok,false);
-  assert.equal(state.research.points,5000-16-21-26-31);
+  assert.equal(state.research.points,5000-6-11-16-21);
   assert.equal(state.cash,before);
   assert.ok(load(JSON.stringify(state)));
   const live=runtime.S;
   assert.equal(researchStatus(live,'learn-qhd').unlocked,true);
   const budget=researchUnlockBudget(live,'learn-rt',RESEARCH);
-  assert.deepEqual(budget.pathCosts.map(entry=>entry.cost),[42,47,52,57,62,75]);
-  live.research.points=41;
+  assert.deepEqual(budget.pathCosts.map(entry=>entry.cost),[32,37,42,47,52,65]);
+  live.research.points=31;
   assert.equal(unlockResearch(live,'learn-uhd').ok,false);
   live.research.points=budget.totalCost;
   unlock(live,2);
@@ -269,7 +268,7 @@ test('each settings panel owns its options, quote, and three independent live re
   }
   assert.equal(planTechnology(state,plan,'spatial').ok,false);
   assert.equal(planTechnology(state,plan,'qhd').ok,false);
-  assert.equal(state.research.points,5000-(3*3+3*(3+6+10)+12*10+5*66));
+  assert.equal(state.research.points,5000-(3*3+3*(3+6+10)+5*66));
   assert.ok(load(JSON.stringify(state)));
   assert.deepEqual(runtime.S.releasePlans[0].technologyPicks,plan.technologyPicks);
   assert.equal(researchStatus(runtime.S,'learn-qhd').unlocked,false);
@@ -293,7 +292,7 @@ test('legacy technology research and draft upgrades survive import without spend
   const restored=runtime.S;
   for(const topic of technologyTiers)assert.equal(hasTechnology(restored,topic),topic.tier<=2);
   assert.equal(restored.research.points,before);
-  assert.equal(restored.research.upgradesCompleted,4,'historical shared tiers count once each');
+  assert.equal(restored.research.upgradesCompleted,2,'historical shared tiers count once each');
   assert.deepEqual(restored.releasePlans[0].technologyPicks,plan.technologyPicks);
   assert.equal(featureSelectionQuote(restored,restored.releasePlans[0]).error,'');
 });

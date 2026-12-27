@@ -90,6 +90,11 @@ function releaseEventScheduleStatus(state, plan) {
 function eventSchedule(state, updateId) {
   const row = eventRows(state).find(row => row.update.id === updateId);
   if (!row) return { ok: false, error: 'Event or release plan not found.' };
+  return eventTiming(state, row);
+}
+
+// Reuse the resolved owner when displaying an entire calendar or its history.
+export function eventTiming(state, row) {
   const { update, plan } = row;
   // If a version is delayed, its events shift with the actual publication
   // rather than silently running before the content becomes available.
@@ -176,9 +181,10 @@ export function applyEventDates(state, proposal) {
 function activeLiveEvents(state) {
   if (state?.ph !== 3) return [];
   const week = currentWeek(state);
-  return eventRows(state).filter(({ update, plan, duration }) => {
+  return eventRows(state).filter(row => {
+    const { update, plan, duration } = row;
     if (!update.done || plan.status !== 'published') return false;
-    const start = eventSchedule(state, update.id).start;
+    const start = eventTiming(state, row).start;
     return positive(start) && week >= start && week < start + duration;
   });
 }

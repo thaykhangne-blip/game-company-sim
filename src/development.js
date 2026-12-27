@@ -100,7 +100,7 @@ function startLaunchQA(state){
  state.jobs.qa={roles:[],need:30,prog:0,qualityManaged:true,lb:'QA and polish',stages:[{name:'QA and polish',role:'eng',need:30,baseNeed:30}]};
  bookBriefCampaign(runtime.S);
  configureManagerLaunchStages(runtime.S);
- news('🎬 Post-production: new commissions are locked. Finish QA and schedule launch banners and prepared events.');R();hud();return true;}
+ news('🎬 Post-production: new commissions are locked. Set the launch week and schedule the Standard banner to run QA.');R();hud();return true;}
 function setMk(i){const campaign=Number.isInteger(i)?MARKETING_CAMPAIGNS[i]:null;if(!campaign)return false;const result=commitMarketingCampaign(runtime.S,campaign.id);if(!result.ok)return false;news('📣 Launch campaign committed: '+campaign.name+'.');R();hud();return true}
 // Preserve each calendar offset on both a manual date change and late QA.
 function moveLaunch(state,week) {
@@ -126,7 +126,7 @@ function setLaunch() {
  if(week===state.lw)return true;
  const firstDate=!state.lw;
  moveLaunch(state,week);
- if(firstDate && state.qa)prepareManagerBanners(state);
+ if(firstDate)prepareManagerBanners(state);
  delete state.ui.lw;
  news('📅 Launch date set: week '+week+'.');
  R();hud();

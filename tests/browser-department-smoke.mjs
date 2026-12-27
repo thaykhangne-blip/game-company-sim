@@ -578,13 +578,12 @@ try {
     s.ui.researchFocus='graphics';
     window.selectLiveTab('releases');
     get('[data-requirement="signaturePairs"]').click();
-    return [destinations.size,s.ui.departmentTab,document.activeElement.dataset.researchTopic,points===s.research.points];
+    return [destinations.size,s.ui.liveTab,points===s.research.points];
   })()`);
-  assert.deepEqual(researchLink,[2,'research','roster-expansion',true],
-    'Distinct CEO links and the exact missing research card without buying it');
+  assert.deepEqual(researchLink,[2,'roster',true],
+    'Signature pairs lead directly to the roster without spending RP');
   const lab=await evaluate(`(() => {
     const get=selector=>document.querySelector(selector);
-    const rosterOpen=get('[data-research-branch="roster"]').open;
     window.runtime.S.research={earned:500,points:500,unlocked:{}};
     window.openReleaseResearch('learn-qhd');
     const topic=document.activeElement.dataset.researchTopic;
@@ -599,10 +598,10 @@ try {
     get('#md .modal-actions button:first-child').click();
     const panel=get('[data-research-track="graphics"]');
     const progress=[...panel.querySelectorAll('.lab-tier-meter strong')].map(el=>el.textContent);
-    return {rosterOpen,topic,progress,open:panel.open,visible:!!panel.querySelector('.tier-learned').offsetWidth,
+    return {studio:!!get("[data-research-branch]"),topic,progress,open:panel.open,visible:!!panel.querySelector('.tier-learned').offsetWidth,
       locked:!get('[data-research-tech="learn-uhd"]'),fit:panel.scrollWidth<=panel.clientWidth+1};
   })()`);
-  assert.deepEqual(lab,{rosterOpen:true,topic:'learn-qhd',progress:['6/9','0/5','0/5'],
+  assert.deepEqual(lab,{studio:false,topic:'learn-qhd',progress:['6/9','0/5','0/5'],
     open:true,visible:true,locked:true,fit:true},'Research shortcuts reveal the study and the group stays open after learning');
   const study=await evaluate(`(() => {
     const s=window.runtime.S, plan=s.releasePlans.find(p=>p.status==='draft');
@@ -611,7 +610,7 @@ try {
     const get=selector=>document.querySelector(selector);
     get('[data-live-area="art"]').click();
     window.showFeature('dynamic-weather');
-    const collection=get('#catalog-art [data-feature-collection="upgrades"]');
+    const collection=get('#catalog-art [data-feature-collection="core"]');
     const grouped=collection.open && collection.scrollWidth<=collection.clientWidth+2 &&
       !get('.live-feature-catalog :is(.feature-table,[data-feature-filter],[data-feature-kind])');
     const before=JSON.stringify(plan), cash=s.cash;
@@ -635,8 +634,8 @@ try {
       sound:!!s.research.unlocked['learn-surround'],open:drawer.open,fit:drawer.scrollWidth<=drawer.clientWidth+2,
       untouched:JSON.stringify(plan)===before && cash===s.cash};
   })()`);
-  assert.deepEqual(study,{path:['events','feature-lab','learn-hdr','weather-rendering'],
-    grouped:true,points:351,tab:'features',category:'art',unlocked:true,sound:true,open:true,fit:true,untouched:true},
+  assert.deepEqual(study,{path:[],
+    grouped:true,points:497,tab:'features',category:'art',unlocked:true,sound:true,open:true,fit:true,untouched:true},
     'Grouped choices and inline research work on mobile without changing the approved scope');
   const tracked=await evaluate(`(()=>{
     const get=selector=>document.querySelector(selector);
@@ -665,7 +664,7 @@ try {
     return {steps,target,fit,focused,retained,area:s.ui.featureArea,
       same:JSON.stringify(s.releasePlans)===before && cash===s.cash};
   })()`);
-  assert.deepEqual(tracked,{steps:['learn-qhd','learn-fps90','learn-fsr','learn-uhd'],target:'uhd',
+  assert.deepEqual(tracked,{steps:['learn-qhd','learn-fps90','learn-hdr','learn-fsr','learn-uhd'],target:'uhd',
     retained:'4K',area:'tech',fit:true,focused:true,same:true},
     'Track a locked study, skip owned prerequisites and reveal its production option without selecting it');
   const socialSwitch=await evaluate(`(async()=>{

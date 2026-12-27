@@ -225,6 +225,15 @@ test('the launch brief orders two Limited characters and one weapon, leaving onl
   assert.deepEqual(prepareManagerBanners(s).created,[]);
   const before=s.cash;
   s.jobs.qa.stages[0].approved=true;
+  // A week selected before QA makes only the Standard draft available.
+  const early=structuredClone(s);
+  early.lw=12;
+  assert.deepEqual(prepareManagerBanners(early).created.map(row=>row.kind),['standard']);
+  assert.equal(pendingDecision(early).area,'banners','a draft alone cannot start the clock');
+  assert.ok(scheduleBannerDraft(early,bannerDrafts(early)[0].id,12).ok);
+  assert.equal(pendingDecision(early),null,'the Limited order waits until QA passes');
+  early.qa=1;
+  assert.deepEqual(prepareManagerBanners(early).created.map(row=>row.kind),['limited','limited','weapon']);
   for(let i=0;i<20 && !s.qa;i++)work();
   assert.ok(s.qa);
   assert.equal(s.bans.length,0);

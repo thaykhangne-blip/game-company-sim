@@ -88,12 +88,12 @@ test('Feature catalog embeds both recurring options, preserves six areas, and re
   assert.match(chapter,/\+25 RP/);
 });
 
-test('Quality patch has its old costs and QA stages; Story chapter retains World expansion research',t=>{
+test('Quality patch and Story chapter keep their costs and QA stages with no prerequisite',t=>{
   const state=fixture(t);
   const draft=newPlan(state,'First recurring release');
   assert.equal(canDevelopFeature(state,'quality-patch'),true);
-  assert.equal(canDevelopFeature(state,'story-chapter'),false);
-  assert.equal(canDevelopFeature(state,'photo-mode'),false,'one-time features still need Feature lab');
+  assert.equal(canDevelopFeature(state,'story-chapter'),true);
+  assert.equal(canDevelopFeature(state,'photo-mode'),true);
   const patchQuote=state.cash, patch=commissionUpdate('patch');
   assert.equal(patch,true,state.ui.updateError);
   const update=state.updates[0], job=state.jobs['u:'+update.id];
@@ -108,11 +108,7 @@ test('Quality patch has its old costs and QA stages; Story chapter retains World
   assert.equal(commissionUpdate('patch'),true,'multiple patches in one release remain supported');
   assert.ok(state.cash < afterPatch);
   assert.equal(state.updates.length,count+1);
-  const beforeChapter=state.cash;
-  assert.equal(commissionUpdate('chapter'),false);
-  assert.equal(state.cash,beforeChapter);
-  assert.match(htmlRow(liveScreen(),'story-chapter'),/World expansion · 30 RP/);
-  state.research.unlocked['world-expansion']=true;
+  assert.doesNotMatch(htmlRow(liveScreen(),'story-chapter'),/World expansion/);
   assert.equal(canDevelopFeature(state,'story-chapter'),true);
   assert.equal(commissionUpdate('chapter'),true,state.ui.updateError);
   const story=state.updates.at(-1);

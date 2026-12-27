@@ -331,8 +331,7 @@ function recordRelease(state, options = {}) {
     Array.isArray(options.contentKeys) &&
     options.contentKeys.every(key => typeof key === 'string') &&
     Number.isSafeInteger(options.researchPoints) && options.researchPoints >= 0;
-  // The first update needs both Roster expansion and Live event development.
-  // Cover the second unlock's price increase once, inside the unique launch transaction.
+  // The tutorial awards a one-time practice bonus at launch.
   const guideBonus = !legacy && key === 'launch' && type === 'launch' && guidedStudio(state)
     ? RESEARCH_COST_STEP : 0;
   const researchPoints = legacy ? 0 : bundled ? options.researchPoints : RELEASE_REWARDS[type] + guideBonus;

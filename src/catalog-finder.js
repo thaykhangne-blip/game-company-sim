@@ -4,7 +4,6 @@ import { LIVE_FEATURES } from './config.js';
 import { options, technologyGroups } from './game-technology.js';
 import { optionTopic, featureTopic, tierName, starters } from './technology-research.js';
 import { RESEARCH, researchStatus } from './research.js';
-import { RESEARCH_BRANCHES } from './research-progression.js';
 import { runtime } from './state.js';
 import { uiIcon } from './ui-icons.js';
 import { esc } from './utils.js';
@@ -19,11 +18,8 @@ function indexRows(view){
   if(view==='lab')return starters.map(item=>({
     key:item.id,title:item.name,path:item.groupName+' · Tier I · Available at launch'
   })).concat(RESEARCH.map(topic=>{
-    const branch=RESEARCH_BRANCHES.find(b=>b.topics.includes(topic.id));
-    const feature=LIVE_FEATURES.find(item=>item.research===topic.id);
     const title=topic.name;
-    const path=topic.track?topic.groupName+' · '+tierName(topic):
-      [branch?.name,feature?.name].filter(Boolean).join(' · ');
+    const path=topic.groupName+' · '+tierName(topic);
     return {key:topic.id,title,path,topic,aliases:topic.unlocks.join(' ')};
   }));
   const launch=view==='launch';
@@ -33,7 +29,7 @@ function indexRows(view){
     const path=[areaNames[item.group],item.aspectTrack && item.description,topic?tierName(topic):item.aspectTrack && 'Tier I']
       .filter(Boolean).join(' · ');
     return {key:launch?item.launchId||item.id:item.id,title:item.name,path,area:item.group,
-      track:item.aspectTrack,study:topic?.id||item.research};
+      track:item.aspectTrack,study:topic?.id};
   });
   for(const item of options){
     const topic=optionTopic(item.id);

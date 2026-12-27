@@ -16,7 +16,7 @@ import { currentStage, migrateStages, pay, avgQ, launchGame, launchRosterReady }
 import { launchRosterStatus, launchRosterSummary } from './launch-roster.js';
 import { stageCatalog, releaseDesigns, designImpact } from './design.js';
 import { rosterCatalog, completeRosterJob, migrateRosterState, rosterImpact } from './roster-production.js';
-import { canDevelopLive, requiredResearch, researchStatus, RESEARCH } from './research.js';
+import { canDevelopLive } from './research.js';
 import { researchProductionQuote } from './research-progression.js';
 import { recordRelease, recordPlayerReview } from './releases.js';
 import { completeReleaseContent, completeReleaseQA, reconcileReleasePlanning, canCommissionForRelease, pendingReleasePlan, processScheduledReleases, acknowledgeReleaseDelay, cosmeticTargetAvailable } from './release-planning.js';
@@ -649,9 +649,7 @@ function commissionUpdate(type, featureId, targetId = null) {
     'New event commissions are locked in post-production. Schedule existing events instead.' :
     'Create a new update in CEO Office before commissioning content.';
   else if (!launchEvent && !canDevelopLive(runtime.S, type)) {
-    const topic = RESEARCH.find(item => item.id === requiredResearch(type));
-    error = 'Complete ' + (topic?.name || 'the required research') + ' in Research first' +
-      (topic ? ' (' + researchStatus(runtime.S,topic.id).cost + ' RP).' : '.');
+    error = 'This content is unavailable in the current phase.';
   } else if (type === 'feature' && !feature) error = 'Choose a predefined feature to develop.';
   else if (type === 'event' && !preset && launchEvent) error = 'Choose a launch event format.';
   else if (type === 'event' && featureId != null && !preset) error = 'Choose a valid event format.';

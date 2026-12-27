@@ -6,6 +6,7 @@ import { LIVE_FEATURES, LIVE_FEATURE_GROUPS } from '../src/config.js';
 import { LIVE_EVENT_PRESETS } from '../src/live-content-catalog.js';
 import { commissionUpdate, live } from '../src/simulation.js';
 import { createUpdatePlan, saveReleasePlan, cancelReleasePlan } from '../src/release-planning.js';
+import { eventCalendarScreen, openEventSchedule, selectLiveEvent } from '../src/live-events-ui.js';
 import { liveScreen, LIVE_TABS } from '../src/live-ui.js';
 import { eventRows, eventSchedule, setEventWeek, clearEventWeek,
   assignedFlagships, validFlagshipPackage, proposeAdvisorEventSchedule, applyAdvisorEventSchedule,
@@ -18,7 +19,6 @@ import { load } from '../src/storage.js';
 
 function setupEvents(t) {
   const { state } = gameFixture(t, 3);
-  state.research.unlocked.events = true;
   const plan = createUpdatePlan(state, 'Festival patch', 'major');
   assert.equal(plan.ok, true, plan.error);
   assert.equal(commissionUpdate('event', 'headline-story'), true);
@@ -75,9 +75,9 @@ test('calendar drag target validation and advisor schedule are atomic and surviv
     'a draft update with no release date must not accept event placement');
   assert.equal(proposeAdvisorEventSchedule(state,plan.id,5),null);
   state.ui.liveTab='events';
-  let lockedHtml = liveScreen();
+  const lockedHtml = eventCalendarScreen(state,'schedule');
   assert.match(lockedHtml,/Set the update release date in Release Planner/);
-  assert.match(lockedHtml,/draggable="false"/);
+  assert.doesNotMatch(lockedHtml,/draggable=/);
   plan.targetWeek=week+2; // Model fixture: a confirmed date (normally chosen after QA)
   assert.equal(setEventWeek(state, ids[0], week - 1).ok, false);
   assert.equal(setEventWeek(state, ids[0], week + 53).ok, false);
@@ -98,7 +98,8 @@ test('calendar drag target validation and advisor schedule are atomic and surviv
   assert.equal(load(JSON.stringify(state)),true);
   assert.deepEqual(runtime.S.updates.map(update => update.eventStartWeek),old);
   runtime.S.ui.liveTab = 'events';
-  const html = liveScreen();
+  assert.doesNotMatch(liveScreen(),/ondragstart=|ondrop=|advisorArrangeLiveEvents/);
+  const html=eventCalendarScreen(runtime.S,'schedule');
   assert.match(html,/data-event-calendar-week="/);
   assert.match(html,/ondragstart="startLiveEventDrag/);
   assert.match(html,/ondrop="dropLiveEvent/);
@@ -117,13 +118,15 @@ test('live update event drag, manual placement, and advisor scheduling require a
   assert.equal(applyAdvisorEventSchedule(state,{planId:plan.id,proposal:[{updateId:id,week:week+3}]}).ok,false);
   assert.deepEqual(state.updates.map(update=>update.eventStartWeek),before);
   state.ui.liveTab='events';
-  let html=liveScreen();
+  let html=eventCalendarScreen(state,'schedule');
   assert.match(html,/Set the update release date in Release Planner/);
   assert.doesNotMatch(html,/event-calendar-place|event-calendar-selection|Event to place/);
   assert.doesNotMatch(html,/aria-label="Schedule selected event in week/);
-  assert.match(html,/draggable="false"/);
+  assert.doesNotMatch(html,/draggable=/);
   plan.targetWeek=week+2;
-  html=liveScreen();
+  openEventSchedule();
+  assert.ok(selectLiveEvent(id));
+  html=eventCalendarScreen(state,'schedule');
   assert.doesNotMatch(html,/event-scheduling-lock/);
   assert.match(html,/draggable="true"/);
   assert.match(html,/aria-label="Schedule selected event in week/);

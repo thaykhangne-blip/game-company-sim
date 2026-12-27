@@ -59,34 +59,22 @@ test('map expansion and every new renewable feature start the correct production
     'Map expansion shows as active work instead of a predefined-feature error');
 });
 
-test('new live systems require their own research, including recurring End-game work',async t=>{
+test('core live systems require no research, including recurring End-game work',async t=>{
   const {unlockResearch,canDevelopLive}=await import('../src/research.js');
   const {liveScreen}=await import('../src/live-ui.js');
   const {state}=gameFixture(t);
-  state.research={points:40,earned:40,unlocked:{}};
+  state.research={points:0,earned:0,unlocked:{}};
   const created=createUpdatePlan(state,'System studies','major');
   assert.ok(created.ok);
   assert.ok(!unlockResearch(state,'signature-weapons').ok);
   assert.ok(!unlockResearch(state,'cosmetic-design').ok);
   assert.ok(!unlockResearch(state,'endgame-operations').ok);
-  assert.ok(unlockResearch(state,'roster-expansion').ok);
+  assert.ok(!unlockResearch(state,'roster-expansion').ok);
   assert.ok(canDevelopLive(state,'weapon'));
-  assert.ok(!canDevelopLive(state,'signature'));
-  assert.ok(unlockResearch(state,'signature-weapons').ok);
-  assert.ok(unlockResearch(state,'events').ok);
-  assert.equal(state.research.points,10);
-  state.research.points=state.research.earned=600;
-  assert.ok(unlockResearch(state,'feature-lab').ok);
-  const cash=state.cash;
+  assert.ok(canDevelopLive(state,'signature'));
+  for(const kind of ['feature','event','cosmetic','endgame','chapter'])assert.ok(canDevelopLive(state,kind));
   state.ui.liveTab='cosmetics';
-  assert.match(liveScreen(),/openReleaseResearch\('cosmetic-design'\)/);
-  assert.ok(!commissionUpdate('cosmetic','profile-card'));
-  assert.ok(!commissionUpdate('feature','endgame-rotation'));
-  assert.equal(state.cash,cash);
-  assert.equal(state.updates?.length||0,0);
-  assert.ok(unlockResearch(state,'cosmetic-design').ok);
+  assert.doesNotMatch(liveScreen(),/openReleaseResearch/);
   assert.ok(commissionUpdate('cosmetic','profile-card'));
-  assert.ok(!commissionUpdate('feature','endgame-rotation'));
-  assert.ok(unlockResearch(state,'endgame-operations').ok);
   assert.ok(commissionUpdate('feature','endgame-rotation'));
 });

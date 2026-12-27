@@ -38,9 +38,9 @@ const near = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-7,
 function research(state, ...ids) {
   for (const id of ids) { const result = unlockResearch(state, id); assert.equal(result.ok, true, result.error); }
 }
-function unlockPath(state, id) {
-  const budget = researchUnlockBudget(state, id, RESEARCH);
-  assert.equal(budget.ok, true); research(state, ...budget.path);
+// Simulate importing production bonuses purchased in a pre-tier save.
+function legacyBonuses(state,...ids){
+  for(const id of ids)state.research.unlocked[id]=true;
 }
 function develop(state, key) {
   for (let count = 0; state.jobs[key] && !state.jobs[key].releaseReady && count < 150; count++) {
@@ -86,17 +86,11 @@ function rosterFields(fields, name) {
   fields.set('#rq', { innerHTML: '', textContent: '' }); fields.set('#roster-commission-error', { textContent: '' });
 }
 
-test('advanced feature prerequisites gate the real commission action, then unlock ten concrete pipelines', t => {
-  const { state } = gameFixture(t); state.research.points = state.research.earned = 3000;
-  research(state, 'events', 'feature-lab');
-  assert.equal(RESEARCH.length, 341); assert.ok(LIVE_FEATURES.length >= 24, 'the expanded feature library includes the advanced research unlocks');
+test('ten former studio unlocks enter their original production pipelines without RP', t => {
+  const {state}=gameFixture(t);
+  state.research={points:0,earned:0,unlocked:{}};
+  assert.ok(LIVE_FEATURES.length>=24);
   for (const feature of ADVANCED_FEATURES) {
-    const before = { cash: state.cash, jobs: structuredClone(state.jobs), updates: structuredClone(state.updates), updateId: state.updateId };
-    assert.equal(canDevelopFeature(state, feature.id), false);
-    assert.equal(commissionUpdate('feature', feature.id), false);
-    assert.deepEqual({ cash: state.cash, jobs: state.jobs, updates: state.updates, updateId: state.updateId }, before);
-    assert.match(state.ui.updateError, /Complete/);
-    unlockPath(state, feature.research);
     assert.equal(canDevelopFeature(state, feature.id), true);
     assert.equal(commissionUpdate('feature', feature.id), true);
     const update = state.updates.at(-1), job = state.jobs['u:' + update.id];
@@ -107,7 +101,7 @@ test('advanced feature prerequisites gate the real commission action, then unloc
       assert.ok(stage.approved);
       assert.equal(stageCatalog('u:' + update.id, job, index), null);
     });
-    assert.equal(job.researchSnapshot.workMultiplier, .95);
+    assert.equal(job.researchSnapshot.workMultiplier, 1);
     assert.equal(commissionUpdate('feature', feature.id), false);
   }
   const points = state.research.points;
@@ -118,9 +112,9 @@ test('advanced feature prerequisites gate the real commission action, then unloc
 
 test('real update and improvement commissions use current quotes once and preserve earlier work', t => {
   const { state } = gameFixture(t); state.research.points = state.research.earned = 500;
-  research(state, 'events'); commissionUpdate('event');
+  commissionUpdate('event');
   const original = structuredClone(state.jobs['u:1']);
-  research(state, 'production-tooling', 'event-operations');
+  legacyBonuses(state, 'production-tooling', 'event-operations');
   assert.deepEqual(state.jobs['u:1'], original, 'purchasing research does not resize an existing update');
   const quote = researchProductionQuote(state, 'event', developmentCost(state, UPDATE_TYPES.event.cost), UPDATE_TYPES.event.need);
   assert.equal(quote.cost, 24300); assert.equal(quote.need, 22.8);
@@ -148,9 +142,9 @@ test('real update and improvement commissions use current quotes once and preser
 
 test('roster quote and commissioning share the 12.6% workload benefit without changing existing characters', t => {
   const { state, fields } = gameFixture(t); state.research.points = state.research.earned = 500;
-  research(state, 'roster-expansion'); rosterFields(fields, 'Before tooling'); commission('4c');
+  rosterFields(fields, 'Before tooling'); commission('4c');
   const existing = structuredClone(state.jobs['r:1']);
-  research(state, 'production-tooling', 'roster-tooling');
+  legacyBonuses(state,'production-tooling','roster-tooling');
   assert.deepEqual(state.jobs['r:1'], existing); assert.equal(state.items[0].need, 8);
   rosterFields(fields, 'Researched hero');
   const quote = rosterSpec('4c');
@@ -182,7 +176,7 @@ test('QA automation only affects new QA starts; running and passed commitments s
   delete oldPlan.qa.baseNeed; delete oldPlan.qa.workMultiplier; delete oldPlan.qa.sources;
   delete state.jobs['releaseqa:' + oldPlan.id].researchSnapshot;
   const oldQA = structuredClone(state.jobs['releaseqa:' + oldPlan.id]);
-  research(state, 'production-tooling', 'qa-automation');
+  legacyBonuses(state,'production-tooling','qa-automation');
   assert.deepEqual(state.jobs['releaseqa:' + oldPlan.id], oldQA);
   assert.equal(releaseReadiness(state, oldPlan).qa.need, 10);
   assert.equal(oldPlan.qa.workMultiplier, undefined);
@@ -207,9 +201,9 @@ test('QA automation only affects new QA starts; running and passed commitments s
   assert.equal(runtime.S.releasePlans.at(-1).qa.need, 9);
 });
 
-test('several real patch publications fund production research while every release reward remains once-only', t => {
+test('patch income funds feature tiers and every release reward remains once-only',t=>{
   const { state, fields } = gameFixture(t); initialLaunchRelease(state);
-  research(state, 'production-tooling'); assert.equal(state.research.points, 5);
+  research(state,'learn-qhd'); assert.equal(state.research.points,34);
   for (let release = 1; release <= 8; release++) {
     assert.equal(commissionUpdate('patch'), true); develop(state, 'u:' + release);
     const plan = planFor(state, ['u:' + release]); finishQA(state, plan);
@@ -217,19 +211,19 @@ test('several real patch publications fund production research while every relea
     assert.equal(result.ok, true); assert.equal(result.release.researchPoints, 10);
     const points = state.research.points;
     assert.equal(publishReleasePlan(state, plan.id).ok, false); assert.equal(state.research.points, points);
-    if (release === 4) research(state, 'roster-expansion');
+    if(release===4)research(state,'learn-hdr');
   }
-  assert.equal(state.research.points, 75);
-  research(state, 'roster-tooling'); assert.equal(state.research.points, 20);
+  assert.equal(state.research.points,103);
+  research(state,'learn-fps90','learn-fsr','learn-uhd'); assert.equal(state.research.points,34);
   rosterFields(fields, 'Cycle-funded hero'); commission('4c');
-  assert.equal(state.items[0].need, 6.992);
+  assert.equal(state.items[0].need,8);
   assert.equal(state.releases.length, 9); assert.equal(state.research.earned, 120);
   assert.equal(commissionUpdate('patch'), true, 'low RP still permits affordable baseline production');
 });
 
 test('an advanced feature goes through real stages, QA and complete modern publication before its single reward', t => {
   const { state } = gameFixture(t); state.research.points = state.research.earned = 1000;
-  unlockPath(state, 'branching-narratives'); research(state, 'production-tooling', 'qa-automation','roster-expansion','signature-weapons');
+  legacyBonuses(state,'production-tooling','qa-automation');
   migrateStaffState(state);migrateOrganizationState(state);migrateEmployeeWellbeing(state);migrateExecutivePlanning(state);
   const development=state.staff.employees.find(e=>e.role==='des');
   const operations=state.staff.employees.find(e=>e.role==='cm');
@@ -286,24 +280,20 @@ test('an advanced feature goes through real stages, QA and complete modern publi
   assert.equal(runtime.S.research.points,before+expected);assert.equal(runtime.S.releases.length,1);
 });
 
-test('Training displays branch budgets and concrete benefits without changing research or game state', t => {
+test('old studio focus falls back to feature tiers without changing research or game state', t=>{
   const { state } = gameFixture(t); state.research.points = state.research.earned = 40;
   state.ui.researchFocus='studio';
   const before = JSON.stringify(state), html = researchScreen();
-  for (const label of ['Production methods', 'Roster development', 'Live operations', 'Game systems and stories',
-    'Bond stories', 'Branching quests', 'Cooperative raids', 'Endless expeditions', 'View unlock path', 'Remaining path: 250 RP', 'Studio research']) {
-    assert.ok(html.includes(label), label + ' appears in Training');
-  }
-  assert.match(html, /12\.6%/); assert.match(html, /10% less engineer work/);
-  assert.match(html, /data-detail-key="research-path:character-bonds"/);
+  assert.match(html,/View unlock path/);
+  assert.doesNotMatch(html,/Production methods|Studio research|Roster development|character-bonds/);
   assert.equal(JSON.stringify(state), before);
   assert.equal(researchStatus(state, 'character-bonds').available, false);
-  assert.equal(researchStatus(state, 'production-tooling').available, true);
+  assert.equal(researchStatus(state,'production-tooling').available,false);
 });
 
 test('corrupt research snapshots reject imports and legacy jobs retain their original workload', t => {
   const { state } = gameFixture(t); state.research.points = state.research.earned = 500;
-  research(state, 'events', 'production-tooling', 'event-operations'); commissionUpdate('event');
+  legacyBonuses(state, 'production-tooling', 'event-operations'); commissionUpdate('event');
   assert.equal(validResearchProductionSnapshot(state.jobs['u:1'].researchSnapshot), true);
   const original = runtime.S;
   for (const change of [snapshot => { snapshot.workMultiplier = .1; }, snapshot => { snapshot.need = 0; },

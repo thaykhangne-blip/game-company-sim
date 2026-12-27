@@ -6,7 +6,6 @@ import { projectCash } from './company-resources.js';
 import { recordFinance } from './finance-model.js';
 import { quoteRosterScope } from './roster-commission-plan.js';
 import { currentRosterStage, rosterJobKey } from './roster-production.js';
-import { canDevelopLive } from './research.js';
 import { validSignatureWeapons } from './signature-weapons.js';
 import { limitedRosterStatus, MAX_LIMITED_PAIRS } from './release-roster-policy.js';
 import { validCharacterBannerTier } from './character-banner-tier.js';
@@ -114,8 +113,6 @@ export function quoteCommissionEdit(state, item, draft) {
   else delete next[artKey(item)];
   const edits = new Map([[item,next]]);
   if (weapon) {
-    if (draft.signatureCharacterId && draft.signatureCharacterId!==item.signatureCharacterId &&
-        !canDevelopLive(state,'signature'))return error('Research Signature weapons before assigning a signature.');
     if (draft.signatureCharacterId !== null) next.signatureCharacterId = draft.signatureCharacterId;
     else delete next.signatureCharacterId;
     if (next.signatureCharacterId && next.signatureCharacterId === item.signatureCharacterId && next.type !== item.type) {

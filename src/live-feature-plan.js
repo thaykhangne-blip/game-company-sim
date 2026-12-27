@@ -8,7 +8,7 @@ import { selectedLaunchFeatures, setLaunchSelection } from './launch-features.js
 import { LIVE_FEATURES, UPDATE_TYPES } from './config.js';
 import { foundations } from './feature-areas.js';
 import { developmentCost } from './development-costs.js';
-import { canDevelopFeature, requiredResearch, researchByKey } from './research.js';
+import { canDevelopFeature, researchByKey } from './research.js';
 import { researchProductionQuote } from './research-progression.js';
 import { recurringCommissionsInPlan } from './live-recurring-features.js';
 
@@ -54,10 +54,10 @@ function featureBlocker(state,plan,feature,history=featureHistory(state)) {
   if(feature.buildsOn && !history.shipped.has(feature.buildsOn))
     return 'Release '+features.get(feature.buildsOn).name+' first';
   const retained=feature.researchTier && plan?.retainedAspectPicks?.includes(feature.id) &&
-    plan.featurePicks?.includes(feature.id) && state.research?.unlocked?.['feature-lab'];
+    plan.featurePicks?.includes(feature.id);
   if(!retained && !canDevelopFeature(state,feature.id)){
-    const id=state.research?.unlocked?.['feature-lab'] ? feature.research || featureTopic(feature.id)?.id : requiredResearch('feature');
-    return 'Complete '+(researchByKey(id)?.name||'Feature laboratory')+' in Research first.';
+    const id=featureTopic(feature.id)?.id;
+    return 'Learn '+(researchByKey(id)?.name||'this feature')+' in Research first.';
   }
   return '';
 }

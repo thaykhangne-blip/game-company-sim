@@ -4,7 +4,9 @@ import { gameFixture } from './helpers/game-fixture.mjs';
 import { runtime } from '../src/state.js';
 import { developmentScreen, developmentNav, R } from '../src/ui.js';
 import { postProductionAttention } from '../src/post-production-attention.js';
-import { liveScreen } from '../src/live-ui.js';
+import { eventCalendarScreen,openEventSchedule,selectLiveEvent,placeLiveEvent,clearLiveEvent } from '../src/live-events-ui.js';
+import { mc } from '../src/ui.js';
+import { liveScreen, eventCreateContent, openEventCreate, createStudioEvent } from '../src/live-ui.js';
 import { commissionUpdate, work } from '../src/simulation.js';
 import { launchEventPlan, eventPlanningPlan, eventRows, eventSchedule,
   assignedFlagships, setEventWeek, clearEventWeek, proposeAdvisorEventSchedule,
@@ -29,15 +31,16 @@ test('Development Events uses the shared Live calendar, categories, advisor and 
   assert.match(html, /data-live-category="events"/);
   assert.match(html, /Event calendar/);
   assert.match(html, /data-event-calendar-week="/);
-  assert.match(html, /Choose event dates starting from launch week/);
-  assert.match(html, /ondrop="dropLiveEvent/);
-  assert.match(html, /advisorArrangeLiveEvents/);
-  assert.match(html, /data-event-category="flagship"/);
-  assert.match(html, /data-event-category="general"/);
-  assert.match(html, /commissionUpdate\('event','headline-story'\)/);
-  assert.match(html, /commissionUpdate\('event','login'\)/);
-  assert.match(html, /dev:new-events/);
-  assert.doesNotMatch(html, /Complete.*Event development research in Training first/);
+  assert.match(html,/openEventCreate\(\)/);
+  assert.match(html,/openEventSchedule\(\)/);
+  assert.match(html,/Past events/);
+  assert.doesNotMatch(html,/ondrop=|draggable=|advisorArrangeLiveEvents|data-event-category|event-backlog-row/);
+  const create=eventCreateContent(state);
+  assert.match(create, /data-event-category="flagship"/);
+  assert.match(create, /data-event-category="general"/);
+  assert.match(create, /createStudioEvent\('headline-story'\)/);
+  assert.match(create, /createStudioEvent\('login'\)/);
+  assert.doesNotMatch(create,/event-calendar-grid/);
   assert.equal(state.updates?.length || 0, 0,'rendering must not commission anything');
 });
 
@@ -97,10 +100,10 @@ test('Event date controls are locked during Production and until a launch date i
   const {state} = prelaunch(t,1);
   assert.equal(commissionUpdate('event','login'),true);
   const id=state.updates[0].id, week=Math.floor(state.d/7)+3;
-  let html=developmentScreen();
+  let html=eventCalendarScreen(state,'schedule');
   assert.match(html,/event-scheduling-lock/);
   assert.match(html,/only during Post-production/);
-  assert.match(html,/draggable="false"/);
+  assert.doesNotMatch(html,/draggable=/);
   assert.doesNotMatch(html,/event-calendar-place|event-calendar-selection|Event to place/);
   assert.doesNotMatch(html,/aria-label="Schedule selected event in week/,
     'keyboard placement remains unavailable before scheduling unlocks');
@@ -112,13 +115,13 @@ test('Event date controls are locked during Production and until a launch date i
     'even a chosen date cannot enable event dragging during Production');
   state.ph=2;
   state.lw=null;
-  html=developmentScreen();
+  html=eventCalendarScreen(state,'schedule');
   assert.match(html,/Set a launch date in Launch-a-Game → Release Planner/);
-  assert.match(html,/draggable="false"/);
+  assert.doesNotMatch(html,/draggable=/);
   assert.equal(setEventWeek(state,id,week).ok,false);
   assert.equal(proposeAdvisorEventSchedule(state,0,5),null);
   state.lw=week;
-  html=developmentScreen();
+  html=eventCalendarScreen(state,'schedule');
   assert.match(html,/draggable="true"/);
   assert.equal(setEventWeek(state,id,week).ok,true);
   assert.equal(eventSchedule(state,id).start,week);
@@ -216,7 +219,7 @@ test('unfinished launch events continue production after launch without entering
   state.ui.liveTab='events';state.ui.tab='live';
   const html=liveScreen();
   assert.match(html, /Event calendar/);
-  assert.match(html, /Login celebration/,'launch events remain on the calendar after launch');
+  assert.doesNotMatch(html, /Login celebration/,'unfinished events are not past or published runs');
 });
 
 test('postlaunch event commissioning continues to need research and a release plan', t => {
@@ -263,4 +266,32 @@ test('post-production flags only commissioned launch events lacking scheduled da
   assert.doesNotMatch(eventRing, /readiness-circle-alert/);
   state.ph=3;
   assert.deepEqual(postProductionAttention(state), {}, 'launch warnings disappear after release');
+});
+
+test('create, schedule and return a launch event to the queue only from the appropriate dialogs',t=>{
+  const {state}=prelaunch(t);
+  assert.equal(createStudioEvent('login'),false);
+  openEventCreate();
+  assert.equal(createStudioEvent('login'),true);
+  const id=state.updates.at(-1).id;
+  assert.match(eventCreateContent(state),/data-live-project-detail=/);
+  mc(0);
+  state.ph=2;
+  state.lw=14;
+  assert.equal(selectLiveEvent(id),false);
+  openEventSchedule();
+  assert.equal(placeLiveEvent(14),false);
+  assert.ok(selectLiveEvent(id));
+  assert.ok(placeLiveEvent(14));
+  assert.equal(eventSchedule(state,id).start,14);
+  mc(0);
+  const html=developmentScreen();
+  assert.match(html,/Login celebration/);
+  assert.doesNotMatch(html,/draggable=|clearLiveEvent|placeLiveEvent|event-backlog-row/);
+  assert.equal(clearLiveEvent(id),false);
+  openEventSchedule();
+  assert.ok(clearLiveEvent(id));
+  assert.match(eventCalendarScreen(state,'schedule'),/event-backlog-row/);
+  assert.doesNotMatch(developmentScreen(),/Login celebration/);
+  mc(0);
 });

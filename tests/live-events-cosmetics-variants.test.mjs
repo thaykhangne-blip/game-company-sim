@@ -9,7 +9,7 @@ import { createUpdatePlan, availableReleaseContent, saveReleasePlan, releaseRead
 import { defaultRosterCommissionPlan } from '../src/roster-commission-plan.js';
 import { createRosterJob } from '../src/roster-production.js';
 import { liveProjectReadiness } from '../src/live-project-readiness.js';
-import { liveScreen } from '../src/live-ui.js';
+import { liveScreen, eventCreateContent } from '../src/live-ui.js';
 import { stageView } from '../src/ui.js';
 import { load } from '../src/storage.js';
 import { addItem, commission, releasedBaseCharacters, setCharacterOrigin, chooseCharacterBase } from '../src/roster.js';
@@ -19,7 +19,6 @@ import { askStudioAdvisor } from '../src/advisor-ui.js';
 
 test('event presets offer varied formats, begin with approved stages, and require a release plan', t => {
   const { state } = gameFixture(t, 3);
-  state.research.unlocked.events = true;
   assert.ok(LIVE_EVENT_PRESETS.length >= 8);
   assert.equal(commissionUpdate('event','combat'), false);
   assert.equal(state.updates?.length || 0, 0);
@@ -39,7 +38,8 @@ test('event presets offer varied formats, begin with approved stages, and requir
   assert.equal(state.cash, cash - developmentCost(state, LIVE_EVENT_PRESETS.find(preset => preset.id === 'combat').cost));
   assert.equal(availableReleaseContent(state).some(content => content.updateId === update.id), true);
   state.ui.liveTab = 'events';
-  const html = liveScreen();
+  assert.doesNotMatch(liveScreen(),/Combat challenge|Rhythm festival/);
+  const html = eventCreateContent(state);
   assert.match(html, /Combat challenge/);
   assert.match(html, /Rhythm festival/);
   assert.match(html, /Double-reward|Bonus reward campaign/);
@@ -135,7 +135,7 @@ test('character commission chooses original or a released-hero variant with an e
     { id: 2, n: 'Hidden hero', t: '4c', r: 4, done: 1, releasePending: true }
   ];
   state.iid = 2;
-  Object.assign(state.research.unlocked,{'roster-expansion':true,'signature-weapons':true});
+  Object.assign(state.research.unlocked,{'roster-expansion':true});
   assert.deepEqual(releasedBaseCharacters(state).map(hero => hero.id), [1]);
   assert.equal(createUpdatePlan(state,'Alternate heroes','major').ok, true);
   addItem('5c');

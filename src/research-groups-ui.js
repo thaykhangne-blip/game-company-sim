@@ -3,7 +3,7 @@ import { aspectTracks } from './aspect-features.js';
 import { areaButton, aspectIcons } from './feature-area-ui.js';
 import { studyRows } from './feature-tier-ui.js';
 import { technologyGroups } from './game-technology.js';
-import { RESEARCH, researchByKey, researchStatus } from './research.js';
+import { RESEARCH, researchByKey } from './research.js';
 import { RESEARCH_BRANCHES, researchUnlockBudget } from './research-progression.js';
 import { tierName, tierProgress } from './technology-research.js';
 import { uiIcon } from './ui-icons.js';
@@ -16,21 +16,14 @@ const tracks=technologyGroups.map(group=>({
 })).concat(ASP.flatMap(([area])=>aspectTracks(area).map((track,index)=>({
   area,path:track.path,title:track.title,icon:aspectIcons[area][index]
 }))),{area:'gameplay',path:'game-systems',title:'Game systems',icon:'settings'});
-const studioIcons={production:'production',roster:'people','live-operations':'planner',
-  'game-systems':'book','feature-design':'catalog'};
-const studioBranches=RESEARCH_BRANCHES.map(branch=>({
-  ...branch, topics:branch.topics.filter(id=>!researchByKey(id).track)
-})).filter(branch=>branch.topics.length);
 const areaOf=track=>tracks.find(group=>group.path===track)?.area;
-export const researchDestination=topic=>topic.track?'area-'+areaOf(topic.track):
-  studioBranches.find(branch=>branch.topics.includes(topic.id))?.id;
+export const researchDestination=topic=>'area-'+areaOf(topic.track);
 
 export function researchView(state){
   const focus=state.ui?.researchFocus;
-  const studio=focus==='studio'||studioBranches.some(branch=>branch.id===focus);
   const area=ASP.find(([key])=>focus==='area-'+key)?.[0] || areaOf(focus) ||
     ASP.find(([key])=>key===state.ui?.researchArea)?.[0] || 'gameplay';
-  return {studio,area};
+  return {area};
 }
 
 function meter(title,label,count,total){
@@ -87,20 +80,4 @@ export function featureResearchGroups(state,area,groups){
   return '<div class="live-feature-areas" role="group" aria-label="Feature category">'+buttons+'</div>'+
     '<div id="research-groups">'+groups.filter(group=>group.area===area)
       .map(group=>featureGroup(state,group)).join('')+'</div>';
-}
-
-// The remaining upgrades have individual prerequisites and level caps.
-// Keep them out of the feature counts, including the separate polish levels.
-export function studioResearchGroups(state,renderCard){
-  return studioBranches.map(branch=>{
-    const topics=branch.topics.map(researchByKey);
-    const rows=topics.map(topic=>researchStatus(state,topic.id));
-    const count=rows.filter(status=>status.unlocked).length;
-    const ready=rows.filter(status=>status.available).length;
-    const meters='<span class="lab-ready">'+(count===topics.length?'Completed':ready+' ready to research')+'</span>';
-    return '<details class="c tech-panel lab-group" data-research-branch="'+branch.id+
-      '" data-detail-key="lab:studio:'+branch.id+'"'+(state.ui?.researchFocus===branch.id?' open':'')+'>'+
-      groupSummary(branch.name,studioIcons[branch.id],count,topics.length,meters)+
-      '<div class="research-compact-list">'+topics.map(topic=>renderCard(state,topic)).join('')+'</div></details>';
-  }).join('');
 }

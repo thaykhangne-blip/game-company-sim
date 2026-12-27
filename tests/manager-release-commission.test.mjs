@@ -56,7 +56,7 @@ function project(t){
   }
   state.research.unlocked['feature-lab']=true;
   state.research.unlocked.events=true;
-  Object.assign(state.research.unlocked,{'roster-expansion':true,'signature-weapons':true,'cosmetic-design':true});
+  Object.assign(state.research.unlocked,{'roster-expansion':true,'cosmetic-design':true});
   const created=createUpdatePlan(state,'Managed production','major','minor',Math.floor(state.d/7)+9);
   assert.equal(created.ok,true,created.error);
   return {state,plan:created.plan};
@@ -436,7 +436,7 @@ test('manager commissions all five genuine features using shared production defa
   assert.equal(load(JSON.stringify(state)),true,'five commissioned features must survive save restore');
 });
 
-test('missing Feature Laboratory is reported accurately and commissioning resumes after research',t=>{
+test('managers commission features immediately and retries preserve prior work',t=>{
   const {state,plan}=project(t);
   delete state.research.unlocked['feature-lab'];
   state.cash=4000000;
@@ -446,18 +446,17 @@ test('missing Feature Laboratory is reported accurately and commissioning resume
   const approval=approveExecutivePlan(state,plan.id);
   assert.equal(approval.ok,true,approval.error);
   assert.equal(plan.contentKeys.filter(key=>
-    state.updates.some(row=>key==='u:'+row.id&&row.type==='feature')).length,0);
+    state.updates.some(row=>key==='u:'+row.id&&row.type==='feature')).length,5);
   assert.equal(plan.contentKeys.filter(key=>
     state.updates.some(row=>key==='u:'+row.id&&row.type==='patch')).length,2);
-  assert.match(plan.delegatedScope.gaps.join(' '),/Feature Laboratory/);
+  assert.doesNotMatch(plan.delegatedScope.gaps.join(' '),/Feature Laboratory/);
   const tile=liveProjectReadiness(state).tiles.find(row=>row.id==='features');
-  assert.match(tile.status,/0\/5 new features · 2 quality patches/);
+  assert.match(tile.status,/5\/5 new features · 2 quality patches/);
   const before=state.cash,patchIds=plan.contentKeys.slice();
-  state.research.unlocked['feature-lab']=true;
   const retried=reconcileApprovedManagerScope(state);
   assert.equal(retried.ok,true,retried.error);
-  assert.equal(plan.contentKeys.length,patchIds.length+5);
-  assert.ok(state.cash<before);
+  assert.equal(plan.contentKeys.length,patchIds.length);
+  assert.equal(state.cash,before);
   assert.deepEqual(plan.contentKeys.slice(0,patchIds.length),patchIds);
   const cash=state.cash;
   assert.equal(reconcileApprovedManagerScope(state).ok,true);
@@ -977,37 +976,26 @@ test('post-QA managers queue linked limited pairs without charging, booking week
   assert.equal(loaded.cash,cash-C.bannerCost);
 });
 
-test('approval and retries wait for each system unlock without charging twice',t=>{
+test('zero-RP CEO approvals include signatures, events, cosmetics and endgame without double charges',t=>{
   const {state,plan}=project(t);
-  const research=state.research.unlocked;
-  delete research['signature-weapons'];
-  delete research['cosmetic-design'];
+  state.research={points:0,earned:0,unlocked:{}};
   const directives={...plan.executive.directives,targets:{features:0,patches:0,
     characters:1,weapons:1,events:1,improvements:0},
     goals:{cosmetics:1,endgame:1,promotions:0,marketing:0,livestream:0,bugfix:0}};
   const saved=saveExecutiveDirectives(state,directives,plan.id);
   assert.ok(saved.ok,saved.error);
   const brief=executiveWorkspace(state);
-  for(const topic of ['signature-weapons','cosmetic-design','endgame-operations'])
-    assert.ok(brief.includes("openReleaseResearch('"+topic+"')"),topic);
+  assert.doesNotMatch(brief,/openReleaseResearch|Research needed/);
   assert.ok(approveExecutivePlan(state,plan.id).ok);
   const cosmetics=()=>state.updates.filter(row=>row.type==='cosmetic');
-  assert.equal(state.items.length,0);
-  assert.equal(cosmetics().length,0);
-  assert.ok(!plan.endgameRotationId);
+  assert.equal(state.items.length,2);
+  assert.equal(cosmetics().length,1);
+  assert.ok(plan.endgameRotationId);
   assert.equal(state.updates.filter(row=>row.type==='event').length,1);
-  research['signature-weapons']=true;
-  assert.ok(reconcileApprovedManagerScope(state).ok);
+  assert.doesNotMatch(brief,/signature-weapons/);
   const hero=state.items.find(item=>item.t==='5c');
   assert.ok(hero && state.items.some(item=>item.signatureCharacterId===hero.id));
-  assert.equal(cosmetics().length,0);
-  research['cosmetic-design']=true;
-  assert.ok(reconcileApprovedManagerScope(state).ok);
-  assert.equal(cosmetics().length,1);
-  assert.ok(!plan.endgameRotationId);
-  research['endgame-operations']=true;
-  assert.ok(reconcileApprovedManagerScope(state).ok);
-  assert.ok(plan.endgameRotationId);
+  assert.equal(state.research.points,0);
   const cash=state.cash;
   assert.ok(reconcileApprovedManagerScope(state).ok);
   assert.equal(state.cash,cash);

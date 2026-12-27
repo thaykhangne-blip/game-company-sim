@@ -56,43 +56,28 @@ test('legacy HR Research saves open R&D Lab Research without losing saved prefer
   assert.equal(ui.researchFocus,'roster');
 });
 
-test('research portfolio exposes branch choices, future effects and a read-only affordability roadmap',t=>{
-  const {state,fields}=gameFixture(t,3);
-  state.research.points=state.research.earned=95;
-  state.ui.researchFocus='studio';
-  const before=structuredClone(state);
+test('research shows only feature groups and quotes future tier costs without spending RP',t=>{
+  const {state}=gameFixture(t);
+  state.research.points=state.research.earned=100;
+  assert.equal(setResearchFocus('production'),false);
+  assert.ok(setResearchFocus('area-tech'));
+  const before=structuredClone(state.research);
   const html=researchScreen();
-  for(const name of ['Adaptive build pipeline','Reusable asset library','Event orchestration',
-    'Narrative authoring suite','Rapid feature prototyping','Studio technology impact',
-    'Remaining path','Research specializations','Technology portfolio']){
-    assert.match(html,new RegExp(name));
-  }
-  assert.equal((html.match(/data-research-topic=/g)||[]).length,RESEARCH.filter(topic=>!topic.track).length);
-  assert.doesNotMatch(html, /research-lab-recommendation|NEXT RESEARCH PATH|AVAILABLE NOW|Remaining path total/);
-  assert.deepEqual(state,before,'research preview must not touch save state');
-  selectTab('research');
-  assert.equal(setResearchFocus('roster'),true);
-  assert.equal(runtime.S.ui.researchFocus,'roster');
-  assert.match(fields.get('#main').innerHTML,/Combat simulation suite/);
-  assert.match(fields.get('#main').innerHTML,/data-research-branch="roster"[^>]* open/);
-  assert.doesNotMatch(fields.get('#main').innerHTML,/data-research-branch="live-operations"[^>]* open/);
-  assert.equal(setResearchFocus('invalid-focus'),false);
-  assert.equal(runtime.S.ui.researchFocus,'roster');
-  const restored=structuredClone(runtime.S);
-  assert.equal(normalizeNavigation(restored,{tab:'research'}).researchFocus,'roster');
+  assert.match(html,/data-research-track="graphics"/);
+  assert.match(html,/View unlock path/);
+  assert.match(html,/data-research-tech="learn-qhd"/);
+  assert.doesNotMatch(html,/Studio technology impact|Studio research|Production methods/);
+  assert.deepEqual(state.research,before);
 });
 
-test('advanced research compounds real work/cost reductions and snapshots remain validated',t=>{
+test('old production discounts still validate previously commissioned snapshots',t=>{
   const {state}=gameFixture(t,3);
   state.research.points=state.research.earned=2000;
   const path=['production-tooling','qa-automation','adaptive-toolchains','qa-observability',
     'roster-expansion','roster-tooling','asset-library','roster-simulation',
     'events','event-operations','event-orchestration','event-forecasting',
     'world-expansion','feature-lab','narrative-toolchain','feature-prototyping'];
-  for(const key of path){
-    const result=unlockResearch(state,key);
-    assert.equal(result.ok,true,key+': '+result.error);
-  }
+  for(const key of path)state.research.unlocked[key]=true;
   const units=[
     ['character',83.7,82.156],
     ['event',77.841,85.5],
@@ -127,14 +112,12 @@ test('all R&D research technologies belong to a branch and form acyclic prerequi
   }
 });
 
-test('research focus and newly researched production modifiers survive a real save reload',t=>{
+test('a saved feature research focus and existing production modifiers survive reload',t=>{
   const {state}=gameFixture(t,3);
   state.research.points=state.research.earned=250;
-  assert.equal(unlockResearch(state,'production-tooling').ok,true);
-  assert.equal(unlockResearch(state,'qa-automation').ok,true);
-  assert.equal(unlockResearch(state,'adaptive-toolchains').ok,true);
+  Object.assign(state.research.unlocked,{'production-tooling':true,'qa-automation':true,'adaptive-toolchains':true});
   state.ui.tab='research';
-  state.ui.researchFocus='production';
+  state.ui.researchFocus='area-tech';
   const old=researchProductionQuote(state,'feature',100,100);
   const beforePoints=state.research.points;
   assert.equal(load(JSON.stringify(state)),true,'enhanced research saves must validate');
@@ -142,7 +125,7 @@ test('research focus and newly researched production modifiers survive a real sa
   assert.equal(runtime.S.ui.tab,'department');
   assert.equal(runtime.S.ui.departmentId,'development');
   assert.equal(runtime.S.ui.departmentTab,'research');
-  assert.equal(runtime.S.ui.researchFocus,'production');
+  assert.equal(runtime.S.ui.researchFocus,'area-tech');
   assert.deepEqual(researchProductionQuote(runtime.S,'feature',100,100),old);
   assert.equal(unlockResearch(runtime.S,'adaptive-toolchains').ok,false);
   assert.equal(runtime.S.research.points,beforePoints);

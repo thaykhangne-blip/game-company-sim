@@ -1,3 +1,4 @@
+import {eventCreateContent} from '../src/live-ui.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { gameFixture } from './helpers/game-fixture.mjs';
@@ -68,7 +69,8 @@ test('feature and event pipelines get independent readiness percentages', t => {
   const version = createUpdatePlan(state, 'Current festival version', 'major').plan;
   state.updates.find(item => item.id === 2).commissionPlanId = version.id;
   state.ui.liveTab = 'events';
-  assert.match(liveScreen(), /Holiday event/);
+  assert.doesNotMatch(liveScreen(), /Holiday event/);
+  assert.match(eventCreateContent(state), /Holiday event/);
   assert.doesNotMatch(liveScreen(), /Reliability pass/);
   assert.doesNotMatch(liveScreen(), /Published chapter/);
 });

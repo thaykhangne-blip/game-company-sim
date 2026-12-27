@@ -76,8 +76,7 @@ function endgameProgress(state,plan) {
 }
 function editablePlan(state) {
   const plan = (state.releasePlans || []).find(item => ['draft','qa','ready'].includes(item.status));
-  if (state.ph !== 3 || state.research?.unlocked?.['endgame-operations'] !== true)
-    return { error: 'Unlock End-game operations with research points after launch.' };
+  if (state.ph !== 3) return {error:'End-game challenges are available after launch.'};
   if (!plan) return { error: 'Create an update in Release Planner first.' };
   if (plan.updateKind === 'hotfix') return { error: 'Minor updates can only include bug fixing.' };
   if (!checkpointReady(plan)) return { error: 'Approve the major-version checkpoint plan in Release Planner first.' };

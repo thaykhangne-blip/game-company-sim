@@ -2,7 +2,6 @@ import { RESEARCH, researchStatus, unlockResearch } from './research.js';
 import { postProduction } from './production-phase.js';
 import { tierName } from './technology-research.js';
 
-const studies=RESEARCH.filter(topic=>topic.track);
 const areas={graphics:'tech',sound:'audio',languages:'comm','game-systems':'gameplay'};
 export const studyName=topic=>topic.groupName+' · '+tierName(topic)+' · '+topic.name;
 
@@ -11,10 +10,10 @@ export const studyName=topic=>topic.groupName+' · '+tierName(topic)+' · '+topi
 export function recommendStudy(state){
   if(state.ph!==3 || postProduction(state) || state.over)return null;
   const progress=new Map();
-  for(const topic of studies)if(state.research?.unlocked?.[topic.id])
+  for(const topic of RESEARCH)if(state.research?.unlocked?.[topic.id])
     progress.set(topic.tierId,(progress.get(topic.tierId)||0)+1);
   let best=null,high=-Infinity;
-  for(const topic of studies){
+  for(const topic of RESEARCH){
     const status=researchStatus(state,topic.id);
     if(!status.available)continue;
     const area=areas[topic.track]||topic.branch.slice(5);

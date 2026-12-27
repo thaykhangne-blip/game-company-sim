@@ -1,6 +1,5 @@
 import { runtime } from './state.js';
 import { esc, $f } from './utils.js';
-import { researchStatus } from './research.js';
 import { pendingReleasePlan } from './release-planning.js';
 import { ENDGAME_MODES, ENEMY_MODIFIERS, TEAM_BLESSINGS, ROSTER_RULES, REWARD_TIERS,
   activeEndgame, endgameForPlan, endgameProgress, previewEndgame,
@@ -48,11 +47,6 @@ function modeCard(state,mode,editable,rotationId) {
 }
 function endgameScreen(state=runtime.S) {
   if (state.ph!==3) return '<section class="c empty-state"><h3>End-game unlocks after launch</h3></section>';
-  const research = researchStatus(state,'endgame-operations');
-  if (!research.unlocked) return '<section class="c empty-state"><h3>🔒 End-game Operations</h3>' +
-    '<p>Unlock rotating challenges and enemy tuning (' + research.cost + ' RP).</p>' +
-    '<p class="mu">' + esc(research.reason || '') + '</p>' +
-    '<button class="bt on" onclick="openReleaseResearch(\'endgame-operations\')">Open Research</button></section>';
   const plan = pendingReleasePlan(state);
   const rotation = plan ? endgameForPlan(state,plan) : null;
   const progress = rotation ? endgameProgress(state,plan) : null;

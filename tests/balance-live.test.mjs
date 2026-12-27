@@ -11,7 +11,7 @@ import { tick, live, commissionUpdate as rawCommissionUpdate } from '../src/simu
 import { stageCatalog, approveDesign } from '../src/design.js';
 import { saveBanner } from '../src/banners.js';
 import { setEventWeek } from '../src/live-event-calendar.js';
-import { unlockResearch } from '../src/research.js';
+import { canDevelopLive } from '../src/research.js';
 import { RELEASE_REWARDS } from '../src/releases.js';
 import { setReleaseBannerLinked, startReleaseQA, publishReleasePlan } from '../src/release-planning.js';
 import { SPENDING_PROFILES } from '../src/player-economy.js';
@@ -89,7 +89,7 @@ function fixture(t) {
   assert.equal(launchGame(), true);
   runtime.modalOpen = false;
   assert.equal(runtime.S.research.points, RELEASE_REWARDS.launch);
-  assert.equal(unlockResearch(runtime.S, 'events').ok, true);
+  assert.equal(canDevelopLive(runtime.S, 'event'), true);
   return { stored };
 }
 
@@ -245,7 +245,7 @@ for(const promote of [false,true]) test('four planned releases with payroll and 
   assert.equal(state.releases.length, 5, 'one initial launch plus four actual published bundles');
   assert.equal(new Set(state.releases.map(release => release.key)).size, 5);
   assert.equal(state.research.earned, awarded);
-  assert.equal(state.research.points, awarded - 5, 'only the event-development unlock spends research in this scenario');
+  assert.equal(state.research.points,awarded,'event commissions spend no RP');
   assert.equal(state.releasePlans.filter(plan => plan.status === 'published').length, 4);
   assert.equal(state.updates.filter(update => update.done).length, 4);
   assert.ok(state.reviews.length >= 5);

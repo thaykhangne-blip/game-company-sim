@@ -1,3 +1,4 @@
+import { setSpeed, tick } from '../src/simulation.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { gameFixture } from './helpers/game-fixture.mjs';
@@ -148,4 +149,28 @@ test('1.0.0 launch displays the same release results box with real launch stats 
     'launch results do not invent post-release metrics');
   assert.equal(launchGame(), false, 'opening the results never repeats the launch');
   assert.equal(state.releases.length, 1);
+});
+
+test('post-production clock needs a Standard booked for launch week, including before QA and after removal',t=>{
+  const {state}=gameFixture(t,2);
+  state.items=heroes();
+  state.lw=14;
+  state.jobs={};
+  state.qa=0;
+  state.mk=0;
+  const day=state.d;
+  assert.equal(setSpeed(1),false);
+  const later=standard(state,15);
+  assert.ok(later.ok);
+  assert.equal(setSpeed(2),false);
+  later.banner.s=14;
+  assert.equal(setSpeed(2),true);
+  assert.ok(removeBanner(state,later.banner.id).ok);
+  tick();
+  assert.equal(runtime.speed,0);
+  assert.equal(state.d,day);
+  state.qa=1;
+  assert.equal(setSpeed(1),false);
+  assert.ok(standard(state).ok);
+  assert.equal(setSpeed(1),true);
 });

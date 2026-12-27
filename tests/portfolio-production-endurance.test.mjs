@@ -24,7 +24,7 @@ import { approveDesign, stageCatalog } from '../src/design.js';
 import { currentStage } from '../src/development.js';
 import { createUpdatePlan, saveReleasePlan, startReleaseQA, releaseReadiness, acknowledgeReleaseDelay } from '../src/release-planning.js';
 import { appointManager } from '../src/department-managers.js';
-import { unlockResearch } from '../src/research.js';
+import { canDevelopLive } from '../src/research.js';
 import { saveBanner } from '../src/banners.js';
 import { setEventWeek } from '../src/live-event-calendar.js';
 import { approveExecutivePlan,saveExecutiveDirectives } from '../src/executive-planning.js';
@@ -230,7 +230,7 @@ test('manager-led feature and major releases share production time without cross
   // Give both games actual assigned production staff, not pooled capacity.
   for(const role of ['des','des','art','art','eng','eng','eng','cm','tester'])ok(hireBaselineEmployee(s,role));
   s.research.points=s.research.earned=300;
-  for(const id of ['events','feature-lab','roster-expansion','signature-weapons','cosmetic-design'])ok(unlockResearch(s,id));
+  for(const kind of ['event','feature','roster','cosmetic','endgame','chapter'])assert.ok(canDevelopLive(s,kind));
   s=parseGameSave(JSON.stringify(s));runtime.S=s;
   const initial=s.cash;
   both(s,g=>{
@@ -432,7 +432,7 @@ function studioSeasons(t,lead){
   recordRelease(s,{type:'launch',key:'launch',name:s.g.n});
   for(const role of ['des','art','eng','eng','cm','tester'])ok(hireBaselineEmployee(s,role));
   s.research.points=s.research.earned=300;
-  for(const id of ['events','feature-lab','roster-expansion','signature-weapons','cosmetic-design'])ok(unlockResearch(s,id));
+  for(const kind of ['event','feature','roster','cosmetic','endgame','chapter'])assert.ok(canDevelopLive(s,kind));
   runtime.S=s=parseGameSave(JSON.stringify(s));
   both(s,g=>{
     if(regular){

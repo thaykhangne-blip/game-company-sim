@@ -58,7 +58,7 @@ test('launch keeps planning, approval and commissioning distinct and exposes one
   state.ph=1;state.gacha=null;
   assert.equal(step().area,'economy');
   state.ph=2;
-  assert.equal(step().step,3);
+  assert.equal(step().step,4);
   state.qa=1;state.mk=null;
   state.items=Array.from({length:8},(_,i)=>({done:1,t:i<3?'5c':'4c'}));
   assert.equal(step().area,'marketing');

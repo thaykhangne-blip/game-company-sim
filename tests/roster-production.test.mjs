@@ -576,7 +576,7 @@ test('an affordable staffed game reaches launch and can produce a new live weapo
   for (let day = 0; day < 8 && state.ph !== 3; day++) tick();
   assert.equal(state.ph, 3);
   assert.ok(state.cash > 0, 'baseline presets should leave an affordable launch runway');
-  assert.equal(unlockResearch(state, 'roster-expansion').ok, true);
+  assert.equal(unlockResearch(state,'roster-expansion').ok, false);
   runtime.modalOpen = false;
   live();
   assert.ok(state.bannerRevenue > 0);

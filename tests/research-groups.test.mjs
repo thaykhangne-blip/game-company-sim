@@ -16,7 +16,7 @@ const values=(html,attr)=>[...html.matchAll(new RegExp(attr+'="([^"]+)"','g'))].
 const counts=(html,track)=>[...html.split('data-research-track="'+track+'"')[1].split('</summary>')[0]
   .matchAll(/<strong>(\d+\/\d+)<\/strong>/g)].map(m=>m[1]);
 
-test('the six Production areas and Studio research cover the catalog once, with every tier count on the summary',t=>{
+test('the six Production areas cover the catalog once with every tier count on the summary',t=>{
   const {state}=gameFixture(t);
   state.research={points:40,earned:40,unlocked:{}};
   const before=structuredClone(state.research);
@@ -39,10 +39,8 @@ test('the six Production areas and Studio research cover the catalog once, with 
     }
     seen.push(...values(html,'data-research-topic'));
   }
-  assert.ok(setResearchFocus('studio'));
-  const studio=researchScreen();
-  assert.equal(values(studio,'data-research-branch').length,5);
-  seen.push(...values(studio,'data-research-topic'));
+  assert.equal(setResearchFocus('studio'),false);
+  assert.doesNotMatch(researchScreen(),/data-research-branch|Studio research/);
   assert.deepEqual(seen.sort(),RESEARCH.map(topic=>topic.id).sort());
   assert.ok(setResearchFocus('features'));
   assert.equal(values(researchScreen(),'data-research-track')[0],'languages','return to Community & Support');
@@ -77,23 +75,17 @@ test('Graphics counts real purchases, gates the next set and restores partial pr
   assert.ok(researchScreen().includes('25/79 learned'));
 });
 
-test('shared paths and studio prerequisites link to their own groups and never grant production credit',t=>{
+test('each feature track is independent and grants no production credit',t=>{
   const {state}=gameFixture(t);
   state.research={points:500,earned:500,unlocked:{}};
   assert.ok(openReleaseResearch('learn-ticket-alerts'));
   assert.ok(researchTopic('learn-ticket-alerts'));
   mc(0);
   assert.deepEqual(counts(researchScreen(),'game-systems'),['1/3','0/3','0/3']);
-  assert.ok(openReleaseResearch('feature-lab'));
-  assert.match(researchScreen(),/data-research-branch="game-systems"[^>]* open/);
+  assert.equal(openReleaseResearch('feature-lab'),false);
   const track=aspectTracks('story')[0].path, study=tiersFor(track)[0].studies[0].id;
   assert.ok(openReleaseResearch(study));
-  assert.ok(researchScreen().includes('Requires Feature laboratory'));
-  assert.ok(!values(researchScreen(),'data-research-tech').includes(study));
-  assert.ok(researchTopic('events'));
-  mc(0);
-  assert.ok(researchTopic('feature-lab'));
-  mc(0);
+  assert.doesNotMatch(researchScreen(),/Requires Feature laboratory/);
   assert.ok(values(researchScreen(),'data-research-tech').includes(study));
   assert.deepEqual(counts(researchScreen(),track),['3/6','0/3','0/3']);
   assert.ok(researchTopic(study));
@@ -101,5 +93,5 @@ test('shared paths and studio prerequisites link to their own groups and never g
   assert.deepEqual(counts(researchScreen(),track),['4/6','0/3','0/3']);
   assert.deepEqual(counts(researchScreen(),aspectTracks('story')[1].path),['3/6','0/3','0/3']);
   assert.ok(researchScreen().includes('122/431'));
-  assert.ok(researchScreen().includes('2/30'));
+  assert.doesNotMatch(researchScreen(),/Studio research/);
 });

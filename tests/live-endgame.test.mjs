@@ -16,15 +16,13 @@ function setup() {
   migrateEndgame(state);
   return state;
 }
-test('endgame research is an independent RP unlock',()=>{
-  const topic=RESEARCH.find(entry=>entry.id==='endgame-operations');
-  assert.equal(topic.cost,55);
-  assert.deepEqual(topic.requires,['events']);
+test('End-game is available on release at zero RP',()=>{
   const state=setup();
-  delete state.research.unlocked['endgame-operations'];
-  const result=unlockResearch(state,'endgame-operations');
-  assert.equal(result.ok,true);
-  assert.equal(state.research.points,140);
+  state.research={points:0,earned:0,unlocked:{}};
+  assert.ok(!RESEARCH.find(entry=>entry.id==='endgame-operations'));
+  assert.equal(unlockResearch(state,'endgame-operations').ok,false);
+  assert.ok(beginEndgameRotation(state).ok);
+  assert.equal(state.research.points,0);
 });
 test('navigation and readiness expose End-game',()=>{
   assert.ok(LIVE_TAB_IDS.includes('endgame'));

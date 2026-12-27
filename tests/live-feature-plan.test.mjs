@@ -97,8 +97,7 @@ test('launch choices cannot be purchased twice, including old aliases, while res
   const history=featureHistory(state);
   assert.deepEqual([...history.launch].sort(),['character-stories','friend-requests','team-loadouts']);
   for(const id of history.launch)assert.equal(pick(id).ok,false);
-  assert.equal(pick('bond-stories').ok,false);
-  state.research.unlocked['character-bonds']=true;
+  assert.equal(pick('duo-finishers').ok,false);
   assert.equal(pick('bond-stories').ok,true);
   assert.equal(pick('bond-stories').ok,true);
   assert.ok(approve().ok);
@@ -194,9 +193,7 @@ test('shipping a skipped basic after launch opens its upgrade only on delivery',
 test('budget, research, duplicate IDs, invalid saves and closed phases cannot start jobs',t=>{
   const {state,plan,pick,approve}=studio(t);
   const before=state.cash;
-  state.research.unlocked['feature-lab']=false;
-  assert.equal(pick('party-banter').ok,false);
-  state.research.unlocked['feature-lab']=true;
+  assert.equal(pick('battle-log').ok,false);
   assert.ok(pick('party-banter').ok);
   const directives=plan.executive.directives;
   assert.equal(saveExecutiveDirectives(state,{...directives,targets:{...directives.targets,features:0}},plan.id).ok,false);

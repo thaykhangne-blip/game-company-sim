@@ -7,7 +7,6 @@ import { launchRosterStatus } from './launch-roster.js';
 import { launchStandardBannerStatus } from './banners.js';
 import { pendingReleasePlan } from './release-planning.js';
 import { bannerDrafts } from './banner-drafts.js';
-import { researchStatus } from './research.js';
 import { LAUNCH_TABS, LIVE_TABS } from './project-workspace-nav.js';
 import { quoteMarketingCampaign } from './marketing.js';
 import { eventSchedule } from './live-event-calendar.js';
@@ -92,6 +91,17 @@ function modalStep(s, view) {
   if (get('#md #gc')) return confirm('Approve the gacha rates','Pity guarantees a 5★ after a set number of pulls.');
   if (get('#md #design-plan-editor')) return confirm('Approve the balanced plan',
     'One approval covers all remaining stages.');
+  if (get('#md #event-create-content'))
+    return prompt(action("createStudioEvent('headline-story')",'#md'),'Commission the flagship story',
+      'This update needs one flagship event.');
+  if (get('#md #event-schedule-content')) {
+    const plan = pendingReleasePlan(s);
+    const event = s.updates.find(row=>row.type==='event' && row.commissionPlanId===plan.id);
+    const tile = '#md .event-calendar-backlog [data-event-calendar-id="'+event.id+'"]';
+    if (!get(tile+'[data-event-selected]')) return prompt(tile,'Select the flagship event');
+    return prompt('#md [data-event-calendar-week="'+plan.targetWeek+'"]','Start the event in week '+plan.targetWeek,
+      'The banner starts that week too.');
+  }
   if (get('#md #banner-scheduling-grid')) {
     const kind = s.ph === 2 ? 'standard' : 'limited';
     const week = s.ph === 2 ? s.lw : pendingReleasePlan(s)?.targetWeek;
@@ -123,7 +133,7 @@ function modalStep(s, view) {
   if (dialog.matches('.release-extension-dialog')) return confirm('Confirm the delay','Check the new date and satisfaction penalty.');
   if (dialog.matches('.release-result-dialog')) return s.releasePlans.length ?
     confirm('Review the update results') :
-    confirm('Your game is live','You have '+s.research.points+' research points (RP), including a practice bonus. Spend them on heroes and events for your first update.');
+    confirm('Your game is live','You have '+s.research.points+' research points (RP), including a practice bonus. Spend them on new features. You can already plan your first update.');
   if (s.ph === 0) return confirm('Start production','You pay for the selected features now.');
   return confirm('Review and confirm');
 }
@@ -229,10 +239,13 @@ function scheduleBanner(s,kind,week) {
 }
 
 function launch(s) {
-  if (!s.qa) {
-    if (pendingDesignTabs(s).qa) return designPlan(s,'qa','qa');
-    return project(s,'overview') || clock('Run launch QA','Testing the game');
+  if (!s.qa && pendingDesignTabs(s).qa) return designPlan(s,'qa','qa');
+  if (!s.lw) {
+    const week=get('#launch-week')?.value;
+    return project(s,'overview') || prompt(action('setLaunch()'),week?'Set launch for week '+week:'Set launch week');
   }
+  if (!launchStandardBannerStatus(s).count) return scheduleBanner(s,'standard',s.lw);
+  if (!s.qa) return project(s,'overview') || clock('Run launch QA','Testing the game');
   if (s.mk == null) {
     const route=project(s,'marketing');
     if (route) return route;
@@ -240,11 +253,6 @@ function launch(s) {
     return prompt(action("selectMarketingCampaign('community')"),'Book the community preview',
       '$'+campaign.cost.toLocaleString('en-US')+' · '+campaign.reach.toLocaleString('en-US')+' extra players at launch');
   }
-  if (!s.lw) {
-    const week=get('#launch-week')?.value;
-    return project(s,'overview') || prompt(action('setLaunch()'),week?'Set launch for week '+week:'Set launch week');
-  }
-  if (!launchStandardBannerStatus(s).ready) return scheduleBanner(s,'standard',s.lw);
   return project(s,'overview') || clock('Run to launch week','Launching in week '+s.lw,
     'The game launches automatically in week '+s.lw+'.');
 }
@@ -252,16 +260,6 @@ function launch(s) {
 function firstUpdate(s,decision) {
   const plan = s.releasePlans[0];
   if (!plan) {
-    for (const [id,reason] of [
-      ['roster-expansion','Create new heroes and weapons.'],
-      ['signature-weapons','Pair the new 5★ hero with a signature weapon.'],
-      ['events','Create the flagship event.']
-    ]) {
-      const {unlocked,topic,cost} = researchStatus(s,id);
-      if (!unlocked) return department(s,'development','research') ||
-        (s.ui.researchFocus!=='studio' && prompt(action("setResearchFocus('studio')"),'Open Studio research')) ||
-        prompt(action("researchTopic('"+id+"')"),'Unlock '+topic.name,cost+' RP · '+reason);
-    }
     if (s.ui.tab !== 'ceo') return prompt(nav('ceo'),'Open CEO Office');
     if (s.ui.ceoTab !== 'overview') return prompt(action("selectCEOTab('overview')"),'Open Overview');
     return prompt(action('openNewLiveUpdate()'),'Plan the first update');
@@ -275,8 +273,7 @@ function firstUpdate(s,decision) {
       return project(s,'roster') || prompt(action("addItem('5c')"),'Create a Limited 5★ hero',
         'A signature weapon is required.');
     if (!s.updates?.some(item=>item.type==='event' && item.commissionPlanId===plan.id))
-      return project(s,'events') || prompt(action("commissionUpdate('event','headline-story')"),
-        'Commission the flagship story','This update needs one flagship event.');
+      return project(s,'events') || prompt(action('openEventCreate()'),'Create a flagship event');
     return project(s,'releases') || prompt(action('openReleasePlanEditor('+plan.id+')'),'Edit the package',
       'Include the hero, signature weapon and flagship event.');
   }
@@ -287,12 +284,7 @@ function firstUpdate(s,decision) {
     if (!plan.bannerIds.length) return scheduleBanner(s,'limited',plan.targetWeek);
     const event = s.updates.find(item=>item.type==='event' && item.commissionPlanId===plan.id);
     if (event && !eventSchedule(s,event.id).start) {
-      const route = project(s,'events');
-      if (route) return route;
-      const tile = '[data-event-calendar-id="'+event.id+'"]';
-      if (!get(tile+'[data-event-selected]')) return prompt(tile,'Select the flagship event');
-      return prompt('[data-event-calendar-week="'+plan.targetWeek+'"]','Start the event in week '+plan.targetWeek,
-        'The banner starts that week too.');
+      return project(s,'events') || prompt(action('openEventSchedule()'),'Open Schedule','Set a date for the flagship event.');
     }
     if (decision?.kind==='release') return project(s,'releases') ||
       prompt(action('publishReleasePlanNow('+plan.id+')'),'Publish the update');

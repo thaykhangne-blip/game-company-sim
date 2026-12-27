@@ -1,5 +1,6 @@
 import { productionShortfalls } from './update-workflow.js';
 import { unpackagedReleaseContent } from './production-phase.js';
+import { launchStandardBannerStatus } from './banners.js';
 import { postProductionAttention } from './post-production-attention.js';
 import { launchRosterSummary } from './launch-roster.js';
 import { launchEvents, launchProduction } from './launch-workflow.js';
@@ -126,17 +127,21 @@ function pendingDecision(state) {
       events.rows.length+' of '+events.target+' events commissioned. Review the shortfall in Release Planner before QA.' :
       'Production complete. Continue from Launch-a-Game → Release Planner.' };
   }
-  // Launch QA keeps its completed job as a historical record. The passed
-  // flag, not removal of that job, opens the post-production handoff.
-  if (state.ph === 2 && state.qa) {
-    if (state.mk == null) return { kind: 'launch', area: 'marketing',
+  if (state.ph === 2) {
+    if (state.qa && state.mk == null) return { kind: 'launch', area: 'marketing',
       message: 'Choose the launch campaign in Launch-a-Game → Marketing.' };
-    if (!state.lw) return { kind: 'launch', area: 'overview',
+    const standard = launchStandardBannerStatus(state);
+    if (!standard.launchWeek) return { kind: 'launch', area: 'overview',
       message: 'Set a launch date in Launch-a-Game → Release Planner.' };
-    const attention = postProductionAttention(state);
-    // Like an update, post-QA launch setup pauses for required decisions.
-    for (const area of ['banners', 'events']) {
-      if (!attention.roster && attention[area]) return { kind:'launch', area, message:attention[area] + '.' };
+    // QA needs simulation time. Only the permanent pool must be booked before
+    // it runs. The manager can still prepare the Limited lineup after QA.
+    if (!standard.count) return { kind:'launch', area:'banners',
+      message:'Standard launch banner required. Open Banners → Schedule and place it in week '+standard.launchWeek+'.' };
+    if (state.qa) {
+      const attention = postProductionAttention(state);
+      for (const area of ['banners', 'events']) {
+        if (!attention.roster && attention[area]) return { kind:'launch', area, message:attention[area] + '.' };
+      }
     }
   }
   if (state.ph === 3) {

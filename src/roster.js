@@ -16,7 +16,7 @@ import { resetRosterForFramework } from './roster-framework.js';
 import { guidedStudio } from './tutorial-model.js';
 import { MAX_FRAMEWORK_ENTRIES, validFrameworkEntries, normalizeFrameworkEntries, frameworkEntryOptions } from './roster-framework-entries.js';
 import { ICON_FIELDS, defaultFrameworkIcon, frameworkIcon, frameworkIconLabel, buildFrameworkIconMap, applyLegacyFrameworkIcons } from './roster-framework-icons.js';
-import { canDevelopLive, requiredResearch, RESEARCH, researchStatus } from './research.js';
+import { canDevelopLive } from './research.js';
 import { rosterCreator, draftPortrait, detailOptions, extraLabel, bindRosterCreator, refreshCreatorPreview, creatorQuote } from './character-creator.js';
 import { rosterProfilePlan } from './roster-profile-balance.js';
 import { rosterRandom, rosterIdentity } from './manager-roster-blueprint.js';
@@ -24,7 +24,6 @@ import { managerHeadFor } from './organization-model.js';
 import { pendingReleasePlan, canCommissionForRelease } from './release-planning.js';
 import { recordFinance } from './finance-model.js';
 import { selectCEOTab, selectLiveTab } from './navigation.js';
-import { openReleaseResearch } from './training-ui.js';
 import { CHARACTER_BANNER_TIERS, validCharacterBannerTier, characterBannerTierLabel,
   characterBannerTierBadge } from './character-banner-tier.js';
 import { rosterQualityPanel } from './roster-production-ui.js';
@@ -796,19 +795,7 @@ function addItem(type, editing = null, gapFields = null) {
     return;
   }
   const weapon = type[1] === 'w';
-  if (!isEditing && !canDevelopLive(runtime.S, weapon ? 'weapon' : 'character')) {
-    const topic = RESEARCH.find(entry => entry.id === requiredResearch('roster'));
-    const cost = topic ? researchStatus(runtime.S,topic.id).cost : 20;
-    modal('Roster expansion · '+cost+' RP', '<p>Research this to commission new characters and weapons.</p>',
-      [['View research', () => openReleaseResearch('roster-expansion')], ['Close', () => {}]]);
-    return;
-  }
-  const signatures=canDevelopLive(runtime.S,'signature');
-  if (!isEditing && type==='5c' && !signatures) {
-    modal('Signature weapons','<p>Research Signature weapons to commission a 5★ character and weapon pair.</p>',
-      [['View research', () => openReleaseResearch('signature-weapons')], ['Close', () => {}]]);
-    return;
-  }
+  if (!isEditing && !canDevelopLive(runtime.S, weapon ? 'weapon' : 'character')) return;
   if (!isEditing && !frameworkReady(weapon)) { frameworkEditor(); return; }
   const item = editing?.item || null, scopeLocked = isEditing ? ' disabled' : '';
   const roleLocked = isEditing && (weapon || editing.index !== 0) ? ' disabled' : '';
@@ -878,9 +865,9 @@ function addItem(type, editing = null, gapFields = null) {
         'its assigned character') : 'Not a signature weapon') +
       ' · Pairing is locked after commission.</p></fieldset>' :
     '<div class="creator-signature"><label class="roster-signature-toggle">' +
-    '<input id="r-signature-toggle" type="checkbox" ' + (signatures && characters.length?'':'disabled ') +
+    '<input id="r-signature-toggle" type="checkbox" ' + (characters.length?'':'disabled ') +
     'onchange="toggleRosterSignature(\'' + type + '\')"><b>Signature weapon</b><small>'+
-    (!signatures?'Research Signature weapons first':characters.length?'Optional':'Create a hero first')+'</small></label>' +
+    (characters.length?'Optional':'Create a hero first')+'</small></label>' +
     '<div id="r-signature-choice" class="roster-signature-choice" hidden>' +
     '<label for="r-signature-character">Match weapon type to</label>' +
     '<select id="r-signature-character" onchange="chooseRosterSignature(\'' + type +
@@ -893,7 +880,7 @@ function addItem(type, editing = null, gapFields = null) {
     '<div class="creator-signature">' +
     '<label class="roster-signature-toggle"' + (mandatorySignature?' hidden':'') +
       '><input id="r-add-signature" type="checkbox" ' +
-      (mandatorySignature?' checked disabled ':(signatures && frameworkReady(true) ? '' : 'disabled ')) +
+      (mandatorySignature?' checked disabled ':(frameworkReady(true) ? '' : 'disabled ')) +
       'onchange="toggleHeroSignature(\'' + type + '\')">' +
       '<span><b>' + type[0] + '★ signature weapon' +
       (mandatorySignature ? ' · Required' : ' · Optional') + '</b></span></label>' +
@@ -1065,11 +1052,7 @@ function commission(t) {
       'Create an update in CEO Office before commissioning roster members.';
     return false;
   }
-  if (!canDevelopLive(state, kind)) {
-    const message = $('#roster-commission-error');
-    if (message) message.textContent = 'Unlock Roster expansion in R&D Lab → Research before creating more heroes or weapons.';
-    return false;
-  }
+  if (!canDevelopLive(state,kind)) return false;
   const quote = rosterSpec(t), name = $('#rn')?.value.trim();
   const bannerTier = weapon ? null : selectedCharacterBannerTier();
   const weaponTier = weapon ? selectedWeaponBannerTier() : null;
@@ -1095,9 +1078,7 @@ function commission(t) {
   const ownCost = (quote?.cost || 0) + (planned?.extraCost || 0);
   const totalCost = ownCost + (paired?.total || 0);
   let error = '';
-  if ((signatureMandatory || paired || hasSignature) && !canDevelopLive(state,'signature')) {
-    error = 'Research Signature weapons before commissioning this pairing.';
-  } else if (signatureMandatory && !paired) {
+  if (signatureMandatory && !paired) {
     error = 'Every new 5★ character needs a matching signature weapon. Complete the signature details.';
   } else if (!weapon && !role) {
     error = 'Choose a combat role or use the roster pick.';
