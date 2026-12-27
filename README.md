@@ -98,13 +98,13 @@ Open **Weapon artwork** in a weapon draft or profile, or under **Customize weapo
 
 In **R&D Lab → Released banners**, switch between **All**, **Live** and **Past**. Combine **Reruns** with the search and type filters, or sort by **Top sales**. Sales bars compare each run with the highest lifetime sales in the filtered results. Expand a banner to see its lineup and open any member’s profile.
 
-In **Banner Studio**, choose a featured 5★ and three 4★ characters to preview the limited banner as you build it. Select a scheduled banner or use the arrows on the artwork to browse the lineups in view.
+**Banner Studio** shows a read-only calendar and the game’s past banners. **Create** opens the lineup editor. For a limited character banner, choose one featured 5★ and three 4★ characters. **Rerun** shows player requests and forecasts for returning characters and weapons.
 
 Managers respect a zero marketing target. Once the studio has recorded operating costs, automatic campaign renewals protect two months of those costs. During a loss, managers also limit renewals to 20% of recent game sales less marketing already spent. Manual purchases and the first approved campaign keep their usual rules.
 
 After two content updates without a new 4★ character, your Development Manager can propose one when the team and budget allow. Check the roster for linked 5★ and 4★ characters. Featuring both on a limited banner adds 4%, 6% or 8% interest depending on the pairing. Only the strongest link counts. Pull rates and pity stay the same.
 
-After QA, managers prepare eligible limited character and weapon banners in **Banners**. At launch, set a launch week first. Edit or remove drafts freely. Drag one onto the calendar to book it and pay the fee. You still need to schedule the standard launch banner.
+After QA, managers prepare eligible limited character and weapon drafts. Open **Schedule** to edit drafts, preview lineups and book a week. Drag a draft onto the calendar or select it and tap a slot. Booking charges the placement fee. **Unschedule** refunds the fee and returns an unstarted banner to the queue. At launch, choose a release week first and schedule the required Standard banner.
 
 ## Run two games
 

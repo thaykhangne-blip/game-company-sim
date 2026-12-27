@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { gameFixture } from './helpers/game-fixture.mjs';
 import { characterPoster } from '../src/banner-art.js';
 import { itemArt } from '../src/gacha-art.js';
-import { bannerCalendarScreen, showBannerFeature } from '../src/banner-ui.js';
+import { bannerScheduleContent, bannerCalendarScreen, showBannerFeature } from '../src/banner-ui.js';
 
 const hero = { id: 1, t: '5c', r: 5, done: 1, n: 'Lyra <Dawn>', bannerTier: 'special' };
 const supports = ['Ember', 'Sol & Luna', 'Tide'].map((n, i) => ({ id: i + 2, t: '4c', r: 4, done: 1, n }));
@@ -53,7 +53,7 @@ test('browsing simultaneous banners stays on this page, preserves the save and i
   const outlet = { innerHTML: '' };
   document.getElementById = id => id === 'banner-showcase' ? outlet : null;
   const before = JSON.stringify(state);
-  const preview = () => bannerCalendarScreen(state).split('banner-timeline-controls')[0];
+  const preview = () => bannerScheduleContent(state).split('id="banner-showcase"')[1];
   assert.match(preview(), /Lyra &lt;Dawn&gt;.*Next banner/);
   showBannerFeature(9);
   assert.match(outlet.innerHTML, /Parallel.*Other hero/);

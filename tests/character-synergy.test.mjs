@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { bannerSynergy, characterSynergy, proposeCharacterSynergy, synergyLabel } from '../src/character-synergy.js';
 import { gameFixture } from './helpers/game-fixture.mjs';
 import { runPlayerEconomyDay } from '../src/player-economy.js';
-import { bannerCalendarScreen } from '../src/banner-ui.js';
+import { bannerScheduleContent } from '../src/banner-ui.js';
 
 const hero={id:1,n:'Nia',t:'5c',r:5,role:'Damage',element:'Fire',done:1,bannerTier:'limited',pw:75};
 const support={id:2,n:'Noa',t:'4c',r:4,role:'Support',element:'Water',done:1,pw:55};
@@ -54,7 +54,7 @@ test('linked limited leads boost both separate pools only on overlapping days, i
   const first={id:1,name:'Team',kind:'limited',item:1,pool:[1,2,3,4],s:11,w:2,rate:.8};
   const other={...first,id:2,name:'Return',item:5,pool:[5,2,3,4],s:12,rerun:true,slot:1};
   state.bans=[first,other,{...other,id:3,s:1,rerun:false},{...other,id:4,kind:'standard',s:1,w:null}];
-  assert.match(bannerCalendarScreen(state),/W12 · Coordinated strike with Luna &amp; Sol · \+8% banner interest/);
+  assert.match(bannerScheduleContent(state),/W12 · Coordinated strike with Luna &amp; Sol · \+8% banner interest/);
   const compare=(day,bonus)=>{
     const plain=structuredClone(state), linked=structuredClone(state);
     delete plain.items[4].synergyPartnerId;
@@ -78,5 +78,5 @@ test('linked limited leads boost both separate pools only on overlapping days, i
   delete other.releasePlanId;
   state.releasePlans=[];
   other.s=13;
-  assert.doesNotMatch(bannerCalendarScreen(state),/banner interest/);
+  assert.doesNotMatch(bannerScheduleContent(state),/banner interest/);
 });

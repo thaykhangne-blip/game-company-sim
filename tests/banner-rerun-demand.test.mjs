@@ -5,7 +5,7 @@ import { runtime } from '../src/state.js';
 import { rerunRequestCandidates, rerunDemandSignals } from '../src/banner-demand.js';
 import { rerunForecast, rerunSalesPercent } from '../src/banner-reruns.js';
 import { validSocialState, advanceSocialActivity } from '../src/social-model.js';
-import { bannerScreen } from '../src/banner-ui.js';
+import { bannerRerunContent } from '../src/banner-ui.js';
 import { liveScreen } from '../src/live-ui.js';
 import { runPlayerEconomyDay } from '../src/player-economy.js';
 import { load } from '../src/storage.js';
@@ -45,9 +45,9 @@ test('player requests for finished limited and weapon banners appear organically
   assert.ok(wanted[0].engagement >= 0);
   assert.equal(wanted[0].itemId, request.rerunItemId);
   const snapshot = JSON.stringify(state);
-  assert.match(bannerScreen(), /Players want these reruns/);
-  assert.match(bannerScreen(), /Consider rerun/);
-  assert.match(bannerScreen(), /data-banner-rerun-requests="true"/);
+  assert.match(bannerRerunContent(), /Players want these reruns/);
+  assert.match(bannerRerunContent(), /Consider rerun/);
+  assert.match(bannerRerunContent(), /data-banner-rerun-requests="true"/);
   assert.match(liveScreen(), /banner-demand-nav/, 'Banners tab displays a non-blocking request signal');
   assert.equal(JSON.stringify(state), snapshot, 'rendering never generates or edits feedback');
   assert.equal(load(JSON.stringify(state)), true, 'requests and banner history survive a saved game');
@@ -62,7 +62,7 @@ test('rerun requests are advisory, disappear when planned or stale, and never in
     author: 'pulladdict', topic: 'banner', day: state.d, sys: 0, likes: 320, reposts: 45,
     replies: [], rerunItemId: 8, rerunKind: 'weapon' });
   assert.equal(rerunDemandSignals(state)[0].kind, 'weapon');
-  assert.match(bannerScreen(), /rerun-weapon/);
+  assert.match(bannerRerunContent(), /rerun-weapon/);
   state.bans.push({ id: 3, kind: 'weapon', item: 8, pool: [8], s: 14, w: 3,
     rate: .8, rerun: true, rerunOf: 2, planningPlanId: 2 });
   assert.equal(rerunDemandSignals(state).length, 0, 'a scheduled rerun removes the outstanding request');

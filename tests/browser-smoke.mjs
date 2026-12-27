@@ -493,9 +493,7 @@ try {
       redSubtab: firstTab?.querySelector('.pending-design-mark')?.textContent,
       count: firstCircle?.textContent.includes('Standard banner 0/1') };
     window.selectDevelopmentTab('banners');
-    const requirementPanel = document.querySelector('.launch-standard-banner-check');
-    const button = [...document.querySelectorAll('button')]
-      .find(node => node.textContent.trim() === 'Create Standard banner');
+    const button = document.querySelector('#banner-studio [onclick="openBannerCreate()"]');
     const opened = !!button && !button.disabled && (button.click(), !!document.querySelector('#banner-editor'));
     const pool = document.querySelector('#banner-pool-501');
     const illustrated = !!pool?.closest('label')?.querySelector('.item-art.art-hero.art-r5');
@@ -503,7 +501,17 @@ try {
     const save = document.querySelector('#md .modal-actions button');
     save?.click();
     const drafted = state.ui?.bannerDrafts?.some(b => b.kind === 'standard' && b.pool.includes(501));
-    if (drafted) window.placeBannerDraft('standard',state.lw);
+    document.querySelector('#banner-studio [onclick="openBannerSchedule()"]').click();
+    const requirementPanel = document.querySelector('#md .launch-standard-banner-check');
+    const place = () => document.querySelector('#md [data-banner-drop-kind="standard"][data-banner-drop-week="'+state.lw+'"]').click();
+    if (drafted) place();
+    const unschedule = document.querySelector('#md .banner-timeline-card-action.is-remove');
+    if (!unschedule) throw Error('Expected Unschedule inside Schedule');
+    unschedule.click();
+    if (state.bans.length || !document.querySelector('#md #banner-queue [data-banner-draft-id]'))
+      throw Error('Unscheduling must return the draft to the open queue');
+    place();
+    document.querySelector('#md .modal-actions button').click();
     const saved = state.bans.some(b => b.kind === 'standard' && b.s === state.lw && b.pool.includes(501));
     window.selectDevelopmentTab('overview');
     const secondCircle = document.querySelector('[data-readiness-tab="banners"]');
@@ -1463,33 +1471,20 @@ try {
     standard: 'Permanent pool'
   }, 'Finance report includes featured characters/weapons but keeps Standard banner labels');
   await evaluate('window.selectLiveTab("banners")');
-  const compactPlanner = await evaluate('(() => {' +
-    'const plan = document.querySelector(".banner-new-planner");' +
-    'const studio = document.querySelector(".banner-studio-header");' +
-    'const calendar = document.querySelector(".banner-calendar");' +
-    'const queue = document.querySelector(".banner-draft-shelf");' +
-    'if (!plan || !studio || !calendar || !queue) return { nested: false };' +
-    'const buttons = [...plan.querySelectorAll(".banner-type-card > .bt")];' +
-    'return { nested: !document.querySelector(".banner-lineup-panel") && !document.querySelector(".release-banner-checklist"),' +
-    'preceding: !!(studio.compareDocumentPosition(plan) & Node.DOCUMENT_POSITION_FOLLOWING) &&' +
-    '!!(plan.compareDocumentPosition(calendar) & Node.DOCUMENT_POSITION_FOLLOWING) &&' +
-    '!!(calendar.compareDocumentPosition(queue) & Node.DOCUMENT_POSITION_FOLLOWING),' +
-    'alwaysVisible: plan.tagName === "SECTION" && getComputedStyle(plan).display !== "none" &&' +
-    'plan.getBoundingClientRect().height > 0 && buttons.every(button => button.getBoundingClientRect().height > 0),' +
-    'noticeRemoved: !document.body.textContent.includes("Planning window open") &&' +
-    '!document.querySelector(".live-screen").textContent.includes("Release #2 · Banner setup"),' +
-    'buttonCount: buttons.length,' +
-    'buttonHeights: buttons.map(button => Math.round(button.getBoundingClientRect().height)),' +
-    'buttonFonts: buttons.map(button => parseFloat(getComputedStyle(button).fontSize)) }; })()');
-  assert.equal(compactPlanner.nested, true, 'banner lineup and release setup panels are absent');
-  assert.equal(compactPlanner.preceding, true, 'creation then calendar then unscheduled queue appear in order');
-  assert.equal(compactPlanner.alwaysVisible, true, 'all banner options render immediately without expanding');
-  assert.equal(compactPlanner.noticeRemoved, true, 'the unnecessary planning-window notice is removed');
-  assert.equal(compactPlanner.buttonCount, 4, 'character, weapon and both rerun options are available');
-  assert.ok(compactPlanner.buttonHeights.every(height => height <= 36),
-    'planning buttons should be visibly compact: ' + JSON.stringify(compactPlanner));
-  assert.ok(compactPlanner.buttonFonts.every(size => size <= 12.5),
-    'banner planning button labels should be smaller');
+  const compactPlanner = await evaluate(`(() => {
+    const buttons = [...document.querySelectorAll('#banner-studio button')];
+    const calendar = document.querySelector('#main .banner-calendar');
+    const result = {
+      actions: buttons.map(b => b.querySelector('span')?.textContent),
+      readOnly: !document.querySelector('#main :is(.banner-new-planner,.banner-draft-shelf,.banner-timeline-card-action,.banner-timeline-drop,.design-impact,.banner-demand-panel)'),
+      history: calendar.nextElementSibling.matches('.banner-history')
+    };
+    buttons[2].click();
+    result.reruns = !!document.querySelector('#md:not([hidden]) .banner-rerun-actions');
+    document.querySelector('#md .modal-actions button').click();
+    return result;
+  })()`);
+  assert.deepEqual(compactPlanner, {actions:['Create','Schedule','Rerun'],readOnly:true,history:true,reruns:true});
   const bannerLayout = await evaluate('({ width: window.innerWidth,' +
     ' pageWidth: document.documentElement.scrollWidth,' +
     ' scrollerWidth: document.querySelector(".banner-timeline-scroll").clientWidth,' +
@@ -1503,7 +1498,7 @@ try {
   assert.equal(bannerLayout.lanes, 6);
   assert.equal(bannerLayout.hasCurrent, true);
   assert.equal(bannerLayout.hasPastOnTimeline, false);
-  assert.equal(bannerLayout.hasPastInHistory, false, 'previous-version banners live in Overview, not the version editor');
+  assert.equal(bannerLayout.hasPastInHistory, true, 'earlier versions remain available in the game history');
   assert.ok(bannerLayout.timelineWidth > bannerLayout.scrollerWidth,
     'weekly columns should scroll inside the mobile banner calendar');
   assert.ok(bannerLayout.pageWidth <= bannerLayout.width + 2,
@@ -1512,7 +1507,8 @@ try {
     'return { found: !!card, edit: !!card?.querySelector(".banner-timeline-card-action"),' +
     'remove: !!card?.querySelector(".banner-timeline-card-action.is-remove"), details: !!document.querySelector("#banner-current-details") }; })()');
   assert.equal(inlineControls.found, true);
-  assert.equal(inlineControls.edit, true, 'calendar cards contain direct edit controls');
+  assert.equal(inlineControls.edit, false);
+  assert.equal(inlineControls.remove, false);
   assert.equal(inlineControls.details, false, 'duplicate upcoming details panel is removed');
   await evaluate('document.querySelector(".banner-history > summary").click()');
   assert.equal(await evaluate('document.querySelector(".banner-history").open'), true,
@@ -1537,18 +1533,36 @@ try {
         state.settings.appearance = innerWidth < 600 ? 'light' : 'dark';
         state.items.push(...['Ember', 'Sol & Luna', 'Tide'].map((n, i) => ({ id:i+3, t:'4c', r:4, n, done:1 })),
           { id:6, t:'5c', r:5, n:'Nova', done:1, bannerTier:'special' });
+        // Use a completed QA job so this fixture genuinely has permission to schedule.
+        const {completeReleaseContent,startReleaseQA,completeReleaseQA} = await import('./src/release-planning.js');
+        const {finishReleaseQATest} = await import('./src/quality.js');
+        const [plan] = state.releasePlans;
+        plan.status = 'draft';
+        plan.qa = {status:'idle', need:10};
+        state.releaseContent = {};
+        state.updates = [{id:1,type:'patch',name:'Test patch',bonus:3,done:false}];
+        state.jobs = {'u:1':{need:10,prog:10,roles:['eng'],lb:'Test patch',designGroup:'update:patch',releaseManaged:true}};
+        if (!completeReleaseContent(state,'u:1',state.jobs['u:1'])) throw Error('Could not prepare content');
+        const qa = startReleaseQA(state,plan.id);
+        if (!qa.ok) throw Error(qa.error);
+        const job = state.jobs['releaseqa:' + plan.id];
+        job.prog = job.need;
+        finishReleaseQATest(state,plan.id,{roll:1});
+        const completed = completeReleaseQA(state,plan.id);
+        if (!completed.ok) throw Error(completed.error);
         const first = state.bans.find(b => b.id === 7);
         first.pool = [3, 1, 4, 5];
         state.bans.push({ ...first, id:9, pool:[6,5,4,3], item:6, name:'Starfall', w:1, slot:1 });
         window.R({persist:false});
-        const root = document.querySelector('#banner-showcase');
+        document.querySelector('#banner-studio [onclick="openBannerSchedule()"]').click();
+        const root = document.querySelector('#md #banner-showcase');
         const lead = root.querySelector('.banner-key-art .art-r5');
         const image = new Image();
         image.src = getComputedStyle(lead, '::before').backgroundImage.slice(5, -2);
         await image.decode();
         const rect = node => node.getBoundingClientRect();
         const cast = [...root.querySelectorAll('.banner-companion .art-r4')];
-        const narrow = document.querySelector('[data-banner-timeline-id="9"]');
+        const narrow = document.querySelector('#md [data-banner-timeline-id="9"]');
         const result = {
           art: image.src.endsWith('banner-heroes.webp') && image.naturalWidth >= 1000,
           lead: root.querySelector('.banner-draft-featured').textContent,
@@ -1561,10 +1575,11 @@ try {
         root.querySelector('[aria-label="Next banner"]').click();
         result.next = root.querySelector('.banner-draft-featured').textContent;
         result.focus = document.activeElement === root.querySelector('[aria-label="Next banner"]');
-        document.querySelector('[data-banner-timeline-id="7"]').click();
+        document.querySelector('#md [data-banner-timeline-id="7"]').click();
         result.restored = root.querySelector('.banner-draft-featured').textContent;
         return result;
       } finally {
+        window.mc(0);
         window.runtime.S = old;
         window.R({persist:false});
       }

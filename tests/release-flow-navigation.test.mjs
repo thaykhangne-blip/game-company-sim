@@ -5,7 +5,7 @@ import { launchAction } from '../src/release-flow.js';
 import { launchQuote } from '../src/launch-features.js';
 import { stagedJob, setLaunch } from '../src/development.js';
 import { pendingDecision } from '../src/pending-decision.js';
-import { bannerScreen, selectBannerDraft, placeBannerDraft, startBannerDraftDrag, dropBannerDraft } from '../src/banner-ui.js';
+import { bannerScreen, bannerScheduleContent, selectBannerDraft, placeBannerDraft, startBannerDraftDrag, dropBannerDraft } from '../src/banner-ui.js';
 import { createBannerDraft } from '../src/banner-drafts.js';
 import { launchBriefSections } from '../src/launch-brief-ui.js';
 import { liveScreen } from '../src/live-ui.js';
@@ -69,7 +69,7 @@ test('same-kind drafts require a selection and preserve the exact headliner in t
   const second=add('limited',[2,3,4,5],'Solstice');
   add('weapon',[6],'Winter');
   const cash=s.cash;
-  const markup=bannerScreen();
+  const markup=bannerScheduleContent();
   assert.match(markup,/banner-draft-featured">Ari &lt;Sun&gt;</);
   assert.match(markup,/banner-draft-featured">Nova</);
   assert.match(markup,/banner-draft-featured">Dawn .*signature/);
@@ -77,7 +77,7 @@ test('same-kind drafts require a selection and preserve the exact headliner in t
   assert.equal(placeBannerDraft('limited',14),false);
   assert.equal(s.cash,cash);
   assert.equal(selectBannerDraft(second),true);
-  assert.match(bannerScreen(),/Placing<\/b> Solstice · Nova/);
+  assert.match(bannerScheduleContent(),/Placing<\/b> Solstice · Nova/);
   assert.equal(placeBannerDraft('limited',14,null,1),true);
   assert.equal(s.bans[0].item,2);
   assert.equal(selectBannerDraft(first),true);
@@ -106,9 +106,9 @@ test('drag cancellation preserves the selected headliner and a drop uses the dra
 test('a launch Standard draft offers placement in launch week instead of another purchase',t=>{
   const {s,add}=lineup(t);
   const id=add('standard',[3,4,5],'Always here');
-  assert.match(bannerScreen(),/placeBannerDraft\('standard',14,1\)/);
+  assert.match(bannerScheduleContent(),/placeBannerDraft\('standard',14,1\)/);
   assert.equal(placeBannerDraft('standard',14,id),true);
-  assert.match(bannerScreen(),/Launch requirement met/);
+  assert.match(bannerScheduleContent(),/Launch requirement met/);
   assert.equal(s.bans.length,1);
 });
 
