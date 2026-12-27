@@ -6,7 +6,7 @@ import { ASP } from './config.js';
 
 const LIVE_TABS = [
   ['brief', 'CEO Brief'], ['releases', 'Release Planner'], ['bugfix', 'Bug Fixing'],
-  ['features', 'Features'], ['roster', 'Roster'], ['improvements', 'Improvements'],
+  ['features', 'Features'], ['roster', 'Roster'],
   ['cosmetics', 'Cosmetics'], ['events', 'Events'], ['endgame', 'End-game'],
   ['promotions', 'Promotion'], ['marketing', 'Marketing'], ['banners', 'Banners']
 ];
@@ -15,7 +15,7 @@ const LIVE_TABS = [
 const launchId = id => ({ releases:'overview', bugfix:'qa', promotions:'economy' })[id] || id;
 const LAUNCH_TABS = LIVE_TABS.map(([id,label]) => [launchId(id),
   id==='bugfix'?'Release QA':id==='promotions'?'Gacha & shop':label]);
-const LIVE_ONLY = new Set(['improvements','endgame','cosmetics']);
+const LIVE_ONLY = new Set(['endgame','cosmetics']);
 const isLaunchAspect = key => ASP.some(([id])=>id===key);
 function launchDestination(key,phase) {
   if (isLaunchAspect(key)) return phase===0 ? 'brief' : key;
@@ -24,7 +24,7 @@ function launchDestination(key,phase) {
   return launchId(key);
 }
 const projectIcons = {
-  brief:'brief', releases:'planner', overview:'planner', features:'catalog', improvements:'improve',
+  brief:'brief', releases:'planner', overview:'planner', features:'catalog',
   endgame:'trophy', bugfix:'qa', qa:'qa', roster:'people', cosmetics:'star', events:'planner',
   banners:'banners', marketing:'marketing', promotions:'promotions', economy:'promotions',
   Production:'production', Content:'people', Engagement:'marketing'
@@ -32,7 +32,7 @@ const projectIcons = {
 const PROJECT_GROUPS = [
   ['CEO Brief', ['brief']],
   ['Release Planner', ['releases']],
-  ['Production', ['features', 'improvements', 'bugfix', 'endgame']],
+  ['Production', ['features', 'bugfix', 'endgame']],
   ['Content', ['roster', 'cosmetics']],
   ['Engagement', ['events', 'banners', 'promotions', 'marketing']]
 ];

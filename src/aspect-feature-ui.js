@@ -1,8 +1,8 @@
 import { orderCards } from './feature-orders-ui.js';
-import { aspectFeature, aspectTracks, aspectSelections, aspectPrice, aspectScore, plannedAspectFeatures } from './aspect-features.js';
+import { aspectFeature, aspectTracks, aspectSelections, aspectPrice, aspectScore } from './aspect-features.js';
 import { featurePanelSummary, aspectIcons } from './feature-area-ui.js';
 import { developmentCost } from './development-costs.js';
-import { liveFeatureQuote } from './live-feature-plan.js';
+import { liveFeatureQuote, qualityFeatures } from './live-feature-plan.js';
 import { canDevelopLive } from './research.js';
 import { tierProgress, tierName } from './technology-research.js';
 import { tierBadge, studyRows } from './feature-tier-ui.js';
@@ -18,11 +18,11 @@ export function aspectPanels(state,group,context){
   const {area,plan,history,editing,panels,remaining=Infinity,full=false}=context;
   const live=state.ph===3;
   if(plan?.updateKind==='hotfix')return '';
-  const pending=live?plannedAspectFeatures(state,plan,group):[];
   const improvement=plan?.contentKeys?.some(key=>key.startsWith('improvement:'+group+':'));
   const base=live?Math.min(5,(state.q?.[group]||0)+Number(!!improvement)):area.baseQuality;
   const choices=live?aspectSelections(plan?.featurePicks,group):area.features;
   const selected=new Set(choices.map(item=>item.id));
+  const pending=live?qualityFeatures(state,plan,true).filter(item=>item.group===group && !selected.has(item.id)):[];
   const score=aspectScore(base,[...pending,...choices]);
   const studying=live && (editing || !plan);
   const lab=live && canDevelopLive(state,'feature');
@@ -109,7 +109,7 @@ export function aspectPanels(state,group,context){
     capped?'Score at maximum':full?'Remove a selection to free a slot.':'';
 
   return '<div class="aspect-features" data-aspect-features="'+group+'">'+
-    '<div class="aspect-score"><strong>Improvement score</strong><b>'+
+    '<div class="aspect-score"><strong>Quality score</strong><b>'+
     (live && score!==(state.q?.[group]||0)?qualityText(state.q?.[group]||0)+' → ':'')+
     qualityText(score)+' / 5</b></div>'+
     '<div class="aspect-meter" aria-hidden="true"><i style="width:'+score*20+'%"></i></div>'+

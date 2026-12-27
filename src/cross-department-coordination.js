@@ -22,8 +22,7 @@ const PLANNED_UNITS=Object.freeze({
   patches:[16,{cm:.15,eng:.85}],
   characters:[16,{des:.3,art:.4,eng:.3}],
   weapons:[10,{des:.2,art:.5,eng:.3}],
-  events:[24,{des:.25,art:.35,eng:.4}],
-  improvements:[30,{des:.25,art:.2,eng:.55}]
+  events:[24,{des:.25,art:.35,eng:.4}]
 });
 function planningDemand(plan){
   const demand=roleValues(),targets=plan?.executive?.directives?.targets||{};

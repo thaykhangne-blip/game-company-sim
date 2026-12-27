@@ -14,6 +14,7 @@ function strandedOutfit(t) {
   state.iid = 1;
   const plan = createUpdatePlan(state,'Fashion showcase','major');
   assert.equal(plan.ok,true,plan.error);
+  Object.assign(state.research.unlocked,{'roster-expansion':true,'cosmetic-design':true});
   assert.equal(commissionUpdate('cosmetic','outfit',1),true);
   const update = state.updates[0], key = 'u:' + update.id, job = state.jobs[key];
   let boundary = 0;

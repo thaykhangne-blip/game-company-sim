@@ -103,7 +103,7 @@ function proposalView(proposal,id){
 export const phaseLabels=['Pre-production','Production','Post-production'];
 function ringGroups(tiles,phase,render){
   const scheduling=['events','promotions'];
-  const production=['roster','economy','improvements','cosmetics','endgame',
+  const production=['roster','economy','cosmetics','endgame',
     ...(phase===2?[]:scheduling),'bugfix'];
   const setup=['qa','banners',...(phase===2?scheduling:[]),'marketing'];
   const map=new Map(tiles.map(tile=>[tile.id,tile]));

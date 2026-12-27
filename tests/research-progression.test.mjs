@@ -146,7 +146,7 @@ test('budget rejects invalid or cyclic catalogs without throwing, spending or ch
   assert.equal(JSON.stringify(state), before);
 });
 
-test('sustained paths use existing release income and never gate free research access to patches or improvements', () => {
+test('sustained paths use existing release income and never gate free research access to patches', () => {
   const state = stateOf([], RELEASE_REWARDS.launch);
   assert.equal(researchUnlockBudget(state, 'production-tooling', catalog).affordable, true);
   for (const feature of ADVANCED_FEATURES) {
@@ -156,7 +156,7 @@ test('sustained paths use existing release income and never gate free research a
     const funded = stateOf([], state.research.points + patches * RELEASE_REWARDS.patch);
     assert.equal(researchUnlockBudget(funded, feature.research, catalog).affordable, true);
     assert.equal(canDevelopLive(state, 'patch'), true);
-    assert.equal(canDevelopLive(state, 'improvement'), true);
+    assert.equal(canDevelopLive(state, 'improvement'), false);
   }
   assert.equal(researchUnlockBudget(stateOf([], 999, 2), 'production-tooling', catalog).affordable, false);
 });

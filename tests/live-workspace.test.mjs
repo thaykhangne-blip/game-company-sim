@@ -31,7 +31,7 @@ test('Live tabs follow the release-first workflow', t => {
   const { state } = gameFixture(t, 3);
   assert.deepEqual(LIVE_TABS, [
     ['brief', 'CEO Brief'], ['releases', 'Release Planner'], ['bugfix','Bug Fixing'], ['features', 'Features'],
-    ['roster', 'Roster'], ['improvements', 'Improvements'], ['cosmetics', 'Cosmetics'], ['events', 'Events'], ['endgame', 'End-game'], ['promotions', 'Promotion'],
+    ['roster', 'Roster'], ['cosmetics', 'Cosmetics'], ['events', 'Events'], ['endgame', 'End-game'], ['promotions', 'Promotion'],
     ['marketing', 'Marketing'], ['banners', 'Banners']
   ]);
   for (const [key, title] of LIVE_TABS) {
@@ -67,7 +67,8 @@ test('old Development and Live tab destinations migrate to current Live Operatio
   selectDevelopmentTab('banners');
   assert.equal(state.ui.liveTab, 'banners');
   selectDevelopmentTab('story');
-  assert.equal(state.ui.liveTab, 'improvements');
+  assert.equal(state.ui.liveTab, 'features');
+  assert.equal(state.ui.featureArea,'story');
   selectDevelopmentTab('updates');
   assert.equal(state.ui.liveTab, 'features');
   selectLiveTab('history');

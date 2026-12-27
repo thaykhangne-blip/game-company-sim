@@ -8,6 +8,7 @@ import { projectCash } from './company-resources.js';
 import { uiIcon } from './ui-icons.js';
 import { technologySummary } from './game-technology.js';
 import { updateAssignments } from './update-workflow.js';
+import { featureScoreView } from './feature-score-ui.js';
 import { estimateUpdate } from './update-estimate.js';
 import { releasePolish } from './update-timing.js';
 import { packagePreview } from './release-forecast.js';
@@ -72,7 +73,7 @@ function field(id, label, value, min = 0, max = 12) {
 // Accepted or declined targets remain visible with explicit outcomes.
 function managerRecommendations(report) {
   const managed=(report.management?.sections||[]).filter(section=>section.owner==='manager');
-  const snapshot=report.management?.proposal?.entries;
+  const snapshot=report.management?.proposal?.entries?.filter(item=>item.key!=='improvements');
   if(!managed.length && !snapshot?.length) return '';
   if(snapshot?.length) {
     const pending=snapshot.filter(item=>item.decision==='pending');
@@ -196,7 +197,6 @@ function scopeEditor(plan,directives,ring) {
   switch(ring) {
     case 'features':return (plan.updateKind==='hotfix'?'':target('features'))+target('patches');
     case 'roster':return target('characters')+target('weapons')+optionalFourStarFields(plan,directives);
-    case 'improvements':return target('improvements');
     case 'cosmetics':return choice(ring,'Cosmetic');
     case 'endgame':return choice(ring,'Rotation');
     case 'events':return target('events')+(requiresFlagshipEvent(plan)?
@@ -304,7 +304,6 @@ function departmentUpdateProposalTable(state,plan,directives) {
   const quantity={
     features:()=>proposedFeatures(state,plan,targets,!!owner('features')),
     roster:()=>proposedRosterNames(state,plan,directives),
-    improvements:()=>targets.improvements+(targets.improvements===1?' improvement':' improvements'),
     cosmetics:()=>goal('cosmetics','1 cosmetic','Optional cosmetic'),
     endgame:()=>goal('endgame','1 rotation','Optional rotation'),
     events:()=>requiresFlagshipEvent(plan) ?
@@ -328,7 +327,6 @@ function departmentUpdateProposalTable(state,plan,directives) {
     features:targets.features+targets.patches>0,
     roster:targets.characters+targets.weapons>0||
       directives.rosterExtras?.characters4||directives.rosterExtras?.weapons4,
-    improvements:targets.improvements>0,
     cosmetics:true,endgame:true,events:targets.events>0,promotions:true,
     bugfix:bugs>0,qa:true,banners:true,marketing:true
   };
@@ -343,7 +341,9 @@ function departmentUpdateProposalTable(state,plan,directives) {
     else if(id==='qa') stage='After production';
     else if(id==='banners')stage='After QA';
     else if(id==='bugfix'&&!bugs)stage='No reported bugs';
-    else if(id==='endgame'&&lead&&!state.research?.unlocked?.['endgame-operations'])
+    else if(id==='endgame'&&!canDevelopLive(state,'endgame') ||
+      id==='cosmetics'&&!canDevelopLive(state,'cosmetic') ||
+      id==='roster'&&targets.characters&&!canDevelopLive(state,'signature'))
       stage='Research required';
     else if(!expected[id])stage='Not planned';
     else stage=lead?'On approval':'CEO-managed';
@@ -428,7 +428,7 @@ function executiveReportView(report, { compact = false, costView = '' } = {}) {
       money(report.financial.illustrativePayroll);
   const estimateLabel=report.kind==='launch'?'Production cost':'Payroll until release';
   const scopes=compact && Object.entries(report.directives.targets)
-    .filter(([key,count])=>count>0 && (report.kind!=='launch'||launchTarget(key))).map(([key,count])=>
+    .filter(([key,count])=>key!=='improvements' && count>0 && (report.kind!=='launch'||launchTarget(key))).map(([key,count])=>
       '<span class="ceo-brief-scope-tag">' + esc(TARGETS[key]?.label||key) +
       ' <b>' + count + '</b></span>').join('');
   const managerCount=report.management?.sections?.filter(section=>section.owner==='manager').length||0;
@@ -521,23 +521,20 @@ function approvalBlockers(state,plan,report) {
     issues.push('Finish the remaining project planning requirements.');
   return issues;
 }
-function updateCostView(state,plan,report,proposal) {
+function updateCostView(state,plan,report,proposal,scope,polish) {
   const {cash,budget,illustrativePayroll}=report.financial;
   const {targets,goals}=report.directives;
   const charge=proposal?.charge??0;
-  const fresh=!plan.contentKeys.length && !plan.bugFixIds?.length && !plan.endgameRotationId;
-  const scope=fresh?estimateUpdate(state,plan,report.directives):null;
-  const gaps=proposal?.gaps?.length;
-  const exact=proposal?.ready && !gaps && proposal.draft.contentKeys.length;
-  const polish=exact?releasePolish(proposal.preview,proposal.draft):scope?.projected||releasePolish(state,plan);
   const remaining=cash-charge;
   const links=[];
   const link=(topic,title)=>links.push('<button type="button" class="bt" onclick="if(saveUpdateEdits('+
     plan.id+'))openReleaseResearch(\''+topic+'\')">'+title+'</button>');
   if(targets.events && !canDevelopLive(state,'event'))link('events','Events');
   if(targets.characters && !canDevelopLive(state,'roster'))link('roster-expansion','Roster');
+  else if(targets.characters && !canDevelopLive(state,'signature'))link('signature-weapons','Signature weapons');
+  if((plan.versionBump==='major'||goals?.cosmetics===1||goals?.cosmetics!==0 && managerForRing(state,'cosmetics')) && !canDevelopLive(state,'cosmetic'))link('cosmetic-design','Cosmetics');
   if(targets.features && !canDevelopLive(state,'feature'))link('feature-lab','Features');
-  if(goals?.endgame===1 && !canDevelopLive(state,'endgame'))link('endgame-operations','End-game');
+  if((goals?.endgame===1||goals?.endgame!==0 && managerForRing(state,'endgame')) && !canDevelopLive(state,'endgame'))link('endgame-operations','End-game');
   return '<div data-update-estimate><div class="workspace-header"><h4>Plan summary</h4>'+
     '<span class="research-status">'+(plan.versionBump==='major'?'Major':'Feature')+' update</span></div>'+
     '<div class="ceo-brief-summary-grid">'+detail('Target','Week '+plan.targetWeek,'target')+
@@ -562,9 +559,14 @@ function executiveReviewControls(state, plan, report) {
   const issues=approved?[]:approvalBlockers(state,plan,report);
   const proposal=plan && !approved && !issues.length ? packagePreview(state,plan) : null;
   if(proposal?.error)issues.push(proposal.error);
+  const update=plan && !approved && plan.updateKind==='major' && plan.targetWeek;
+  const fresh=update && !plan.contentKeys.length && !plan.bugFixIds?.length && !plan.endgameRotationId;
+  const scope=fresh?estimateUpdate(state,plan,report.directives):null;
+  const model=proposal?.preview||state,draft=proposal?.draft||plan;
+  const polish=plan && (scope && !draft.contentKeys.length ? scope.projected : releasePolish(model,draft));
   const costView=estimate?launchCostView(state,report,estimate)+
     launchRosterEstimate(state,estimate.managed)+launchEventEstimate(state,estimate.order):
-    plan && !approved && plan.updateKind==='major' && plan.targetWeek ? updateCostView(state,plan,report,proposal) : '';
+    update ? updateCostView(state,plan,report,proposal,scope,polish) : '';
   const canApprove=reviewable&&!approved&&report.readyToApprove&&!issues.length;
   const approvalState=approved?'approved':issues.length?'blocked':
     canApprove?'ready':'pending';
@@ -577,7 +579,7 @@ function executiveReviewControls(state, plan, report) {
     '<span class="ceo-review-status is-' + approvalState +
     '" role="status"><span aria-hidden="true">' +
     (approved?'✓':'!') + '</span> ' + reviewStatus + '</span></div>' +
-    executiveReportView(report,{costView}) +
+    executiveReportView(report,{costView}) + featureScoreView(model,draft,polish) +
     (proposal && !proposal.error && (proposal.managed || !costView)?proposalView(proposal,plan.id):'') +
     (issues.length?'<div class="ceo-brief-blockers" role="status">' +
       '<b>Before approval · ' + issues.length + ' item' +
@@ -609,19 +611,20 @@ function remainingAssignmentView(state,plan) {
   const content=new Set(plan.contentKeys||[]);
   const counts=updateAssignments(state,plan);
   const routes={features:'features',patches:'features',characters:'roster',characters4:'roster',
-    weapons:'roster',weapons4:'roster',events:'events',improvements:'improvements'};
+    weapons:'roster',weapons4:'roster',events:'events'};
   const label=key=>({characters4:'4★ character',weapons4:'4★ weapon'}[key]||TARGETS[key]?.label||key);
   const rows=[];
   const {targets,rosterExtras}=plan.executive.directives;
   const locked=plan.status!=='draft';
   const ordered={...targets,characters4:Number(!!rosterExtras?.characters4),weapons4:Number(!!rosterExtras?.weapons4)};
   for(const [key,target] of Object.entries(locked?{}:ordered)) {
-    if(plan.updateKind==='hotfix'&&key!=='patches')continue;
+    if(!routes[key] || plan.updateKind==='hotfix'&&key!=='patches')continue;
     if(!Number.isInteger(target)||target<=counts[key])continue;
     const ring=key==='patches'?'bugfix':routes[key];
     const manager=managerForRing(state,ring);
     const research=key==='features' && !canDevelopLive(state,'feature')?'feature-lab':
       routes[key]==='roster' && !canDevelopLive(state,'roster')?'roster-expansion':
+      ['characters','weapons'].includes(key) && !canDevelopLive(state,'signature')?'signature-weapons':
       key==='events' && !canDevelopLive(state,'event')?'events':null;
     const viaPlanner=routes[key]==='features';
     rows.push({key,title:label(key),progress:counts[key]+' / '+target+' commissioned',
@@ -666,11 +669,13 @@ function remainingAssignmentView(state,plan) {
     if(locked && ['cosmetics','end-game'].includes(slug))continue;
     if(!option || goals[option.route==='watch'?'livestream':option.route]===0 || option.done())continue;
     const manager=managerForRing(state,option.route==='watch'?'livestream':option.route);
+    const research=slug==='cosmetics'&&!canDevelopLive(state,'cosmetic')?'cosmetic-design':
+      slug==='end-game'&&!canDevelopLive(state,'endgame')?'endgame-operations':null;
     rows.push({key:slug,title:option.title,progress:'Not assigned',
       note:raw.slice(pos+1).trim(),owner:manager?.name||'CEO-managed',
-      action:option.route==='watch'?"selectSocialTab('watch')":
+      action:research?"openReleaseResearch('"+research+"')":option.route==='watch'?"selectSocialTab('watch')":
         "selectLiveTab('"+option.route+"')",
-      actionLabel:'Open '+(option.route==='watch'?'Watch':option.title)});
+      actionLabel:research?'Open Research':'Open '+(option.route==='watch'?'Watch':option.title)});
   }
   if(requiresFlagshipEvent(plan)) {
     const flagship=flagshipPackageStatus(state,plan);
@@ -784,7 +789,7 @@ function executiveWorkspace(state) {
       '<p class="ok" role="status">'+esc(state.ui.executiveMessage)+'</p>':'');
   if(state.ph===3 && !plan)
     return '<section class="c workspace-panel"><h3>CEO Brief</h3>' +
-      '<p class="mu">Start an update in CEO Office.</p>' +
+      featureScoreView(state,null)+'<p class="mu">Start an update in CEO Office.</p>' +
       '<button type="button" class="bt" onclick="selectTab(\'ceo\')">CEO Office</button></section>' + feedback;
   if(!auth || auth.status==='legacy')
     return '<header class="workspace-header ceo-brief-heading"><h2>CEO Brief</h2>'+
@@ -792,7 +797,7 @@ function executiveWorkspace(state) {
       '<section class="c workspace-panel" data-proposal-editor data-editing="false">'+
       (plan?versionField(plan,state)+proposalButton(plan):'')+
       '<p class="bad" role="alert" data-proposal-error hidden></p>'+
-      '<p class="mu">Manual planning · No approval needed.</p>' +
+      featureScoreView(state,plan)+'<p class="mu">Manual planning · No approval needed.</p>' +
       (!plan ? '<button type="button" class="bt on" onclick="selectDevelopmentTab(\'releases\')">Open Release Planner</button>' : '') + '</section>' + feedback;
   const report=manualPlanningReport(state,plan);
   const managed=report.management?.sections?.some(section=>section.owner==='manager');

@@ -81,7 +81,7 @@ let releaseModalSequence = 0;
 function contentRoute(content) {
   return content.type === 'promotion' ? 'promotions' :
     content.type === 'endgame' ? 'endgame' : content.type === 'bugfix' ? 'bugfix' :
-    content.itemId ? 'roster' : content.aspect ? 'improvements' :
+    content.itemId ? 'roster' : content.aspect ? 'features' :
     content.type === 'event' ? 'events' : content.type === 'cosmetic' ? 'cosmetics' : 'features';
 }
 
@@ -89,7 +89,6 @@ function contentRoute(content) {
 const PRODUCTION_GROUPS = [
   { id: 'features', label: 'Features' },
   { id: 'roster', label: 'Characters & Weapons' },
-  { id: 'improvements', label: 'Improvements' },
   { id: 'cosmetics', label: 'Cosmetics' },
   { id: 'events', label: 'Events' },
   { id: 'bugfix', label: 'Bug Fixing' },

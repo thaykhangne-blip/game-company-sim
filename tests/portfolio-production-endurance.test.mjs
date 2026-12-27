@@ -230,7 +230,7 @@ test('manager-led feature and major releases share production time without cross
   // Give both games actual assigned production staff, not pooled capacity.
   for(const role of ['des','des','art','art','eng','eng','eng','cm','tester'])ok(hireBaselineEmployee(s,role));
   s.research.points=s.research.earned=300;
-  for(const id of ['events','feature-lab','roster-expansion'])ok(unlockResearch(s,id));
+  for(const id of ['events','feature-lab','roster-expansion','signature-weapons','cosmetic-design'])ok(unlockResearch(s,id));
   s=parseGameSave(JSON.stringify(s));runtime.S=s;
   const initial=s.cash;
   both(s,g=>{
@@ -432,7 +432,7 @@ function studioSeasons(t,lead){
   recordRelease(s,{type:'launch',key:'launch',name:s.g.n});
   for(const role of ['des','art','eng','eng','cm','tester'])ok(hireBaselineEmployee(s,role));
   s.research.points=s.research.earned=300;
-  for(const id of ['events','feature-lab','roster-expansion'])ok(unlockResearch(s,id));
+  for(const id of ['events','feature-lab','roster-expansion','signature-weapons','cosmetic-design'])ok(unlockResearch(s,id));
   runtime.S=s=parseGameSave(JSON.stringify(s));
   both(s,g=>{
     if(regular){

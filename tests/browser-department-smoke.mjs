@@ -549,8 +549,8 @@ try {
   assert.equal(await evaluate('document.querySelectorAll("#live-releases [data-release-next]").length'),1);
   assert.equal(await evaluate('(() => {' +
     'const row=document.querySelector("#live-releases .readiness-circle-scroll");' +
-    'return row.scrollWidth<=row.clientWidth+1 && row.querySelectorAll(".readiness-circle-tile").length===11;' +
-    '})()'),true,'all eleven update rings fit at phone width');
+    'return row.scrollWidth<=row.clientWidth+1 && row.querySelectorAll(".readiness-circle-tile").length===10;' +
+    '})()'),true,'all ten update rings fit at phone width');
   await evaluate('window.selectLiveTab("brief")');
   const approvedReview=await evaluate('(() => {' +
     'const subtab=[...document.querySelectorAll("#main .subnav button")].find(b=>b.textContent.startsWith("CEO Brief"));' +

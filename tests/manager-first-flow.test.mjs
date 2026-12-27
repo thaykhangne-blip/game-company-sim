@@ -65,7 +65,7 @@ test('manager-led updates submit owned-scope proposals before optional CEO direc
   assert.match(html,/Approve &amp; save update plan/);
   assert.equal(validExecutivePlanningState(state),true);
 });
-test('Department proposal table follows all eleven Release Planner rings',t=>{
+test('Department proposal table follows all ten Release Planner rings',t=>{
   const state=managed(t),plan=create(state,'Full production proposal');
   const before=JSON.stringify(state);
   const html=executiveWorkspace(state);
@@ -75,7 +75,7 @@ test('Department proposal table follows all eleven Release Planner rings',t=>{
   const ids=[...html.matchAll(/<tr data-proposal-ring="([^"]+)"/g)]
     .map(match=>match[1]);
   assert.deepEqual(ids,[
-    'features','roster','improvements','cosmetics','endgame','events',
+    'features','roster','cosmetics','endgame','events',
     'promotions','bugfix','qa','banners','marketing'
   ]);
   assert.match(html,/<th scope="col">Release area<\/th>/);
@@ -92,7 +92,7 @@ test('Department proposal table follows all eleven Release Planner rings',t=>{
   assert.match(html,/data-proposal-ring="endgame"/);
   assert.match(html,/data-proposal-ring="promotions"/);
   assert.match(html,/data-proposal-ring="bugfix"/);
-  assert.equal((html.match(/data-proposal-ring="/g)||[]).length,11);
+  assert.equal((html.match(/data-proposal-ring="/g)||[]).length,10);
   assert.equal((html.match(/class="ceo-manager-parameter"/g)||[]).length,0,
     'the old six-card target grid must not also appear');
   assert.match(html,/class="bt ceo-scope-toggle"[^>]*>Edit<\/button>/);
@@ -103,7 +103,7 @@ test('Department proposal table follows all eleven Release Planner rings',t=>{
   const updated=executiveWorkspace(state);
   assert.equal(state.cash,balance,'rendering approved table never spends money');
   assert.deepEqual(plan.contentKeys,contents);
-  assert.equal((updated.match(/data-proposal-ring="/g)||[]).length,11);
+  assert.equal((updated.match(/data-proposal-ring="/g)||[]).length,10);
   assert.match(updated,/data-proposal-scope="live"/);
   assert.equal(validExecutivePlanningState(state),true);
 });
@@ -256,7 +256,7 @@ test('inline scope edits cover every release area and the title, then survive ap
   assert.match(html,/data-release-week="19"/);
   assert.match(html,/id="ceo-version-name"/);
   const rows=[...html.matchAll(/<tr data-proposal-ring="([^"]+)">([\s\S]*?)<\/tr>/g)];
-  assert.equal(rows.length,11);
+  assert.equal(rows.length,10);
   for(const [,id,row] of rows)assert.match(row,/<input|<select/,id+' has an inline control');
   const before=JSON.stringify(state),auth=plan.executive;
   const goals={cosmetics:0,endgame:0,promotions:0,marketing:0,livestream:0,bugfix:0,banners:3};

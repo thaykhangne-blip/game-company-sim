@@ -49,7 +49,7 @@ test('active improvement stages are displayed beside the top progress, not repea
   const { state } = gameFixture(t, 3);
   state.jobs['i:gameplay'] = { prog: 0, need: 10, designGroup: 'improve:gameplay',
     stages: [{ name: 'Planning', role: 'des', need: 10, approved: false }] };
-  const html = tab(state, 'improvements');
+  const html = tab(state, 'features');
   assert.match(html, /data-detail-key="live:improvement:gameplay"/);
   assert.match(html, /configureStage\('i:gameplay',0\)/);
   assert.equal((html.match(/class="stage-list"/g) || []).length, 1);
@@ -72,7 +72,7 @@ test('Events contains event production only; Banners is an independent tab', t =
   assert.doesNotMatch(banners, /data-live-project-type="event"/);
 });
 
-test('Roster retains character/weapon commissions and Improvements their own production controls', t => {
+test('Roster retains commissions and Features replaces standalone improvements', t => {
   const { state } = gameFixture(t, 3);
   const roster = tab(state, 'roster');
   assert.match(roster, /<h3>Create roster<\/h3>/);
@@ -81,10 +81,9 @@ test('Roster retains character/weapon commissions and Improvements their own pro
   assert.match(roster, /data-roster-rarity="5"/);
   assert.match(roster, /addItem\('4c'\)/);
   assert.match(roster, /addItem\('5w'\)/);
-  const improvements = tab(state, 'improvements');
-  assert.match(improvements, /data-live-category="improvements"/);
-  assert.match(improvements, /data-live-improvement="gameplay"/);
-  assert.match(improvements, /onclick="improve\('gameplay'\)"/);
+  const improvements = tab(state, 'features');
+  assert.match(improvements, /data-live-category="features"/);
+  assert.doesNotMatch(improvements, /data-live-improvement|onclick="improve\(/);
   assert.doesNotMatch(improvements, /data-live-project-type="event"/);
 });
 
@@ -111,11 +110,11 @@ test('Release QA status and Start QA control live in Release Planner', t => {
 test('readiness remains in Release Planner and Live tabs include End-game and Promotions but exclude QA', t => {
   const { state } = gameFixture(t, 3);
   assert.deepEqual(LIVE_TABS.map(([key]) => key),
-    ['brief', 'releases', 'bugfix', 'features', 'roster', 'improvements', 'cosmetics', 'events', 'endgame', 'promotions', 'marketing', 'banners']);
+    ['brief', 'releases', 'bugfix', 'features', 'roster', 'cosmetics', 'events', 'endgame', 'promotions', 'marketing', 'banners']);
   const noPlan = tab(state, 'releases');
   assert.match(noPlan, /Create an update from CEO Office/);
-  assert.equal((noPlan.match(/data-live-readiness=/g) || []).length, 11,
-    'all eleven Live Operations readiness areas are available without an update');
+  assert.equal((noPlan.match(/data-live-readiness=/g) || []).length, 10,
+    'all ten Live Operations readiness areas are available without an update');
   const overview = liveOverview(state);
   assert.match(ceoOfficeScreen(), /Create new update/);
   assert.doesNotMatch(overview, /data-live-readiness=/);

@@ -82,6 +82,8 @@ function eventPresetCards() {
 }
 function cosmeticPresetCards() {
   const state = runtime.S, allowed = canCommissionForRelease(state) && canDevelopLive(state, 'cosmetic');
+  if(!canDevelopLive(state,'cosmetic'))return '<section class="c workspace-panel" data-live-project-type="cosmetic">'+
+    '<h3>Create cosmetics</h3>'+researchRequirement('cosmetic')+'</section>';
   const candidates = (state.items || []).filter(item => cosmeticTargetAvailable(state,item));
   return '<section class="c workspace-panel" data-live-project-type="cosmetic"><h3>Create cosmetics</h3>' +
     '<p class="mu">Choose any released or planned character or weapon. Unreleased targets must be included in the same release package.</p>' +

@@ -5,7 +5,7 @@ import { gameWeek, aspectQualityLoss, releasePolish } from '../src/update-timing
 import { createUpdatePlan, saveReleasePlan, completeReleaseContent, startReleaseQA,
   completeReleaseQA, publishReleasePlan, processScheduledReleases, releaseReadiness } from '../src/release-planning.js';
 import { finishReleaseQATest } from '../src/quality.js';
-import { improvementQuote } from '../src/development.js';
+import { featureScorePreview } from '../src/feature-score-ui.js';
 import { releaseResultMarkup } from '../src/release-results-ui.js';
 import { parseGameSave } from '../src/storage.js';
 import { liveScreen } from '../src/live-ui.js';
@@ -41,7 +41,8 @@ test('a successful update changes all six areas once and a second version uses i
   for (const k of Object.keys(s.q)) s.q[k]=5;
   const first=readyPatch(s,18), before=structuredClone(s.q);
   const forecast=releasePolish(s,first);
-  s.ui.liveTab='improvements';
+  s.ui.liveTab='brief';
+  const {rows}=featureScorePreview(s,first);
   assert.match(liveScreen(),/data-quality-forecast/);
   assert.equal(publishReleasePlan(s,first.id).ok,false);
   assert.deepEqual(processScheduledReleases(s),[]);
@@ -57,7 +58,7 @@ test('a successful update changes all six areas once and a second version uses i
   assert.match(releaseResultMarkup(s,published),/Quality per area/);
   for(const [key,value] of Object.entries(s.q)) {
     assert.equal(value,5-loss);
-    assert.ok(improvementQuote(s,key));
+    assert.equal(rows.find(row=>row.key===key).projected,value);
   }
   const snapshot=structuredClone(s.q);
   assert.deepEqual(processScheduledReleases(s),[]);

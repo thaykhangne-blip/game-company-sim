@@ -30,7 +30,7 @@ import { C, ASP, GACHA_STAGES, ROLE, RD, MK, RO, PHASES, MON, GENRES, LOGOS, COL
 import { runtime, wk } from './state.js';
 import { metricTiles, metricButton, refreshMetricPanel } from './game-metrics.js';
 import { $, n, esc, cl, $f } from './utils.js';
-import { currentStage, need, missing, planCost, prodDone, invSet, launchRosterReady, improvementQuote } from './development.js';
+import { currentStage, need, missing, planCost, prodDone, invSet, launchRosterReady } from './development.js';
 import { frameworkCard } from './roster.js';
 import { gachaCard } from './gacha.js';
 import { news, presentPendingSalesReports, setSpeed } from './simulation.js';
@@ -328,7 +328,7 @@ function hint(){
     if (state.ui.tab!=='ceo' || state.ui.ceoTab!=='overview') return '';
     const quality=ASP.map(a=>[a,state.q[a[0]]||0]).sort((x,y)=>x[1]-y[1])[0];
     const active=state.bans.some(b=>b.kind==='standard'||b.s<=wk() && b.s+b.w>wk());
-    const text=quality[1]<3 ? 'Player feedback points to weak '+quality[0][1]+' quality. Plan an improvement.' :
+    const text=quality[1]<3 ? 'Player feedback points to weak '+quality[0][1]+' quality. Choose features for this area.' :
       active?'':'No active banner.';
     return text?'💡 '+text:'';
   }
@@ -646,7 +646,10 @@ function rosterCtl(kind = null) {
     '<div class="workspace-notice">Approve this update first. <button class="bt" onclick="selectLiveTab(\'brief\')">Review CEO Brief</button></div>' :
     !allowed ? '<div class="workspace-notice"><b>' + esc(research?.name || 'Roster expansion') +
     ' · ' + researchCost + ' RP</b> <button class="bt" onclick="openReleaseResearch(\'roster-expansion\')">View research</button></div>' : '';
-  return notice + '<div class="roster-commission-choices">' + [4, 5].map(rarity => {
+  const signatureLocked=live && !canDevelopLive(state,'signature');
+  const signatureNotice=allowed && signatureLocked?'<div class="workspace-notice">5★ pairs require Signature weapons · '+
+    researchStatus(state,'signature-weapons').cost+' RP <button class="bt" onclick="openReleaseResearch(\'signature-weapons\')">View research</button></div>':'';
+  return notice + signatureNotice + '<div class="roster-commission-choices">' + [4, 5].map(rarity => {
     const types = Object.keys(RO).filter(type => +type[0] === rarity &&
       (kind == null || kind === (type.endsWith('w') ? 'weapon' : 'character')));
     if (!types.length) return '';
@@ -669,7 +672,7 @@ function rosterCtl(kind = null) {
           Number((scope.need+(pair?.need||0)).toFixed(2)) +
           ' base work points</small></div></div><div class="roster-choice-actions">' +
           '<button class="bt on" onclick="addItem(\'' + type + '\')" ' +
-          (!allowed || projectCash(state) < basePrice ? 'disabled' : '') +
+          (!allowed || pair && signatureLocked || projectCash(state) < basePrice ? 'disabled' : '') +
           '>Customize · ' + $f(basePrice) + '+</button>' +
           (!live ? '<button class="bt roster-auto-button" onclick="autoCommissionRoster(\'' + type +
           '\')" ' + (!auto.ok ? 'disabled' : '') +
@@ -701,13 +704,10 @@ function aspectContent(aspect) {
   let body;
   if (job) body = '<p>In development: ' + job.prog.toFixed(0) + ' / ' + Number(job.need.toFixed(2)) + ' work points</p>' + bars(job.prog, job.need, 'aspect:' + key) + stageView(job, 'aspect:' + key);
   else if (quality != null) {
-    const reception = quality * 20, quote = improvementQuote(runtime.S, key), cost = quote?.cost ?? 12000 * (1 + Math.floor(quality));
+    const reception = quality * 20;
     body = '<p><b>Quality ' + quality.toFixed(1) + '/5</b>' + (runtime.S.ph === 3 ? ' · reception ' + Math.floor(reception) + '%' : ' · initial production complete') + '</p>' + bars(reception, 100, 'quality:' + key) +
       (improvement ? '<p>Improvement: ' + improvement.prog.toFixed(0) + ' / ' + Number(improvement.need.toFixed(2)) + ' work points</p>' + bars(improvement.prog, improvement.need, 'improve:' + key) + stageView(improvement, 'improve:' + key) :
-        runtime.S.ph === 3 && quality < 5 ? '<p class="mu">Improvements raise quality and earn research points on release.</p><p>' + quote.need +
-          ' work points' + (quote.workMultiplier < 1 ? ' · research reduces the original ' + quote.baseNeed + ' points by 5%' : '') +
-          '.</p><button class="bt on" onclick="improve(\'' + key + '\')" ' + (projectCash(runtime.S) < cost ? 'disabled' : '') + '>Develop improvement · ' + $f(cost) + '</button>' :
-          '<p class="mu">' + (quality >= 5 ? 'This aspect has reached maximum quality.' : 'Improvements unlock after launch.') + '</p>');
+        '');
   } else body = '<p class="mu">Choose features, then start production in Release Planner.</p>';
   const names=runtime.S.launchFeatures && launchQuote(runtime.S).areas.find(area=>area.key===key)?.selected.map(item=>item.label).join(' · ');
   return '<div class="c"><h3>'+icon+' '+name+'</h3>'+(names?'<p class="mu">'+esc(names)+'</p>':'')+body+'</div>';
@@ -814,7 +814,7 @@ function overviewTasks({ embedded = false } = {}) {
         (key.startsWith('i:') || key.startsWith('u:') || key.startsWith('r:')) && job.prog < job.need - 1e-8) ||
         (state.releasePlans || []).some(plan => !['published', 'cancelled'].includes(plan.status));
       if (!activeLiveWork) rows.push(overviewTask('Plan the next live release',
-        'Commission an update, improve an aspect, or recruit another roster member.', false, 'updates'));
+        'Choose a feature or recruit another roster member.', false, 'updates'));
     }
   }
   const taskRows = '<div class="overview-tasks">' + rows.join('') + '</div>';

@@ -1,3 +1,4 @@
+import { improve as legacyImprovement } from './legacy-improvement.mjs';
 import { work } from '../src/simulation.js';
 import { setEventWeek } from '../src/live-event-calendar.js';
 import { bannerDrafts, scheduleBannerDraft, removeBannerDraft, updateBannerDraft } from '../src/banner-drafts.js';
@@ -55,7 +56,7 @@ function project(t){
   }
   state.research.unlocked['feature-lab']=true;
   state.research.unlocked.events=true;
-  state.research.unlocked['roster-expansion']=true;
+  Object.assign(state.research.unlocked,{'roster-expansion':true,'signature-weapons':true,'cosmetic-design':true});
   const created=createUpdatePlan(state,'Managed production','major','minor',Math.floor(state.d/7)+9);
   assert.equal(created.ok,true,created.error);
   return {state,plan:created.plan};
@@ -104,7 +105,7 @@ test('authorized managers create real and packaged work from CEO approval',t=>{
       assert.ok(Object.values(state.jobs).some(job=>job.releaseKey===key));
   }
   const board=liveProjectReadiness(state);
-  for(const category of ['features','roster','events','improvements'])
+  for(const category of ['features','roster','events'])
     assert.ok(board.tiles.find(tile=>tile.id===category).count>0,
       category+' ring counts actual committed work');
   assert.equal(validReleasePlanningState(state),true);
@@ -205,7 +206,7 @@ test('opening an old approved update assigns current managers and schedules Watc
   const employee=state.staff.employees.find(row=>row.role==='des');
   assert.ok(employee);
   assert.equal(appointManager(state,'development',employee.id).ok,true);
-  state.research.unlocked['feature-lab']=true;
+  Object.assign(state.research.unlocked,{'feature-lab':true,'roster-expansion':true,'cosmetic-design':true});
   const money=state.cash;
   selectLiveTab('releases');
   assert.equal(state.ui.liveTab,'releases');
@@ -823,7 +824,7 @@ test('manager feature proposals show real eligible upgrades and respect named CE
   assert.equal(load(JSON.stringify(state)),true);
 });
 
-test('after quality drops the manager improves the weakest area first',t=>{
+test('managers ignore retired improvement targets even when quality drops',t=>{
   const {state,plan}=project(t);
   for (const key of Object.keys(state.q)) state.q[key]=4.8;
   state.q.audio=2.8;
@@ -833,7 +834,8 @@ test('after quality drops the manager improves the weakest area first',t=>{
   assert.ok(saved.ok,saved.error);
   const result=approveExecutivePlan(state,plan.id);
   assert.ok(result.ok,result.error);
-  assert.ok(state.jobs['i:audio']);
+  assert.equal(plan.executive.directives.targets.improvements,0);
+  assert.equal(state.jobs['i:audio'],undefined);
   assert.equal(state.q.audio,2.8,'commissioning an improvement has no early quality effect');
   assert.equal(state.jobs['i:gameplay'],undefined);
 });
@@ -846,7 +848,10 @@ test('one version with several improvements applies its polish loss once after t
   assert.ok(saved.ok,saved.error);
   const result=approveExecutivePlan(state,plan.id);
   assert.ok(result.ok,result.error);
-  assert.ok(state.jobs['i:art'] && state.jobs['i:tech']);
+  for(const key of ['art','tech']){
+    assert.ok(legacyImprovement(key));
+    plan.contentKeys.push(state.jobs['i:'+key].releaseKey);
+  }
   for(let i=0;i<180 && !releaseReadiness(state,plan).contentReady;i++) work();
   assert.equal(state.q.art,2);
   const start=startReleaseQA(state,plan.id);
@@ -970,4 +975,42 @@ test('post-QA managers queue linked limited pairs without charging, booking week
   assert.equal(loaded.cash,cash-C.bannerCost);
   assert.equal(scheduleBannerDraft(loaded,drafts[0].id,p.targetWeek).ok,false);
   assert.equal(loaded.cash,cash-C.bannerCost);
+});
+
+test('approval and retries wait for each system unlock without charging twice',t=>{
+  const {state,plan}=project(t);
+  const research=state.research.unlocked;
+  delete research['signature-weapons'];
+  delete research['cosmetic-design'];
+  const directives={...plan.executive.directives,targets:{features:0,patches:0,
+    characters:1,weapons:1,events:1,improvements:0},
+    goals:{cosmetics:1,endgame:1,promotions:0,marketing:0,livestream:0,bugfix:0}};
+  const saved=saveExecutiveDirectives(state,directives,plan.id);
+  assert.ok(saved.ok,saved.error);
+  const brief=executiveWorkspace(state);
+  for(const topic of ['signature-weapons','cosmetic-design','endgame-operations'])
+    assert.ok(brief.includes("openReleaseResearch('"+topic+"')"),topic);
+  assert.ok(approveExecutivePlan(state,plan.id).ok);
+  const cosmetics=()=>state.updates.filter(row=>row.type==='cosmetic');
+  assert.equal(state.items.length,0);
+  assert.equal(cosmetics().length,0);
+  assert.ok(!plan.endgameRotationId);
+  assert.equal(state.updates.filter(row=>row.type==='event').length,1);
+  research['signature-weapons']=true;
+  assert.ok(reconcileApprovedManagerScope(state).ok);
+  const hero=state.items.find(item=>item.t==='5c');
+  assert.ok(hero && state.items.some(item=>item.signatureCharacterId===hero.id));
+  assert.equal(cosmetics().length,0);
+  research['cosmetic-design']=true;
+  assert.ok(reconcileApprovedManagerScope(state).ok);
+  assert.equal(cosmetics().length,1);
+  assert.ok(!plan.endgameRotationId);
+  research['endgame-operations']=true;
+  assert.ok(reconcileApprovedManagerScope(state).ok);
+  assert.ok(plan.endgameRotationId);
+  const cash=state.cash;
+  assert.ok(reconcileApprovedManagerScope(state).ok);
+  assert.equal(state.cash,cash);
+  assert.equal(state.items.length,2);
+  assert.equal(cosmetics().length,1);
 });

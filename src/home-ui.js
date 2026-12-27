@@ -20,7 +20,7 @@ const routes = {
   marketing:"selectLiveTab('marketing')",releases:"selectLiveTab('releases')",
   banners:"selectLiveTab('banners')",events:"selectLiveTab('events')",
   bugfix:"selectLiveTab('bugfix')",roster:"selectLiveTab('roster')",
-  improvements:"selectLiveTab('improvements')",features:"selectLiveTab('features')",
+  features:"selectLiveTab('features')",
   training:"selectTrainingTab('staff')",qa:"selectLiveTab('releases')",
   chat:"selectTab('social')",social:"selectTab('social')"
 };

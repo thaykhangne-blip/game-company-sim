@@ -12,6 +12,7 @@ import { FEATURES } from '../src/config.js';
 
 function setup(t,phase) {
   const {state} = gameFixture(t,phase);
+  if(phase===3)Object.assign(state.research.unlocked,{'roster-expansion':true,'signature-weapons':true});
   state.cash = 1000000;
   Object.assign(state.framework,{types:['Sword','Bow'],elements:['Flame','Ice'],functions:['Damage','Energy']});
   function add(type,name,fields={}) {

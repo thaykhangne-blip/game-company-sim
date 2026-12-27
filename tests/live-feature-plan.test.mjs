@@ -10,6 +10,7 @@ import { createUpdatePlan, validReleasePlanningState, completeReleaseContent,
   saveReleasePlan, cancelReleasePlan, startReleaseQA, completeReleaseQA, publishReleasePlan } from '../src/release-planning.js';
 import { finishStageTest, finishReleaseQATest } from '../src/quality.js';
 import { reconcileApprovedManagerScope } from '../src/manager-release-commission.js';
+import { featureScorePreview } from '../src/feature-score-ui.js';
 import { executiveWorkspace } from '../src/executive-directives-ui.js';
 import { liveAttentionTabs, liveProjectReadiness } from '../src/live-project-readiness.js';
 import { liveScreen } from '../src/live-ui.js';
@@ -38,6 +39,8 @@ test('update draft shows picks in Release Planner and waits for approval before 
   assert.equal(pick('boss-rematches').ok,true);
   const before=JSON.stringify(state);
   const brief=executiveWorkspace(state);
+  assert.equal((brief.match(/data-feature-score="/g)||[]).length,6);
+  assert.doesNotMatch(brief,/ceo-target-improvements|data-proposal-ring="improvements"/);
   assert.match(brief,/Boss rematches/);
   assert.doesNotMatch(brief,/selectLiveTab\('features'\)|Open catalog|Edit features/);
   assert.match(brief,/selectLiveTab\('releases'\)/);
@@ -283,8 +286,10 @@ test('aspect features carry over, cost more in developed areas and award points 
   assert.ok(completeReleaseQA(state,release.id).ok);
   assert.ok(saveReleasePlan(state,{...input,bannerChoice:false,targetWeek:11},release.id).ok);
   assert.deepEqual(state.q,before);
+  const projected=featureScorePreview(state,release);
   const result=publishReleasePlan(state,release.id);
   assert.ok(result.ok,result.error);
+  for(const row of projected.rows)assert.equal(row.projected,state.q[row.key]);
   const record=state.releases.at(-1);
   for(const area of ['gameplay','story']){
     const quality=aspectScore(before[area],aspectSelections(picks,area));
@@ -296,4 +301,19 @@ test('aspect features carry over, cost more in developed areas and award points 
   assert.ok(load(JSON.stringify(state)),runtime.lastLoadError?.message);
   assert.deepEqual(runtime.S.q,final);
   for(const id of picks)assert.ok(featureHistory(runtime.S).shipped.has(id));
+});
+
+test('features, upgrades and technology affect the same six bars in drafts and packaged work',t=>{
+  const {state,plan,pick,approve}=studio(t,['bosses','tutorial']);
+  state.q.gameplay=1;
+  state.q.tech=1;
+  const before=structuredClone(state.q);
+  for(const id of ['boss-rematches','training-arena','graphics'])assert.ok(pick(id).ok,id);
+  const draft=featureScorePreview(state,plan,{score:100});
+  assert.ok(draft.rows.find(row=>row.key==='gameplay').delta>0);
+  assert.ok(draft.rows.find(row=>row.key==='tech').delta>0);
+  assert.equal(draft.rows.find(row=>row.key==='story').delta,-.1);
+  assert.ok(approve().ok);
+  assert.deepEqual(featureScorePreview(state,plan,{score:100}),draft);
+  assert.deepEqual(state.q,before);
 });

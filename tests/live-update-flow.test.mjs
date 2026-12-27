@@ -1,3 +1,4 @@
+import { canCommissionForRelease } from '../src/release-planning.js';
 import { ceoOfficeScreen } from '../src/ceo-office-ui.js';
 import { legacyFeatureDraft } from './helpers/planned-live-work.mjs';
 import test from 'node:test';
@@ -5,7 +6,7 @@ import assert from 'node:assert/strict';
 import { gameFixture } from './helpers/game-fixture.mjs';
 import { runtime } from '../src/state.js';
 import { commissionUpdate } from '../src/simulation.js';
-import { improve } from '../src/development.js';
+import { improve } from './legacy-improvement.mjs';
 import { commission } from '../src/roster.js';
 import { bannerPlanningStatus } from '../src/banners.js';
 import { rosterCtl } from '../src/ui.js';
@@ -294,15 +295,15 @@ test('a stale creation modal cannot create a second update after a plan is start
   assert.match(fields.get('#new-live-update-error').textContent, /Finish or cancel your current update first/);
 });
 
-test('readiness rings appear in Release Planner only after creating the update and route to eleven areas', t => {
+test('readiness rings appear in Release Planner only after creating the update and route to ten areas', t => {
   const { state } = gameFixture(t, 3);
   state.ui.liveTab = 'releases';
-  assert.equal((liveScreen().match(/class="readiness-circle-tile/g) || []).length, 11);
-  assert.equal((liveProjectDashboard(state).match(/class="readiness-circle-tile/g) || []).length, 11);
+  assert.equal((liveScreen().match(/class="readiness-circle-tile/g) || []).length, 10);
+  assert.equal((liveProjectDashboard(state).match(/class="readiness-circle-tile/g) || []).length, 10);
   createUpdatePlan(state, 'Major changes', 'major');
   const html = liveScreen();
-  assert.equal((html.match(/class="readiness-circle-tile/g) || []).length, 11);
-  const ids = ['features','roster','improvements','cosmetics','endgame','events','promotions','bugfix','qa','banners','marketing'];
+  assert.equal((html.match(/class="readiness-circle-tile/g) || []).length, 10);
+  const ids = ['features','roster','cosmetics','endgame','events','promotions','bugfix','qa','banners','marketing'];
   assert.deepEqual([...html.matchAll(/data-live-readiness="([^"]+)"/g)].map(match => match[1]), ids);
   for (const id of ids) {
     const action = id === 'qa' ? "openLiveProject('qa')" : "selectLiveTab('" + id + "')";
@@ -353,6 +354,7 @@ test('live commissions are blocked without a named update plan and unlock after 
   assert.equal(plan.ok, true, plan.error);
   assert.equal(commissionUpdate('patch'), true);
   assert.equal(commissionUpdate('event'), true);
+  assert.equal(canCommissionForRelease(state,'improvement'),false);
   assert.equal(improve('gameplay'), true);
   for (const [key, value] of Object.entries({ '#rn': 'New update hero', '#rc': '0', '#rr': 'Damage', '#rt': 'Sword',
     '#rs': 'Heroic', '#rl': 'A new release hero.', '#re': 'Flame' })) fields.set(key, { value });

@@ -62,8 +62,8 @@ function featureCard(context,feature) {
   const excluded=plan?.updateKind==='hotfix' && type!=='patch';
   const pick=editing && isFeature;
   const full=pick && context.full && !chosen;
-  const researchId=feature.research || (isFeature && state.research?.unlocked?.['feature-lab']
-    ? featureTopic(id)?.id : requiredResearch(type));
+  const researchId=isFeature && state.research?.unlocked?.['feature-lab']
+    ? feature.research || featureTopic(id)?.id : requiredResearch(type);
   const needsStudy=category==='locked' && !excluded && !needsParent && !closed && researchId;
   if(needsStudy && !context.steps.has(researchId))
     context.steps.set(researchId,researchStep(state,researchId));

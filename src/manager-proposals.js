@@ -22,7 +22,7 @@ const adviceFor = (state, departmentId, directives, plan) => {
     return !employee.training && state?.employeeWellbeing?.employees?.[employee.id]?.noticeUntilWeek == null &&
       !(leave && leave.startWeek <= week && week <= leave.endWeek);
   });
-  const targets = Object.keys(MAX_TARGET).filter(key => TARGET_OWNERS[key] === departmentId &&
+  const targets = Object.keys(MAX_TARGET).filter(key => key !== 'improvements' && TARGET_OWNERS[key] === departmentId &&
     (plan || state.ph===3 || (launchTarget(key) && key!=='features')));
   // Launch and Major quotas would inflate Feature pitches. Keep feedback
   // without a saved plan for compatibility with older management histories.
@@ -72,7 +72,7 @@ const adviceFor = (state, departmentId, directives, plan) => {
     // untouched unless the CEO explicitly adopts an amendment.
     const qualifiedStaff = availableStaff.filter(employee =>
       ({features:['des','eng'],patches:['tester'],characters:['des','art'],
-        weapons:['des','art'],events:['ops'],improvements:['des','eng']})[key]?.includes(employee.role));
+        weapons:['des','art'],events:['ops']})[key]?.includes(employee.role));
     const qualified = qualifiedStaff.length > 0;
     const fatigue = qualified ? qualifiedStaff.reduce((sum,employee) =>
       sum + (state?.employeeWellbeing?.employees?.[employee.id]?.fatigue ?? 10),0) / qualifiedStaff.length : 0;
@@ -81,7 +81,7 @@ const adviceFor = (state, departmentId, directives, plan) => {
       directives.strategy === 'gameplay' && key === 'features' ||
       directives.strategy === 'roster' && ['characters','weapons'].includes(key) ||
       directives.strategy === 'audience' && key === 'events' ||
-      directives.quality === 'polish' && ['patches','improvements'].includes(key);
+      directives.quality === 'polish' && key==='patches';
     const hasBudgetHeadroom = projectCash(state) >= Math.max(20000, (state?.staff?.employees?.length || 0) * 3500);
     const majorMinimums = plan?.updateKind === 'major' ?
       (plan.versionBump === 'major' ?
@@ -225,7 +225,7 @@ function validManagerProposal(value) {
   });
 }
 function managerTargetFeedback(state,planId,departmentId,key,decision,value=null) {
-  if (!['accept','reject'].includes(decision) || TARGET_OWNERS[key] !== departmentId)
+  if (key==='improvements' || !['accept','reject'].includes(decision) || TARGET_OWNERS[key] !== departmentId)
     return {ok:false,error:'Choose a valid planning recommendation.'};
   const plan = planId === null ? null :
     (state?.releasePlans || []).find(item => item.id === planId &&

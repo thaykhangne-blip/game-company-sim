@@ -13,7 +13,7 @@ const recurringIds = ['gear-sets','map-expansion','new-dungeon','new-boss',
 test('each renewable feature button sends its own feature ID to the commission handler', t => {
   const { state } = gameFixture(t,3);
   state.cash = 1000000;
-  state.research.unlocked['feature-lab'] = true;
+  Object.assign(state.research.unlocked,{'feature-lab':true,'endgame-operations':true,events:true});
   state.research.unlocked['world-expansion'] = true;
   const created = createUpdatePlan(state,'The next season','major');
   assert.equal(created.ok,true,created.error);
@@ -34,7 +34,7 @@ test('each renewable feature button sends its own feature ID to the commission h
 test('map expansion and every new renewable feature start the correct production pipeline', t => {
   const { state } = gameFixture(t,3);
   state.cash = 1000000;
-  state.research.unlocked['feature-lab'] = true;
+  Object.assign(state.research.unlocked,{'feature-lab':true,'endgame-operations':true,events:true});
   const created = createUpdatePlan(state,'World expansion','major');
   assert.equal(created.ok,true,created.error);
   for (const id of recurringIds) {
@@ -57,4 +57,36 @@ test('map expansion and every new renewable feature start the correct production
   const map = state.updates.find(update => update.featureId === 'map-expansion');
   assert.ok(map && state.jobs['u:'+map.id],
     'Map expansion shows as active work instead of a predefined-feature error');
+});
+
+test('new live systems require their own research, including recurring End-game work',async t=>{
+  const {unlockResearch,canDevelopLive}=await import('../src/research.js');
+  const {liveScreen}=await import('../src/live-ui.js');
+  const {state}=gameFixture(t);
+  state.research={points:40,earned:40,unlocked:{}};
+  const created=createUpdatePlan(state,'System studies','major');
+  assert.ok(created.ok);
+  assert.ok(!unlockResearch(state,'signature-weapons').ok);
+  assert.ok(!unlockResearch(state,'cosmetic-design').ok);
+  assert.ok(!unlockResearch(state,'endgame-operations').ok);
+  assert.ok(unlockResearch(state,'roster-expansion').ok);
+  assert.ok(canDevelopLive(state,'weapon'));
+  assert.ok(!canDevelopLive(state,'signature'));
+  assert.ok(unlockResearch(state,'signature-weapons').ok);
+  assert.ok(unlockResearch(state,'events').ok);
+  assert.equal(state.research.points,10);
+  state.research.points=state.research.earned=600;
+  assert.ok(unlockResearch(state,'feature-lab').ok);
+  const cash=state.cash;
+  state.ui.liveTab='cosmetics';
+  assert.match(liveScreen(),/openReleaseResearch\('cosmetic-design'\)/);
+  assert.ok(!commissionUpdate('cosmetic','profile-card'));
+  assert.ok(!commissionUpdate('feature','endgame-rotation'));
+  assert.equal(state.cash,cash);
+  assert.equal(state.updates?.length||0,0);
+  assert.ok(unlockResearch(state,'cosmetic-design').ok);
+  assert.ok(commissionUpdate('cosmetic','profile-card'));
+  assert.ok(!commissionUpdate('feature','endgame-rotation'));
+  assert.ok(unlockResearch(state,'endgame-operations').ok);
+  assert.ok(commissionUpdate('feature','endgame-rotation'));
 });

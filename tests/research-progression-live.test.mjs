@@ -8,7 +8,8 @@ import { LIVE_FEATURES, UPDATE_TYPES } from '../src/config.js';
 import { RESEARCH, researchStatus, unlockResearch, canDevelopFeature } from '../src/research.js';
 import { ADVANCED_FEATURES, researchProductionQuote, validResearchProductionSnapshot, researchUnlockBudget } from '../src/research-progression.js';
 import { commissionUpdate as rawCommissionUpdate, work } from '../src/simulation.js';
-import { currentStage, improve as rawImprove, improvementQuote } from '../src/development.js';
+import { currentStage } from '../src/development.js';
+import { improve as rawImprove, improvementQuote } from './legacy-improvement.mjs';
 import { stageCatalog, approveDesign, quoteDesign } from '../src/design.js';
 import { rosterCatalog, approveRosterStage } from '../src/roster-production.js';
 import { commission as rawCommission, rosterSpec, rosterQuote } from '../src/roster.js';
@@ -88,7 +89,7 @@ function rosterFields(fields, name) {
 test('advanced feature prerequisites gate the real commission action, then unlock ten concrete pipelines', t => {
   const { state } = gameFixture(t); state.research.points = state.research.earned = 3000;
   research(state, 'events', 'feature-lab');
-  assert.equal(RESEARCH.length, 339); assert.ok(LIVE_FEATURES.length >= 24, 'the expanded feature library includes the advanced research unlocks');
+  assert.equal(RESEARCH.length, 341); assert.ok(LIVE_FEATURES.length >= 24, 'the expanded feature library includes the advanced research unlocks');
   for (const feature of ADVANCED_FEATURES) {
     const before = { cash: state.cash, jobs: structuredClone(state.jobs), updates: structuredClone(state.updates), updateId: state.updateId };
     assert.equal(canDevelopFeature(state, feature.id), false);
@@ -228,7 +229,7 @@ test('several real patch publications fund production research while every relea
 
 test('an advanced feature goes through real stages, QA and complete modern publication before its single reward', t => {
   const { state } = gameFixture(t); state.research.points = state.research.earned = 1000;
-  unlockPath(state, 'branching-narratives'); research(state, 'production-tooling', 'qa-automation','roster-expansion');
+  unlockPath(state, 'branching-narratives'); research(state, 'production-tooling', 'qa-automation','roster-expansion','signature-weapons');
   migrateStaffState(state);migrateOrganizationState(state);migrateEmployeeWellbeing(state);migrateExecutivePlanning(state);
   const development=state.staff.employees.find(e=>e.role==='des');
   const operations=state.staff.employees.find(e=>e.role==='cm');

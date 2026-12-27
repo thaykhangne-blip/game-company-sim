@@ -46,7 +46,7 @@
   align-items:center;padding:8px 0;border-top:1px solid var(--ui-edge);overflow-wrap:anywhere}
 #md .update-date-row input {margin:0}
 @media(min-width:1021px){
-  #main .live-release-readiness .readiness-circle-grid {grid-template-columns:repeat(11,minmax(0,1fr))}
+  #main .live-release-readiness .readiness-circle-grid {grid-template-columns:repeat(10,minmax(0,1fr))}
   #main .live-release-readiness .readiness-circle-tile[data-ring-state] {min-height:148px;padding:10px 4px;min-width:0}
   #main .live-release-readiness .readiness-circle-ring {height:68px;width:68px}
   #main .live-release-readiness .readiness-circle-inner {height:56px;width:56px}
@@ -78,3 +78,22 @@
   #main .update-review [data-editing="true"] .ceo-brief-core-fields,
   #main .update-review [data-editing="true"] .ceo-version-name .ceo-edit-value {grid-template-columns:minmax(0,1fr)}
 }
+
+.brief-scores {margin:16px 0; font-variant-numeric:tabular-nums}
+.brief-scores header,.brief-score>div:first-child {
+  display:flex;gap:8px;align-items:baseline;justify-content:space-between;flex-wrap:wrap
+}
+.brief-scores h4 {margin:0}
+.brief-score-grid {
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(275px,100%),1fr));
+  gap:15px 20px;margin:12px 0
+}
+.brief-score {font-size:12px}
+.brief-score strong {margin-right:auto}
+.brief-score .score-change {color:var(--mu);min-width:4ch;text-align:right}
+.brief-score.gain .score-change {color:var(--ok)}
+.brief-score.loss .score-change {color:var(--bad)}
+.brief-score .score-track {display:flex;height:7px;border-radius:8px;background:var(--pn2);overflow:hidden;margin-top:6px}
+.brief-score .score-track i {background:var(--icon-accent)}
+.brief-score.gain .score-track i+i {background:var(--ok)}
+.brief-score.loss .score-track i+i {background:repeating-linear-gradient(120deg,var(--bad) 0 3px,transparent 3px 4px)}

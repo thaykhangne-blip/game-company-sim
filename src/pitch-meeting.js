@@ -87,14 +87,13 @@ export function pitchAgenda(state,mode,series='minor',week) {
   }
   offer('development', live ? [
     number('features','Features',major?5:0),number('characters','5★ pairs',major?2:1,2),
-    pick('characters4','4★ character',yesNo),pick('weapons4','4★ weapon',yesNo),
-    number('improvements','Improvements')
+    pick('characters4','4★ character',yesNo),pick('weapons4','4★ weapon',yesNo)
   ] : [
     ...(!practice?[pick('theme','World theme',choices(GAME_THEMES)),pick('mechanics','Combat',choices(RPG_TYPES)),
       pick('pack','Launch features',packChoices)]:[]),
     number('characters','5★ characters',3),number('weapons','5★ weapons')
   ], a=>live ?
-    [a.features && count(a.features,'feature'),a.improvements && count(a.improvements,'improvement'),
+    [a.features && count(a.features,'feature'),
       a.characters+' 5★ '+(a.characters===1?'hero with signature weapon':'heroes with signature weapons'),
       a.characters4==='yes' && '4★ hero',a.weapons4==='yes' && '4★ weapon'].filter(Boolean).join(' · ') :
     (practice?'Pick the concept and features in practice. ':choices(GAME_THEMES)[a.theme]+' · '+choices(RPG_TYPES)[a.mechanics]+
@@ -143,7 +142,7 @@ function liveTerms(v) {
   }
   if(v.banners!=='auto')goals.banners=Number(v.banners);
   return {targets:{features:v.features,characters:v.characters,weapons:v.characters,
-      events:v.events,patches:v.patches,improvements:v.improvements},
+      events:v.events,patches:v.patches,improvements:0},
     rosterExtras:{characters4:v.characters4==='yes',weapons4:v.weapons4==='yes'},
     ...(Object.keys(goals).length?{goals}:{})};
 }
@@ -186,7 +185,7 @@ export function preparePitch(state,agenda,details) {
   const auth=plan?plan.executive:next.executivePlanning.launch;
   const directives={...auth.directives,strategy:v.strategy,quality:v.quality,workforce:v.workforce,budget:v.budget,
     targets:{features:plan?v.features:next.launchFeatures.length,characters:v.characters,weapons:plan?v.characters:v.weapons,
-      events:v.events,patches:plan?v.patches:0,improvements:plan?v.improvements:0}};
+      events:v.events,patches:plan?v.patches:0,improvements:0}};
   if(plan) {
     Object.assign(directives,liveTerms({...v,series:agenda.series}));
   } else if (!agenda.practice) {

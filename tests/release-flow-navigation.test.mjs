@@ -177,7 +177,7 @@ test('a release research shortcut reveals the right study without buying it',asy
   state.ui.researchFocus='graphics';
   state.research.points=100;
   const before=JSON.stringify(state.research);
-  for(const id of ['roster-expansion','events']) {
+  for(const id of ['roster-expansion','signature-weapons','cosmetic-design','endgame-operations','events']) {
     assert.ok(openReleaseResearch(id));
     assert.equal(state.ui.departmentId,'development');
     assert.equal(state.ui.departmentTab,'research');

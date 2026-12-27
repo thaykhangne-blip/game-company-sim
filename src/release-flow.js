@@ -119,9 +119,12 @@ function canAttach(state,plan,row,content) {
 }
 function requirementAction(state,row) {
   const research = row.tab==='events' && !canDevelopLive(state,'event') ? 'Research events' :
-    row.tab==='roster' && !canDevelopLive(state,'roster') ? 'Research roster expansion' : '';
+    row.tab==='roster' && !canDevelopLive(state,'roster') ? 'Research roster expansion' :
+    row.tab==='roster' && !canDevelopLive(state,'signature') ? 'Research signature weapons' :
+    row.tab==='cosmetics' && !canDevelopLive(state,'cosmetic') ? 'Research cosmetic design' : '';
   if (research) {
-    const topic=requiredResearch(row.tab==='events'?'event':'roster');
+    const topic=requiredResearch(row.tab==='events'?'event':row.tab==='cosmetics'?'cosmetic':
+      canDevelopLive(state,'roster')?'signature':'roster');
     return {...action(1,research,"openReleaseResearch('"+topic+"')",row.tab,true),research:true};
   }
   return live(1,requirementLabels[row.key] || 'Complete package',row.tab,true);

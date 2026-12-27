@@ -88,7 +88,7 @@ function launch(s) {
 }
 
 function prepareUpdate(s) {
-  for (const id of ['roster-expansion','events']) requireStep(unlockResearch(s,id));
+  for (const id of ['roster-expansion','signature-weapons','events']) requireStep(unlockResearch(s,id));
   const {plan}=requireStep(createUpdatePlan(s,'Starlight Festival','major','minor',wk()+10));
   requireStep(approveExecutivePlan(s,plan.id));
   const pair=managerRosterBlueprint(s,plan,{targets:{characters:1,weapons:1}});

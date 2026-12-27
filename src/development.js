@@ -7,7 +7,6 @@ import { configureManagerLaunchStages } from './department-automation.js';
 import { projectCash } from './company-resources.js';
 import { technologyImpact, technologyAudience } from './game-technology.js';
 import { launchQuote, selectedLaunchFeatures, validLaunchFeatures } from './launch-features.js';
-import { developmentCost } from './development-costs.js';
 import { C, ASP, ASPECT_STAGES, MK, MON } from './config.js';
 import { runtime, wk } from './state.js';
 import { designImpact } from './design.js';
@@ -19,8 +18,6 @@ import { recordFinance } from './finance-model.js';
 import { weeklyPlatformFees } from './platform-fees.js';
 import { weeklyLiveOperationsCost } from './live-operations-balance.js';
 import { rescheduleLaunchBanners, launchStandardBannerStatus } from './banners.js';
-import { researchProductionQuote } from './research-progression.js';
-import { canCommissionForRelease } from './release-planning.js';
 import { recordManagementDecision } from './management-legacy.js';
 import { MARKETING_CAMPAIGNS, commitMarketingCampaign, marketingLaunchPlayers } from './marketing.js';
 import { rosterComposition } from './quality.js';
@@ -146,14 +143,4 @@ function launchGame({deferResults=false}={}){if(runtime.S.ph!==2||!runtime.S.g||
  if(deferResults){runtime.S.pendingResultId=release.id;return true}
  setSpeed(0);R();hud();
  showReleaseResults(runtime.S, { ok: true, release });return true}
-function improvementQuote(state, aspect) {
-  const quality = state?.q?.[aspect];
-  return state?.ph === 3 && ASP.some(([key]) => key === aspect) && Number.isFinite(quality) && quality >= 0 && quality < 5
-    ? researchProductionQuote(state, 'improvement', developmentCost(state, 12000 * (1 + Math.floor(quality))), 20 + Math.round(quality) * 10) : null;
-}
-function improve(a){const A=ASP.find(x=>x[0]===a),quote=improvementQuote(runtime.S,a);if(!A||!quote||!canCommissionForRelease(runtime.S,'improvement')||runtime.S.jobs['i:'+a]||projectCash(runtime.S)<quote.cost)return false;runtime.S.cash-=quote.cost;recordFinance(runtime.S,-quote.cost,'expense','Game development','Live game quality improvement');
- const job=runtime.S.jobs['i:'+a]=featureProduction(stagedJob(a,quote.need,A[1]));job.researchSnapshot=quote;
- runtime.S.improvementId=(runtime.S.improvementId||0)+1;
- job.releaseKey='improvement:'+a+':'+runtime.S.improvementId;job.releaseManaged=true;job.qualityManaged=true;R();hud();return true}
-
-export { stagedJob, currentStage, migrateStages, need, missing, planCost, pay, avgQ, prodDone, launchRosterReady, hire, beginProd, toPost, setMk, setLaunch, launchGame, improve, improvementQuote, invSet };
+export { stagedJob, currentStage, migrateStages, need, missing, planCost, pay, avgQ, prodDone, launchRosterReady, hire, beginProd, toPost, setMk, setLaunch, launchGame, invSet };

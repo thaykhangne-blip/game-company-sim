@@ -37,9 +37,9 @@ test('Live Operations marks the specific subtabs with active unapproved producti
   const original = structuredClone({ updates: state.updates, items: state.items, jobs: state.jobs, cash: state.cash });
   const alerts = liveAttentionTabs(state);
   assert.deepEqual(Object.keys(alerts).sort(),
-    ['features','roster','improvements','cosmetics','events'].sort());
+    ['features','roster','cosmetics','events'].sort());
   const html = liveScreen();
-  for (const tab of ['features','roster','improvements','cosmetics','events']) {
+  for (const tab of ['features','roster','cosmetics','events']) {
     assert.equal(marked(button(html, tab)), true, tab + ' has a red !');
     assert.match(button(html, tab), /aria-label="[^"]+ awaiting design approval"/);
   }
@@ -53,6 +53,8 @@ test('Live Operations marks the specific subtabs with active unapproved producti
     'rendering warning badges does not mutate production state');
 
   state.jobs['u:1'].stages[0].approved = true;
+  assert.equal(marked(button(liveScreen(), 'features')), true, 'paid legacy work still needs approval');
+  state.jobs['i:gameplay'].stages[0].approved = true;
   assert.equal(marked(button(liveScreen(), 'features')), false);
   state.jobs['r:4'].prog = state.jobs['r:4'].need;
   assert.equal(marked(button(liveScreen(), 'roster')), false);

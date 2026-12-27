@@ -436,7 +436,7 @@ body{
   border-radius:13px;
 }
 #main :is(.design-option-body,.new-update-choice,.roster-origin-card,
-  .release-selection-option,.live-preset-card,.live-improvement-card){
+  .release-selection-option,.live-preset-card){
   background:var(--ui-surface-raised);
   border-color:var(--ui-edge);
   border-radius:13px;

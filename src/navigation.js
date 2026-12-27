@@ -15,7 +15,7 @@ const TRAINING_TABS = [['recruitment', 'Recruitment'], ['staff', 'Staff & Career
 const HR_TABS = [...TRAINING_TABS, ['teams','Teams'], ['wellbeing','Wellbeing'], ['leave','Leave'],
   ['managers','Managers'], ['policies','Benefits'], ['cases','HR Cases']];
 const LIVE_TAB_IDS = LIVE_TABS.map(([id]) => id);
-const legacyLiveTab = tab => ({ projects: 'releases', history: 'releases', health: 'overview', qa: 'releases' })[tab] || tab;
+const legacyLiveTab = tab => ({ improvements: 'features', projects: 'releases', history: 'releases', health: 'overview', qa: 'releases' })[tab] || tab;
 const FINANCE_TAB_IDS = ['overview', 'resources', 'live', 'analytics', 'ledger', 'annual'];
 const MARKET_TAB_IDS = ['ranking', 'games', 'releases', 'banners', 'trends'];
 // Market Research and Social & Community are workspace destinations, not
@@ -259,11 +259,10 @@ function selectDevelopmentTab(key) {
       ui.devTab = destination;
       return selectTab('dev');
     }
+    if (isLaunchAspect(destination)) ui.featureArea=destination;
     return selectLiveTab(destination === 'qa' ? 'releases' : destination === 'roster' ? 'roster' :
       destination === 'banners' ? 'banners' : destination === 'events' ? 'events' :
-      destination === 'marketing' ? 'marketing' :
-        ['gameplay', 'story', 'art', 'audio', 'tech', 'comm'].includes(destination) ?
-          'improvements' : 'features');
+      destination === 'marketing' ? 'marketing' : 'features');
   }
   const next=launchDestination(destination,runtime.S?.ph);
   ui.devTab = isLaunchAspect(next) || DEVELOPMENT_TABS.some(([id]) => id === next) ? next : 'overview';

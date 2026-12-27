@@ -1,13 +1,12 @@
 import { chooseFeatureArea } from './feature-area-ui.js';
 import { orderFeature } from './feature-orders-ui.js';
 import { isFeatureUpdate } from './feature-production.js';
-import { aspectScore, plannedAspectFeatures } from './aspect-features.js';
 import { updateSetupView } from './update-setup-ui.js';
 import { isExecutiveAuthorized } from './executive-planning.js';
 import { checkpointReady } from './release-scope.js';
 import { postProduction, scopeLocked } from './production-phase.js';
-import { aspectQualityLoss, releasePolish } from './update-timing.js';
-import { projectCash, projectResearch } from './company-resources.js';
+import { canDevelopLive } from './research.js';
+import { projectResearch } from './company-resources.js';
 import { ringState, ringGroups, phaseLabels } from './release-workspace-ui.js';
 import { configureDesignPlan } from './design-plan-ui.js';
 import { pendingLiveDesign } from './pending-decision.js';
@@ -22,7 +21,7 @@ import { displayBannerName } from './banner-labels.js';
 import { MAX_SCHEDULE_AHEAD, currentWeek, eventRows, eventSchedule } from './live-event-calendar.js';
 import { schedulePage, scheduleWindow } from './schedule-calendar.js';
 import { launchRosterStatus, launchRosterSummary } from './launch-roster.js';
-import { updatesScreen, updatePipeline, releasedUpdatesScreen, featureCards, eventPresetCards } from './updates-ui.js';
+import { updatesScreen, updatePipeline, releasedUpdatesScreen, featureCards, eventPresetCards, cosmeticPresetCards } from './updates-ui.js';
 import { livePlannerActions, livePlannerContext, releasePlannerScreen } from './release-planning-ui.js';
 import { bannerScreen } from './banner-ui.js';
 import { rerunDemandSignals } from './banner-demand.js';
@@ -43,7 +42,6 @@ import { selectDevelopmentTab, selectLiveTab } from './navigation.js';
 import { executiveWorkspace } from './executive-directives-ui.js';
 import { liveRosterScreen, rosterCtl, stageView } from './ui.js';
 import { rosterCard } from './roster-production-ui.js';
-import { improvementQuote } from './development.js';
 import { ASP } from './config.js';
 import { financeDailyReport } from './finance-live-report.js';
 
@@ -75,8 +73,8 @@ function liveAlerts(state) {
     return false;
   }).length;
   if (state.sat < 50) signals.push({
-    label: 'Player satisfaction is low', detail: 'Consider a quality patch or a gameplay improvement.',
-    route: 'improvements', priority: 'attention'
+    label: 'Player satisfaction is low', detail: 'Choose a quality patch or new gameplay features.',
+    route: 'features', priority: 'attention'
   });
   if (blocked) signals.push({
     label: 'A project needs your decision', detail: blocked + ' projects need your approval.',
@@ -336,8 +334,8 @@ function liveProjectDashboard(state,board=liveProjectReadiness(state),context=nu
 }
 
 function projectProgressRow(item) {
-  const action = ['features','events','cosmetics'].includes(item.category) ? 'update' :
-    item.category === 'roster' ? 'roster' : item.category === 'improvements' ? 'aspect' :
+  const action = item.area ? 'aspect' : ['features','events','cosmetics'].includes(item.category) ? 'update' :
+    item.category === 'roster' ? 'roster' :
       item.type === 'banner' ? 'banner' : 'qa';
   const argument = action === 'aspect' ? "'" + item.area + "'" : "''";
   return '<button type="button" class="live-work-row" data-live-work-key="' + esc(item.key) +
@@ -423,14 +421,15 @@ function liveContentWorkspace(state, category) {
     return '<section class="c live-content-workspace" data-live-category="features">'+featureCards()+'</section>';
   const active = liveProjectReadiness(state).groups.cosmetics;
   const published = (state.updates || []).filter(update => update.type === 'cosmetic' && update.done).reverse();
-  const canCommission = canCommissionForRelease(state,'cosmetic');
+  const canCommission = canCommissionForRelease(state,'cosmetic') && canDevelopLive(state,'cosmetic');
   return '<section class="c live-content-workspace" data-live-category="cosmetics">' +
-    '<div class="workspace-header"><h3>Cosmetics</h3>' + (!postProduction(state) ?
+    '<div class="workspace-header"><h3>Cosmetics</h3>' + (!postProduction(state) && canDevelopLive(state,'cosmetic') ?
       '<button type="button" class="bt on" onclick="openLiveProject(\'commission\',0,\'cosmetic\')"' +
       (canCommission ? '' : ' disabled') + '>+ Commission cosmetic</button>' : '') + '</div>' +
     (active.length ? '<div class="live-work-list">' + active.map(entry => liveUpdateProgressCard(state, entry)).join('') +
       '</div>' : '<p class="mu">Nothing in production yet.</p>') +
-    (!postProduction(state) ? updatesScreen({ includePlans: false, compact: true, embedded: true,
+    (!postProduction(state) && !canDevelopLive(state,'cosmetic') ? cosmeticPresetCards() :
+      !postProduction(state) ? updatesScreen({ includePlans: false, compact: true, embedded: true,
       types: ['cosmetic'], includeFeatures: false }) : '') +
     (published.length ? '<details class="workspace-panel live-cosmetics-history">' +
       '<summary>Released cosmetics (' + published.length + ')</summary>' +
@@ -440,21 +439,13 @@ function liveContentWorkspace(state, category) {
         ' older items in the release history.</p>' : '') + '</details>' : '')+'</section>';
 }
 
-function liveImprovementsScreen(state) {
-  const plan=pendingReleasePlan(state);
-  const forecast=Number.isSafeInteger(plan?.createdWeek) && Number.isSafeInteger(plan.minimumReleaseWeek) ?
-    releasePolish(state,plan) : null;
-  const jobs = liveProjectReadiness(state).groups.improvements;
-  return '<section class="c live-improvement-screen" data-live-category="improvements">' +
-    '<div class="workspace-header"><div><h3>Improvements</h3>' +
-    '<p class="mu">Launch features set starting quality. New features and improvements increase it on release. Higher polish reduces the loss afterward.</p>' +
-    (forecast ? '<p data-quality-forecast>Forecast · '+forecast.score+'/100 polish · −'+
-      aspectQualityLoss(forecast.score).toFixed(1)+' quality per area after release</p>' : '') +
-    '</div></div>' +
-    (jobs.length ? '<div class="live-work-list">' + jobs.map(entry => {
+function legacyAspectWork(state) {
+  if (!Object.keys(state.jobs||{}).some(key=>key.startsWith('i:'))) return '';
+  const jobs=liveProjectReadiness(state).groups.features.filter(entry=>entry.area);
+  return '<div class="live-work-list">' + jobs.map(entry => {
       const job = state.jobs?.['i:' + entry.area];
       return '<details class="live-work-progress-card" data-live-work-key="' + esc(entry.key) +
-        '" data-detail-key="live:improvement:' + esc(entry.area) + '"' + (entry.pending ? ' open' : '') +
+        '" data-live-improvement="'+esc(entry.area)+'" data-detail-key="live:improvement:' + esc(entry.area) + '"' + (entry.pending ? ' open' : '') +
         '><summary class="live-work-progress-summary"><span class="live-work-row-head"><b>' +
         esc(entry.name) + '</b><span>' + entry.percent + '%</span></span><span class="live-work-bar" ' +
         'role="progressbar" aria-valuenow="' + entry.percent + '" aria-valuemin="0" aria-valuemax="100">' +
@@ -462,24 +453,7 @@ function liveImprovementsScreen(state) {
         '">' + esc(entry.status) + '</small><span class="live-work-progress-hint">Choose the next step</span>' +
         '</summary><div class="live-work-progress-stages">' + (job ? stageView(job, 'improve:' + entry.area) : '') +
         '</div></details>';
-    }).join('') + '</div>' : '') +
-    '<div class="live-improvement-list">' + ASP.map(([key, name, icon]) => {
-      const job = state.jobs?.['i:' + key], quote = improvementQuote(state, key);
-      const quality = state.q?.[key];
-      const value = Number.isFinite(quality) ? quality : 0;
-      const additions=plannedAspectFeatures(state,plan,key);
-      const base=Math.min(5,value+Number(!!plan?.contentKeys?.some(id=>id.startsWith('improvement:'+key+':'))));
-      const gain=aspectScore(base,additions)-base;
-      return '<section class="live-improvement-card" data-live-improvement="' + key + '">' +
-        '<div class="workspace-header"><div><b>' + icon + ' ' + esc(name) + '</b>' +
-        '<p class="mu">Current quality: ' + value.toFixed(2) + ' / 5</p>'+
-        (additions.length?'<small class="ok">Packaged features · +'+gain.toFixed(2)+' before maintenance</small>':'')+'</div>' +
-        (job ? '<span class="research-status">In production</span>' : quote && value < 5 && !scopeLocked(plan) ?
-          '<button type="button" class="bt on" onclick="improve(\'' + key + '\')"' +
-          (!canCommissionForRelease(state,'improvement') || projectCash(state) < quote.cost ? ' disabled' : '') + '>Develop · ' + $f(quote.cost) + '</button>' :
-          '<small class="mu">'+(value<5?'Production closed':'Maximum quality')+'</small>') + '</div>' +
-        '</section>';
-    }).join('') + '</div></section>';
+    }).join('') + '</div>';
 }
 
 // Compatibility helper for the old card and progress actions. They now route to
@@ -514,7 +488,7 @@ function openLiveProject(action, id = 0, type = '') {
   };
   if (action === 'category') {
     const category = ({ updates: 'features', characters: 'roster', weapons: 'roster', bugfix: 'bugfix' })[type] || type;
-    if (!['features', 'roster', 'improvements', 'cosmetics', 'events', 'endgame', 'banners', 'qa', 'releases', 'bugfix', 'promotions', 'marketing'].includes(category)) return false;
+    if (!['features', 'roster', 'cosmetics', 'events', 'endgame', 'banners', 'qa', 'releases', 'bugfix', 'promotions', 'marketing'].includes(category)) return false;
     if (category === 'qa') return openLiveProject('qa');
     selectLiveTab(category);
     return true;
@@ -526,7 +500,7 @@ function openLiveProject(action, id = 0, type = '') {
   if (action === 'banner') { selectLiveTab('banners'); return true; }
   if (action === 'aspect') {
     if (!ASP.some(([key]) => key === type)) return false;
-    selectLiveTab('improvements');
+    selectLiveTab('features');
     return jump('[data-live-improvement="' + type + '"]');
   }
   if (action === 'roster' || action === 'commission-roster') {
@@ -594,9 +568,8 @@ function liveScreen() {
   const body = selected === 'brief' ? executiveWorkspace(state) :
     selected === 'releases' ? liveProjectDashboard(state,board,context,project) + releasePlannerScreen({dashboard:context}) :
     selected === 'bugfix' ? bugFixingScreen(state) :
-    selected === 'features' ? liveContentWorkspace(state, 'features') :
+    selected === 'features' ? liveContentWorkspace(state, 'features') + legacyAspectWork(state) :
     selected === 'roster' ? liveRosterScreen() :
-    selected === 'improvements' ? liveImprovementsScreen(state) :
     selected === 'events' ? liveContentWorkspace(state, 'events') :
     selected === 'endgame' ? endgameScreen(state) :
     selected === 'promotions' ? livePromotionsScreen(state) :
@@ -605,7 +578,7 @@ function liveScreen() {
     selected === 'banners' ? bannerScreen() :
     executiveWorkspace(state);
   return header + nav + '<div class="live-screen" id="live-' + selected + '">' +
-    (scopeLocked(active) && ['features','improvements','cosmetics','bugfix','endgame'].includes(selected) ?
+    (scopeLocked(active) && ['features','cosmetics','bugfix','endgame'].includes(selected) ?
       '<p class="workspace-notice" data-post-production-scope="locked">Production locked · View only</p>' : '')+
     body + '</div>';
 }

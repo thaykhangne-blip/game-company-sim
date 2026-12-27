@@ -70,8 +70,9 @@ test('the practice launch funds the required unlocks once, including older saved
   assert.equal(unlockResearch(state,'roster-expansion').ok,true);
   const saved=parseGameSave(JSON.stringify(state));
   assert.equal(initialLaunchRelease(saved),null);
+  assert.equal(unlockResearch(saved,'signature-weapons').ok,true);
   assert.equal(unlockResearch(saved,'events').ok,true);
-  assert.equal(saved.research.points,30);
+  assert.equal(saved.research.points,15);
   assert.equal(saved.research.earned,launch.researchPoints);
 });
 
