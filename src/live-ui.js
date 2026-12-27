@@ -5,13 +5,12 @@ import { updateSetupView } from './update-setup-ui.js';
 import { isExecutiveAuthorized } from './executive-planning.js';
 import { checkpointReady } from './release-scope.js';
 import { postProduction, scopeLocked } from './production-phase.js';
-import { canDevelopLive } from './research.js';
 import { projectResearch } from './company-resources.js';
 import { ringState, ringGroups, phaseLabels } from './release-workspace-ui.js';
 import { configureDesignPlan } from './design-plan-ui.js';
 import { pendingLiveDesign } from './pending-decision.js';
 import { runtime } from './state.js';
-import { esc, $f, n } from './utils.js';
+import { esc, $f, n, $ } from './utils.js';
 import { uiIcon } from './ui-icons.js';
 import { marketTrend } from './market-model.js';
 import { currentGameVersion } from './releases.js';
@@ -21,7 +20,7 @@ import { displayBannerName } from './banner-labels.js';
 import { MAX_SCHEDULE_AHEAD, currentWeek, eventRows, eventSchedule } from './live-event-calendar.js';
 import { schedulePage, scheduleWindow } from './schedule-calendar.js';
 import { launchRosterStatus, launchRosterSummary } from './launch-roster.js';
-import { updatesScreen, updatePipeline, releasedUpdatesScreen, featureCards, eventPresetCards, cosmeticPresetCards } from './updates-ui.js';
+import { updatesScreen, updatePipeline, releasedUpdatesScreen, featureCards, eventPresetCards } from './updates-ui.js';
 import { livePlannerActions, livePlannerContext, releasePlannerScreen } from './release-planning-ui.js';
 import { bannerScreen } from './banner-ui.js';
 import { rerunDemandSignals } from './banner-demand.js';
@@ -34,13 +33,17 @@ import { liveOverviewMetrics, liveTrendChart, liveSustainabilityVisuals, livePul
 import { weeklyPlatformFees } from './platform-fees.js';
 import { liveProjectReadiness, liveAttentionTabs } from './live-project-readiness.js';
 import { managerForRing } from './manager-release-commission.js';
-import { eventCalendarScreen } from './live-events-ui.js';
+import { eventWorkspace } from './live-events-ui.js';
+import { bindStudioDialog } from './studio-dialog.js';
+import { guidedStudio } from './tutorial-model.js';
+import { commissionUpdate } from './simulation.js';
+import { getEventPreset } from './live-content-catalog.js';
 import { livePromotionsScreen } from './live-promotions-ui.js';
 import { bugFixingScreen } from './live-bugfixes-ui.js';
 import { endgameScreen } from './live-endgame-ui.js';
 import { selectDevelopmentTab, selectLiveTab } from './navigation.js';
-import { executiveWorkspace } from './executive-directives-ui.js';
-import { liveRosterScreen, rosterCtl, stageView } from './ui.js';
+import { executiveWorkspace, launchEventEstimate } from './executive-directives-ui.js';
+import { liveRosterScreen, rosterCtl, stageView, modal, mclose } from './ui.js';
 import { rosterCard } from './roster-production-ui.js';
 import { ASP } from './config.js';
 import { financeDailyReport } from './finance-live-report.js';
@@ -370,10 +373,8 @@ function liveUpdateProgressCard(state, entry) {
     '</div></details>';
 }
 
-// Development → Events and Live Operations → Events share the same workspace.
-// Before launch, an event belongs to the original game release, not a live
-// update plan; its production and QA must still finish before it can run.
-function eventWorkspace(state) {
+// Production remains accessible from Create and the planner's progress links.
+export function eventCreateContent(state = runtime.S, message = '', failed = false) {
   const prelaunch = state.ph !== 3;
   const items = (state.updates || []).filter(update => update.launchEvent === true);
   const launchEntries = items.map(update => {
@@ -395,41 +396,63 @@ function eventWorkspace(state) {
         (update.commissionPlanId === active.id ||
           active.contentKeys?.includes('u:' + update.id));
     });
-  const canCommission = canCommissionForRelease(state,'event');
-  const scheduling = postProduction(state);
-  const drawer = scheduling ? '' : prelaunch ? (canCommission ?
-    '<details class="dashboard-drawer live-new-projects dev-event-commission" data-detail-key="dev:new-events">' +
-    '<summary>Commission content · Events</summary>' +
-    '' +
-    (state.ui?.updateError ? '<p class="bad" role="alert">' + esc(state.ui.updateError) + '</p>' : '') +
-    eventPresetCards() + '</details>' : '') :
-    updatesScreen({ includePlans:false, compact:true, embedded:true, types:['event'], includeFeatures:false });
-  return '<section class="c live-content-workspace" data-live-category="events"' +
-    (prelaunch ? ' data-development-events="launch"' : '') + '>' +
-    '<div class="workspace-header"><div><h3>Events</h3>' +
-    '</div>' + (scheduling || prelaunch && !canCommission ? '' : '<button type="button" class="bt on" onclick="openLiveProject(\'commission\',0,\'event\')"' +
-    (canCommission ? '' : ' disabled') + '>+ Commission event</button>') + '</div>' +
-    eventCalendarScreen(state) +
-    (entries.length ? '<div class="live-work-list">' +
-      entries.map(entry => liveUpdateProgressCard(state,entry)).join('') +
-      '</div>' : '') +
-    drawer + '</section>';
+  const canCreate = canCommissionForRelease(state,'event');
+  const locked = postProduction(state) ? 'Production is locked. Open Schedule to set event dates.' :
+    !active && !prelaunch ? 'Create an update in CEO Office before commissioning events.' :
+    active?.updateKind === 'hotfix' ? 'This update only allows bug fixes.' :
+    'Approve the update scope before commissioning events.';
+  return (message ? '<p role="status" class="' + (failed ? 'bad' : 'ok') + '">' + esc(message) + '</p>' : '') +
+    (prelaunch && canCreate ? launchEventEstimate(state) : '') +
+    (canCreate ? eventPresetCards(true) : '<p class="workspace-notice">' + locked + '</p>') +
+    (entries.length ? '<section class="event-production"><h3>Event production · ' + entries.length + '</h3>' +
+      '<div class="live-work-list">' + entries.map(entry => liveUpdateProgressCard(state,entry)).join('') +
+      '</div></section>' : '');
 }
+
+function closeEventCreate() {
+  $('#event-create-content')?.replaceChildren?.();
+  $('#event-studio [onclick="openEventCreate()"]')?.focus?.();
+}
+
+export function openEventCreate() {
+  modal('Create event', '<div id="event-create-content">' + eventCreateContent() + '</div>',
+    [['Done',closeEventCreate]],'studio-dialog event-create-dialog');
+  bindStudioDialog();
+  return true;
+}
+
+export function createStudioEvent(presetId) {
+  if (!runtime.modalOpen || runtime.MB[0] !== closeEventCreate || !getEventPreset(presetId)) return false;
+  const ok = commissionUpdate('event',presetId);
+  if (ok && guidedStudio(runtime.S)) {
+    mclose();
+    closeEventCreate();
+    return true;
+  }
+  const message = ok ? getEventPreset(presetId).name + ' commissioned. Choose Schedule to set its date.' :
+    runtime.S.ui.updateError;
+  const body = $('#event-create-content');
+  if (body) {
+    body.innerHTML = eventCreateContent(runtime.S, message, !ok);
+    body.querySelector?.('[role="status"]')?.scrollIntoView?.({block:'nearest'});
+  }
+  return ok;
+}
+
 function liveContentWorkspace(state, category) {
   if (category === 'events') return eventWorkspace(state);
   if (category === 'features')
     return '<section class="c live-content-workspace" data-live-category="features">'+featureCards()+'</section>';
   const active = liveProjectReadiness(state).groups.cosmetics;
   const published = (state.updates || []).filter(update => update.type === 'cosmetic' && update.done).reverse();
-  const canCommission = canCommissionForRelease(state,'cosmetic') && canDevelopLive(state,'cosmetic');
+  const canCommission = canCommissionForRelease(state,'cosmetic');
   return '<section class="c live-content-workspace" data-live-category="cosmetics">' +
-    '<div class="workspace-header"><h3>Cosmetics</h3>' + (!postProduction(state) && canDevelopLive(state,'cosmetic') ?
+    '<div class="workspace-header"><h3>Cosmetics</h3>' + (!postProduction(state) ?
       '<button type="button" class="bt on" onclick="openLiveProject(\'commission\',0,\'cosmetic\')"' +
       (canCommission ? '' : ' disabled') + '>+ Commission cosmetic</button>' : '') + '</div>' +
     (active.length ? '<div class="live-work-list">' + active.map(entry => liveUpdateProgressCard(state, entry)).join('') +
       '</div>' : '<p class="mu">Nothing in production yet.</p>') +
-    (!postProduction(state) && !canDevelopLive(state,'cosmetic') ? cosmeticPresetCards() :
-      !postProduction(state) ? updatesScreen({ includePlans: false, compact: true, embedded: true,
+    (!postProduction(state) ? updatesScreen({ includePlans: false, compact: true, embedded: true,
       types: ['cosmetic'], includeFeatures: false }) : '') +
     (published.length ? '<details class="workspace-panel live-cosmetics-history">' +
       '<summary>Released cosmetics (' + published.length + ')</summary>' +
@@ -509,13 +532,12 @@ function openLiveProject(action, id = 0, type = '') {
     return jump('.roster-commission-list');
   }
   if (action === 'commission') {
-    if (runtime.S.ph !== 3 && type === 'event') {
-      if(runtime.S.ui.tab!=='dev' || runtime.S.ui.devTab!=='events') selectDevelopmentTab('events');
-      const drawer = document.querySelector?.('details[data-detail-key="dev:new-events"]');
-      if (drawer) drawer.open = true;
-      return jump('.dev-event-commission') || !!drawer;
+    if (type === 'event') {
+      if (runtime.S.ph !== 3) selectDevelopmentTab('events');
+      else selectLiveTab('events');
+      return openEventCreate();
     }
-    if (!['patch', 'event', 'chapter', 'feature', 'cosmetic'].includes(type)) return false;
+    if (!['patch', 'chapter', 'feature', 'cosmetic'].includes(type)) return false;
     // Legacy shortcuts now jump to the catalog instead of reopening the
     // removed Quality patch / Story chapter commission drawer.
     if (['patch', 'chapter', 'feature'].includes(type)) {
@@ -525,7 +547,7 @@ function openLiveProject(action, id = 0, type = '') {
         type === 'chapter' ? '[data-live-feature="story-chapter"]' : '.live-feature-catalog';
       return jump(selector) || true;
     }
-    const destination=type === 'event' ? 'events' : 'cosmetics';
+    const destination='cosmetics';
     if(runtime.S.ui.tab!=='live' || runtime.S.ui.liveTab!==destination) selectLiveTab(destination);
     const drawer = document.querySelector?.('details[data-detail-key="live:new-updates"]');
     if (drawer) drawer.open = true;
@@ -537,6 +559,7 @@ function openLiveProject(action, id = 0, type = '') {
     if (!update) return false;
     if(isFeatureUpdate(update.type))showFeatureArea(orderFeature(update).group);
     selectLiveTab(update.type === 'event' ? 'events' : update.type === 'cosmetic' ? 'cosmetics' : 'features');
+    if (update.type === 'event') openEventCreate();
     return jump('[data-live-project-detail="' + id + '"]');
   }
   return false;

@@ -1,3 +1,4 @@
+import {eventCreateContent} from '../src/live-ui.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { gameFixture } from './helpers/game-fixture.mjs';
@@ -88,7 +89,7 @@ test('an available Development head fills gaps in an existing launch without reb
   start(s);
   assert.equal(eventRows(s).length,0);
   s.ui.devTab='events';
-  assert.match(developmentScreen(),/Commission 3 events in Events during production/);
+  assert.match(eventCreateContent(s),/Commission 3 events in Events during production/);
   assert.ok(commissionUpdate('event','world-festival'));
   const first=structuredClone(s.updates[0]);
   hire(s,'development');
@@ -107,7 +108,7 @@ test('launch event orders respect approval, budget, unavailable managers and the
   start(s,3,features+1);
   assert.equal(eventRows(s).length,0);
   s.ui.devTab='events';
-  assert.match(developmentScreen(),/On hold.*more needed/);
+  assert.match(eventCreateContent(s),/On hold.*more needed/);
   const auth=s.executivePlanning.launch;
   auth.directives.budget=1_000_000;
   auth.directives.targets.events=0;

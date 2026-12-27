@@ -87,7 +87,7 @@ for(const status of ['qa','ready']) test('live '+status+' refuses all new produc
   const plan={id:1,status,qa:{status:status==='qa'?'running':'passed'},updateKind:'major',
     contentKeys:['u:1'],executive:{status:'approved',directives:{budget:1000000,targets:{features:1}}},name:'Closed'};
   state.releasePlans=[plan];
-  state.research.unlocked={events:true,'feature-lab':true,'roster-expansion':true,'signature-weapons':true,'cosmetic-design':true,'endgame-operations':true};
+  state.research.unlocked={events:true,'feature-lab':true,'roster-expansion':true,'cosmetic-design':true,'endgame-operations':true};
   const {ui,...before}=structuredClone(state);
   for(const type of ['patch','chapter','feature','event','cosmetic']){
     assert.equal(canCommissionForRelease(state,type),false);

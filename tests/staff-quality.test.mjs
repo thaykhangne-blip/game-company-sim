@@ -5,7 +5,6 @@ import { runtime, wk } from '../src/state.js';
 import { commissionUpdate as rawCommissionUpdate, work } from '../src/simulation.js';
 import { currentStage } from '../src/development.js';
 import { stageCatalog, approveDesign } from '../src/design.js';
-import { unlockResearch } from '../src/research.js';
 import { saveReleasePlan as rawSaveReleasePlan, startReleaseQA, publishReleasePlan, releaseReadiness } from '../src/release-planning.js';
 import { migrateStaffState, upgradeFacility, staffEffects, dismissEmployee, trainEmployee } from '../src/studio-staff.js';
 import { qualityPriorityPreview, qualityOverview, stageQualityFeedback } from '../src/quality-ui.js';
@@ -54,7 +53,7 @@ test('actual production tests apply each QA lab level in percentage points, incl
 test('QA lab risk reduction and researched decimal release-QA work compose through real completion and reload', t => {
   const { state } = gameFixture(t); migrateStaffState(state);
   state.research.points = state.research.earned = 100;
-  for (const topic of ['production-tooling', 'qa-automation']) assert.equal(unlockResearch(state, topic).ok, true);
+  Object.assign(state.research.unlocked,{'production-tooling':true,'qa-automation':true}); // legacy save
   for (let level = 0; level < 3; level++) assert.equal(upgradeFacility(state, 'qa').ok, true);
   commissionUpdate('patch'); commissionUpdate('patch');
   const keys = ['u:1', 'u:2'];

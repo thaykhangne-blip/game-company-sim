@@ -59,7 +59,7 @@ const BASE_LIVE_FEATURES = [
     cost:21000,need:31,bonus:5,stages:[
       ['Enemy patterns','des',25],['Enemy assets','art',30],
       ['Combat behavior','eng',30],['Encounter QA','eng',15]] },
-  { id: 'endgame-rotation', group: 'gameplay', updateType:'feature',recurring:true, research:'endgame-operations',
+  { id: 'endgame-rotation', group: 'gameplay', updateType:'feature',recurring:true,
     name:'Endgame challenge rotation',description:'Add a new season of combat stages, modifiers and rewards.',
     cost:19000,need:30,bonus:5,stages:[
       ['Stage and modifier design','des',35],['Arena presentation','art',15],

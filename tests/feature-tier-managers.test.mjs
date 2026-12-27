@@ -108,7 +108,7 @@ test('supervised research shows its RP price and expires on price changes or rev
     assert.equal(req.action,'learn-feature');
     assert.ok(managerApprovalQueue(s).includes(req.payload.rp+' RP'));
     assert.ok(managerApprovalQueue(s).includes(req.label));
-    if(reason==='price')assert.ok(unlockResearch(s,'roster-expansion').ok);
+    if(reason==='price')assert.ok(unlockResearch(s,'learn-lip-sync').ok);
     if(reason==='permission')assert.ok(policy('manual').ok);
     const points=s.research.points;
     assert.equal(reviewManagerRequest(s,req.id,'approve').ok,reason==='approve');
@@ -153,7 +153,7 @@ test('old paid tiers transfer as complete once without spending, price inflation
     assert.ok(tierProgress(restored,track)[0].complete);
     assert.equal(tierProgress(restored,track)[1].count,0);
   }
-  assert.equal(restored.research.upgradesCompleted,7);
+  assert.equal(restored.research.upgradesCompleted,5);
   assert.equal(restored.research.points,s.research.points);
   assert.equal(advisorMessages(restored).length,0);
   assert.deepEqual(parseGameSave(JSON.stringify(restored)).research,restored.research);

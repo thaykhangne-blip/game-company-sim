@@ -119,31 +119,28 @@ test('launch, Training unlocks, event production and a new hero form a persisten
   assert.equal(state.releases[0].version, '1.0.0');
   assert.equal(state.reviews.length, 3);
   runtime.modalOpen = false;
-  assert.equal(researchTopic('events'), true);
-  mc(0);
-  assert.equal(state.research.points,35);
-  assert.equal(researchStatus(state,'roster-expansion').cost,10,'the second research price has increased');
-  assert.equal(researchTopic('roster-expansion'), true);
-  mc(0);
-  assert.equal(state.research.points, 25);
+  for(const kind of ['event','chapter','roster','cosmetic','feature','endgame'])
+    assert.ok(canDevelopLive(state,kind));
+  assert.equal(researchTopic('events'),false);
+  assert.equal(state.research.points,40);
 
   commissionUpdate('event');
   const event = state.updates.at(-1), eventKey = 'u:' + event.id;
-  assert.equal(state.research.points, 25, 'commissioning is not a release');
+  assert.equal(state.research.points, 40, 'commissioning is not a release');
   work();
   assert.equal(state.jobs[eventKey].prog, 0, 'new updates still need stage configuration');
   finish(state, eventKey);
   assert.equal(event.done, true);
-  assert.equal(state.research.points, 43);
+  assert.equal(state.research.points, 58);
   fields.get('#rn').value = 'Aurora';
   assert.equal(commission('4c'),true,fields.get('#roster-commission-error').textContent);
   const hero = state.items.at(-1);
   assert.equal(hero.n, 'Aurora');
-  assert.equal(state.research.points, 43);
+  assert.equal(state.research.points, 58);
   finish(state, 'r:' + hero.id);
   assert.equal(hero.done, 1);
   assert.equal(hero.production.stages.length, 8);
-  assert.equal(state.research.points, 55);
+  assert.equal(state.research.points, 70);
   assert.equal(state.research.earned, 70);
   assert.deepEqual(state.releases.map(release => release.key), ['launch', 'plan:1', 'plan:2']);
   assert.deepEqual(state.releases.map(release => release.version), ['1.0.0', '1.1.0', '1.2.0']);
@@ -155,14 +152,12 @@ test('launch, Training unlocks, event production and a new hero form a persisten
   assert.deepEqual(ledger(runtime.S), completed, 'reload and repeated work cannot repay a release');
 });
 
-test('research-locked commissions cannot charge cash, create work or allocate ids', t => {
+test('research-locked features cannot charge cash, create work or allocate ids', t => {
   const { state } = fixture(t);
   initialLaunchRelease(state);
   const before = { cash: state.cash, items: structuredClone(state.items), jobs: structuredClone(state.jobs),
     updates: structuredClone(state.updates), iid: state.iid, updateId: state.updateId, points: state.research.points };
-  for (const type of ['event', 'chapter', 'feature']) commissionUpdate(type, LIVE_FEATURES[0].id);
-  commission('4c');
-  commission('4w');
+  assert.equal(rawCommissionUpdate('feature','duo-finishers'),false);
   assert.deepEqual({ cash: state.cash, items: state.items, jobs: state.jobs,
     updates: state.updates, iid: state.iid, updateId: state.updateId, points: state.research.points }, before);
   assert.equal(canDevelopLive(state, 'patch'), true);
@@ -178,12 +173,7 @@ test('research-locked commissions cannot charge cash, create work or allocate id
 test('a paid feature runs four work steps without more approvals and cannot be commissioned twice', t => {
   const { state } = fixture(t);
   initialLaunchRelease(state);
-  state.research.points = state.research.earned = 40;
-  assert.equal(unlockResearch(state, 'events').ok, true);
-  const extra=researchStatus(state,'feature-lab').cost-state.research.points;
-  assert.ok(extra>0);
-  state.research.points+=extra;state.research.earned+=extra;
-  assert.equal(unlockResearch(state, 'feature-lab').ok, true);
+  state.research.points = state.research.earned = 0;
   const feature = LIVE_FEATURES[0];
   let cash = state.cash;
   commissionUpdate('feature', 'not-a-feature');
@@ -257,11 +247,8 @@ test('old live saves can finish active event and hero work without buying new re
   assert.equal(restored.research.points, 40);
   assert.equal(restored.releases.length, 2);
   assert.ok(restored.releases.every(release => release.legacy && release.researchPoints === 0));
-  assert.equal(canDevelopLive(restored, 'event'), false);
-  assert.equal(canDevelopLive(restored, 'character'), false);
-  const cash = restored.cash;
-  commissionUpdate('event');
-  assert.equal(restored.cash, cash);
+  assert.ok(canDevelopLive(restored, 'event'));
+  assert.ok(canDevelopLive(restored, 'character'));
   finish(restored, 'u:2');
   finish(restored, 'r:1');
   assert.equal(restored.research.points, 70, 'only the newly finished jobs award rewards');

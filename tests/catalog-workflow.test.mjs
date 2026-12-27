@@ -36,7 +36,8 @@ test('global search resolves all production links and handles launch aliases and
     assert.ok(catalogMatches('lab',topic.name).some(item=>item.key===topic.id),topic.id);
   }
   assert.equal(catalogMatches('lab','ray traced')[0].key,'learn-rt');
-  assert.equal(catalogMatches('lab','Dynamic weather')[0].key,'weather-rendering');
+  assert.equal(catalogMatches('lab','Dynamic weather').length,0);
+  assert.equal(catalogMatches('live','Dynamic weather')[0].key,'dynamic-weather');
   assert.equal(catalogMatches('launch','Team presets')[0].key,'loadouts');
   assert.equal(catalogMatches('live','Team presets')[0].key,'team-loadouts');
   assert.equal(catalogMatches('live','vietnamese voice')[0].key,'option:voice-vi');
@@ -52,7 +53,7 @@ test('a goal quotes every prerequisite and completes one explicit purchase at a 
   assert.ok(openFeatureLab());
   assert.ok(trackResearch(id));
   const goal=goalQuote(s,id);
-  assert.deepEqual(goal.budget.pathCosts.map(step=>step.cost),[5,40,13,18,23,31,36,41,50]);
+  assert.deepEqual(goal.budget.pathCosts.map(step=>step.cost),[3,8,13,21,26,31,40]);
   assert.equal(s.research.points,1000);
   assert.equal(learnGoalStep(id,id,10),false);
   for(const step of goal.budget.pathCosts){
@@ -78,7 +79,7 @@ test('a goal quotes every prerequisite and completes one explicit purchase at a 
 test('a stale recommendation never buys after a price change, another unlock, reservation or QA lock',t=>{
   const {s,plan}=draft(t);
   assert.ok(trackResearch('learn-uhd'));
-  assert.ok(unlockResearch(s,'events').ok);
+  assert.ok(unlockResearch(s,'learn-surround').ok);
   assert.equal(learnGoalStep('learn-uhd','learn-qhd',6),false);
   assert.ok(unlockResearch(s,'learn-qhd').ok);
   assert.equal(learnGoalStep('learn-uhd','learn-qhd',11),false);
@@ -97,13 +98,11 @@ test('a stale recommendation never buys after a price change, another unlock, re
   assert.ok(!featureCards().includes('data-goal-next'));
 });
 
-test('tier suggestions finish a partial set and multi-level goals include future price increases',t=>{
+test('tier suggestions finish a partial set without studio prerequisites',t=>{
   const {s}=draft(t);
-  assert.deepEqual(goalQuote(s,'release-polish-methods').budget.pathCosts.map(step=>step.cost),[40,70,100,135]);
-  assert.ok(unlockResearch(s,'release-polish-methods').ok);
-  assert.deepEqual(goalQuote(s,'release-polish-methods').budget.pathCosts.map(step=>step.cost),[70,100,135]);
+  assert.equal(goalQuote(s,'release-polish-methods'),null);
   const [a,b,c]=tiersFor('aspect-comm-3')[0].studies;
-  for(const id of ['events','feature-lab',b.id,a.id])assert.ok(unlockResearch(s,id).ok);
+  for(const id of [b.id,a.id])assert.ok(unlockResearch(s,id).ok);
   const best=nextStudy(s,featureResearchProgress(s),'comm');
   assert.equal(best.status.id,c.id);
   assert.match(best.reason,/Finishes this tier/);
@@ -124,7 +123,7 @@ test('launch and live previews include base cost and only the difference for rep
   assert.equal(trackResearch('events'),false);
   s.ph=3;
   s.research={points:500,earned:500,unlocked:{}};
-  for(const id of ['events','feature-lab','learn-qhd','learn-hdr','learn-fps90','learn-fsr','learn-uhd'])
+  for(const id of ['learn-qhd','learn-hdr','learn-fps90','learn-fsr','learn-uhd'])
     assert.ok(unlockResearch(s,id).ok);
   migrateExecutivePlanning(s);
   const {plan}=createUpdatePlan(s,'Colors','major','minor',21);
@@ -141,7 +140,6 @@ test('launch and live previews include base cost and only the difference for rep
 
 test('selection review respects the draft cap, removals, budget and closed phases',t=>{
   const {s,plan}=draft(t);
-  for(const id of ['events','feature-lab'])assert.ok(unlockResearch(s,id).ok);
   const before=s.cash;
   assert.ok(featureCards().includes('Best gain per WP'));
   plan.executive.directives.budget=1;
@@ -175,7 +173,7 @@ test('Tier I includes all launch starters exactly once without paid unlocks or R
     assert.equal(researchStatus(s,next.studies[0].id).available,false);
   }
   assert.deepEqual(s.research,before);
-  assert.equal(researchStatus(s,'events').cost,5);
+  assert.equal(researchStatus(s,'learn-hdr').cost,6);
 });
 
 test('confirming a study rechecks its quote, cancellation and stale clicks spend nothing',t=>{
@@ -190,15 +188,15 @@ test('confirming a study rechecks its quote, cancellation and stale clicks spend
   stale();
   assert.equal(s.research.points,1000);
   assert.ok(researchTopic(id));
-  assert.ok(unlockResearch(s,'events').ok);
+  assert.ok(unlockResearch(s,'learn-surround').ok);
   mc(0);
-  assert.equal(s.research.points,995);
+  assert.equal(s.research.points,997);
   assert.equal(s.research.unlocked[id],undefined);
   assert.ok(researchTopic(id));
   const confirm=runtime.MB[0];
   mc(0);
   confirm();
-  assert.equal(s.research.points,995-price-5);
+  assert.equal(s.research.points,997-price-5);
   assert.equal(s.research.unlocked[id],true);
   assert.equal(JSON.stringify(plan),before);
   assert.ok(researchTopic('learn-fsr'));
@@ -209,7 +207,6 @@ test('confirming a study rechecks its quote, cancellation and stale clicks spend
 
 test('a second action adds learned features once, with separate draft, production and in-game locks',t=>{
   const {s,plan}=draft(t);
-  for(const id of ['events','feature-lab'])assert.ok(unlockResearch(s,id).ok);
   const topic=tiersFor('aspect-gameplay-1')[0].studies[0];
   const key=productionKey(topic);
   const before=s.cash;
@@ -240,17 +237,18 @@ test('a second action adds learned features once, with separate draft, productio
   assert.equal(s.research.points,points);
 });
 
-test('technology and studio research use the same draft locks and never toggle off on a duplicate add',t=>{
+test('technology and tier studies use the same draft locks and never toggle off on a duplicate add',t=>{
   const {s,plan}=draft(t);
-  for(const id of ['events','feature-lab','learn-hdr','weather-rendering'])assert.ok(unlockResearch(s,id).ok);
+  s.launchFeatures=['tutorial'];
+  for(const id of ['learn-hdr','learn-battle-log'])assert.ok(unlockResearch(s,id).ok);
   const before=s.research.points;
-  for(const id of ['learn-hdr','weather-rendering']){
+  for(const id of ['learn-hdr','learn-battle-log']){
     assert.ok(addLearnedFeature(plan.id,id));
     assert.equal(addLearnedFeature(plan.id,id),false);
   }
   assert.deepEqual(plan.technologyPicks,['hdr']);
-  assert.deepEqual(plan.featurePicks,['graphics','dynamic-weather']);
+  assert.deepEqual(plan.featurePicks,['graphics','battle-log']);
   assert.match(featureCards(),/data-tech-option="hdr"[^>]*disabled[^>]*>.*?Added to update/);
-  assert.match(featureCards(),/data-pick-feature="dynamic-weather"[^>]*disabled>✓ Added to update/);
+  assert.match(featureCards(),/data-pick-feature="battle-log"[^>]*disabled>✓ Added to update/);
   assert.equal(s.research.points,before);
 });

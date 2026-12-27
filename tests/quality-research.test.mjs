@@ -5,7 +5,6 @@ import { runtime, wk } from '../src/state.js';
 import { commissionUpdate as rawCommissionUpdate, work } from '../src/simulation.js';
 import { currentStage } from '../src/development.js';
 import { stageCatalog, approveDesign } from '../src/design.js';
-import { unlockResearch } from '../src/research.js';
 import { saveReleasePlan as rawSaveReleasePlan, startReleaseQA, releaseReadiness, publishReleasePlan } from '../src/release-planning.js';
 import { finishReleaseQATest } from '../src/quality.js';
 import { load } from '../src/storage.js';
@@ -16,7 +15,7 @@ const saveReleasePlan = (...args) => savePlannedRelease(...args);
 test('research-adjusted bundled QA retains decimal scope and repair work through reload and publication', t => {
   const { state } = gameFixture(t);
   state.research.points = state.research.earned = 100;
-  for (const topic of ['production-tooling', 'qa-automation']) assert.equal(unlockResearch(state, topic).ok, true);
+  Object.assign(state.research.unlocked,{'production-tooling':true,'qa-automation':true}); // legacy save
   commissionUpdate('patch'); commissionUpdate('patch');
   const keys = ['u:1', 'u:2'];
   for (let cycle = 0; keys.some(key => !state.jobs[key].releaseReady) && cycle < 50; cycle++) {

@@ -21,8 +21,7 @@ export function studyRows(state,tiers,{allowed,production,retained,unlockPath,tr
     const previous=tiers[i-1];
     const gated=previous && !previous.complete;
     const locked=!live?'Research after launch':gated?'Finish '+tierName(previous):
-      !allowed && !complete?(studies[0].requires.includes('feature-lab') &&
-        !state.research?.unlocked?.['feature-lab']?'Requires Feature laboratory':'Planning closed'):'';
+      !allowed && !complete?'Planning closed':'';
     const learned=count+'/'+total+' learned';
     const status=complete?'✓ '+learned:locked?(lab || starters.length?learned+' · ':'')+locked:
       learned+(tiers[i+1]?' · Learn all to open '+tierName(tiers[i+1]):'');

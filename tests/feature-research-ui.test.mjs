@@ -33,7 +33,7 @@ function row(html,id) {
   return html.slice(at,html.indexOf('</article>',at));
 }
 
-test('buy each prerequisite from a grouped feature without leaving the plan or spending cash',t=>{
+test('Dynamic weather is directly selectable without any Studio research or RP',t=>{
   const {s,plan,html}=setup(t);
   const {cash}=s;
   const before=structuredClone(plan);
@@ -41,23 +41,12 @@ test('buy each prerequisite from a grouped feature without leaving the plan or s
   assert.match(html(),/data-live-feature="photo-mode"/);
   assert.doesNotMatch(html(),/data-feature-kind|data-feature-filter|feature-table/);
   assert.doesNotMatch(html(),/selectTab\('research'\)/);
-  for(const [id,cost] of [['events',5],['feature-lab',40],['learn-hdr',16],['weather-rendering',65]]){
-    const line=row(html(),'dynamic-weather');
-    assert.ok(line.includes("researchTopic('"+id+"')"),id);
-    assert.ok(line.includes(cost+' RP'));
-    assert.equal(canDevelopFeature(s,'dynamic-weather'),false);
-    const start=s.research.points;
-    assert.ok(researchTopic(id));
-    mc(0);
-    assert.equal(start-s.research.points,cost);
-    assert.deepEqual([runtime.tab,s.ui.liveTab,s.ui.featureArea],['live','features','art']);
-    assert.deepEqual(plan,before);
-    assert.equal(s.cash,cash);
-  }
-  assert.equal(s.research.points,374);
+  assert.ok(canDevelopFeature(s,'dynamic-weather'));
+  assert.doesNotMatch(row(html(),'dynamic-weather'),/researchTopic/);
   assert.match(row(html(),'dynamic-weather'),/data-pick-feature="dynamic-weather"/);
   assert.equal(researchTopic('weather-rendering'),false);
-  assert.equal(s.research.points,374);
+  assert.equal(s.research.points,500);
+  assert.deepEqual(plan,before);
   assert.equal(toggleLiveFeature(plan.id,'dynamic-weather'),true);
   assert.match(html(),/data-live-feature="photo-mode"/);
   assert.match(row(html(),'dynamic-weather'),/data-feature-state="selected"/);
@@ -67,7 +56,7 @@ test('buy each prerequisite from a grouped feature without leaving the plan or s
   const saved=parseGameSave(JSON.stringify(s));
   assert.equal(saved.updates[0].featureId,'dynamic-weather');
   assert.equal(saved.jobs['u:1'].stages[0].name,'Weather direction');
-  assert.equal(saved.research.unlocked['weather-rendering'],true);
+  assert.equal(saved.research.unlocked['weather-rendering'],undefined);
   assert.equal(saved.ui.featureArea,'art');
 });
 
@@ -88,7 +77,7 @@ test('every branch can be researched from Features and tier links keep the curre
   assert.equal(s.ui.featureResearchBranch,'sound');
   assert.equal(researchTopic('learn-surround'),true);
   mc(0);
-  assert.match(html(),/data-research-topic="learn-surround".*?5\.1 surround ✓.*?View in Features/);
+  assert.match(html(),/data-research-topic="learn-surround".*?5\.1 surround ✓.*?data-add-study="learn-surround"/);
   assert.equal(s.ui.liveTab,'features');
   assert.equal(s.ui.featureArea,'audio');
   assert.equal(s.research.points,497);
@@ -105,10 +94,9 @@ test('the catalog shows only spendable RP and respects the other game’s alloca
   selectLiveTab('features');
   assert.equal(projectResearch(s),4);
   assert.match(featureCards(),/4 RP available/);
-  const line=row(featureCards(),'tag-combos');
-  assert.match(line,/Need 1 more RP/);
-  assert.match(line,/data-research-step="events"[^>]*disabled/);
-  assert.equal(researchTopic('events'),false);
+  assert.doesNotMatch(row(featureCards(),'tag-combos'),/data-research-step/);
+  assert.equal(researchTopic('learn-hdr'),false);
+  assert.match(runtime.S.ui.researchError,/reservation/);
   assert.equal(s.research.points,500);
   assert.equal(s.studioResources[2].research,496);
   data[2].research=485;

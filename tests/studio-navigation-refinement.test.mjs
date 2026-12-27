@@ -73,19 +73,17 @@ test('Office and game switch stay separate while a release is active',t=>{
   assert.doesNotMatch(nav,/Overview & tools|>Views</);
 });
 
-test('Roster, Events and End-game open the specific study and show a path through prerequisites',t=>{
+test('live departments never link to retired studies',t=>{
   const {state,fields}=gameFixture(t);
   assert.ok(createUpdatePlan(state,'Moonrise','major','minor',20).ok);
   const before=structuredClone(state.research);
   for(const [tab,id] of [['roster','roster-expansion'],['events','events'],['endgame','endgame-operations']]){
     selectLiveTab(tab);
-    assert.ok(fields.get('#main').innerHTML.includes("openReleaseResearch('"+id+"')"),tab);
-    assert.equal(openReleaseResearch(id),true);
-    assert.ok(fields.get('#main').innerHTML.includes('data-research-topic="'+id+'"'));
+    assert.ok(!fields.get('#main').innerHTML.includes("openReleaseResearch('"+id+"')"),tab);
+    assert.equal(openReleaseResearch(id),false);
     assert.deepEqual(state.research,before);
   }
-  openReleaseResearch('feature-lab');
-  assert.match(fields.get('#main').innerHTML,/data-research-topic="feature-lab"[\s\S]*openReleaseResearch\('events'\)/);
+  assert.equal(openReleaseResearch('feature-lab'),false);
 });
 
 test('a required decision stays visible on Settings and duplicate navigation disappears at the destination',t=>{

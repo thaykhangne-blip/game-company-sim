@@ -9,13 +9,13 @@ import { canConfigureRoster } from './roster-production.js';
 import { gameConceptStatus } from './game-concept.js';
 import { launchProduction, launchEvents } from './launch-workflow.js';
 import { launchRosterNeedsAttention } from './launch-roster.js';
+import { launchStandardBannerStatus } from './banners.js';
 import { postProductionAttention } from './post-production-attention.js';
 import { isExecutiveAuthorized } from './executive-planning.js';
 import { pendingDesignTabs } from './navigation.js';
 import { majorPackageDecision, packageGaps, flagshipPackageStatus } from './release-scope.js';
 import { hasPackagedScope, availableReleaseContent, releaseReadiness } from './release-planning.js';
 import { pendingLiveDesign, unpackagedReleaseContent } from './pending-decision.js';
-import { canDevelopLive, requiredResearch } from './research.js';
 import { watchPlanningNeeded, videoForPlan } from './watch-model.js';
 import { livestreamQuote } from './release-livestream.js';
 
@@ -86,8 +86,13 @@ export function launchAction(state,quote,missingStaff) {
       return action(3,launchEvents(state).missing?'Review event shortfall':'Start Release QA','toPost()','qa',true);
     return focus(2,'Review progress','production');
   }
-  if(!state.qa)return pendingDesignTabs(state).qa ? launchDesignAction(state,'qa') :
-    action(3,'Review QA','openReadinessQA()','qa');
+  if(!state.qa){
+    if(pendingDesignTabs(state).qa)return launchDesignAction(state,'qa');
+    const standard=launchStandardBannerStatus(state);
+    if(!standard.launchWeek)return focus(4,'Set launch week','date',true);
+    if(!standard.count)return launch(4,'Set up banners','banners',true);
+    return action(3,'Review QA','openReadinessQA()','qa');
+  }
   const attention=postProductionAttention(state);
   if(attention.roster)return launch(4,'Complete roster','roster',true);
   if(state.mk==null)return launch(4,'Choose campaign','marketing',true);
@@ -117,16 +122,7 @@ function canAttach(state,plan,row,content) {
   }
   return row.tab==='features' && content.type==='feature' || row.tab==='cosmetics' && content.type==='cosmetic';
 }
-function requirementAction(state,row) {
-  const research = row.tab==='events' && !canDevelopLive(state,'event') ? 'Research events' :
-    row.tab==='roster' && !canDevelopLive(state,'roster') ? 'Research roster expansion' :
-    row.tab==='roster' && !canDevelopLive(state,'signature') ? 'Research signature weapons' :
-    row.tab==='cosmetics' && !canDevelopLive(state,'cosmetic') ? 'Research cosmetic design' : '';
-  if (research) {
-    const topic=requiredResearch(row.tab==='events'?'event':row.tab==='cosmetics'?'cosmetic':
-      canDevelopLive(state,'roster')?'signature':'roster');
-    return {...action(1,research,"openReleaseResearch('"+topic+"')",row.tab,true),research:true};
-  }
+function requirementAction(row) {
   return live(1,requirementLabels[row.key] || 'Complete package',row.tab,true);
 }
 
@@ -136,8 +132,8 @@ export function outstandingWork(state,plan,r) {
   return packageGaps(plan,r).map(row=>{
     const attach=available.some(item=>canAttach(state,plan,row,item));
     const next=attach ? action(1,'Edit package','openReleasePlanEditor('+plan.id+')','package',true) :
-      requirementAction(state,row);
-    const hint=attach?'Edit package':next.research?'Research':'';
+      requirementAction(row);
+    const hint=attach?'Edit package':'';
     return {...row,next,hint};
   });
 }
@@ -145,7 +141,7 @@ export function outstandingWork(state,plan,r) {
 export function updateAction(state,plan,r,board,proposal,work=outstandingWork(state,plan,r)){
   const id=plan.id,hotfix=plan.updateKind==='hotfix';
   const edit=()=>action(1,'Complete package','openReleasePlanEditor('+id+')','package',true);
-  const resolve=row=>work.find(item=>item.key===row.key)?.next || requirementAction(state,row);
+  const resolve=row=>work.find(item=>item.key===row.key)?.next || requirementAction(row);
   const flagship=()=>resolve({key:'flagshipEvents',tab:'events'});
   if(!isExecutiveAuthorized(state,plan)){
     if(proposal?.error && plan.featurePicks?.length)return live(1,'Review selections','features',true);

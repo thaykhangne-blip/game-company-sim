@@ -2,11 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { RESEARCH, migrateResearchState, canDevelopLive } from '../src/research.js';
 import { RELEASE_REWARDS } from '../src/releases.js';
-import { RESEARCH_BRANCHES, ADVANCED_RESEARCH, ADVANCED_FEATURES, researchProductionModifiers,
+import { RESEARCH_BRANCHES, ADVANCED_FEATURES, researchProductionModifiers,
   requiredFeatureResearch, researchBranch, researchUnlockBudget } from '../src/research-progression.js';
 
-const advancedIds = new Set(ADVANCED_RESEARCH.map(topic => topic.id));
-const catalog = [...RESEARCH.filter(topic => !advancedIds.has(topic.id)), ...ADVANCED_RESEARCH];
+const catalog=RESEARCH;
 const stateOf = (ids = [], points = 0, ph = 3) => ({ ph, research: {
   points, earned: points, unlocked: Object.fromEntries(ids.map(id => [id, true])) } });
 const allIds = () => catalog.map(topic => topic.id);
@@ -17,43 +16,20 @@ function freezeDeep(value) {
   return value;
 }
 
-test('22 advanced technologies form prerequisite branches with ten distinct feature pipelines', () => {
-  assert.equal(ADVANCED_RESEARCH.length, 22);
-  assert.equal(ADVANCED_FEATURES.length, 10);
-  assert.equal(RESEARCH_BRANCHES.length, 14);
-  for (const id of ['graphics','sound','languages']) {
-    const topics=RESEARCH_BRANCHES.find(branch=>branch.id===id).topics.map(key=>RESEARCH.find(t=>t.id===key));
-    for(const tier of [1,2,3])assert.ok(topics.filter(topic=>topic.tier===tier).length>=3);
+test('only tier studies are purchasable and none depend on Studio research',()=>{
+  const covered=RESEARCH_BRANCHES.flatMap(b=>b.topics);
+  assert.deepEqual(covered.sort(),allIds().sort());
+  for(const study of RESEARCH){
+    const previous=RESEARCH.filter(t=>t.track===study.track && t.tier===study.tier-1);
+    assert.ok(study.track && [1,2,3].includes(study.tier));
+    assert.deepEqual(study.requires,previous.map(t=>t.id));
+    assert.equal(researchBranch(study.id).id,study.branch);
   }
-  assert.equal(new Set(allIds()).size, catalog.length);
-  for (const topic of catalog) {
-    const branch = researchBranch(topic.id);
-    assert.ok(branch, topic.id + ' has a displayed branch');
-    if (advancedIds.has(topic.id)) {
-      assert.equal(topic.branch, branch.id);
-      assert.ok(topic.cost >= 35 && topic.cost <= 100);
-      assert.ok(topic.effectDescription.length > 20);
-    }
-    const budget = researchUnlockBudget(stateOf(), topic.id, catalog);
-    assert.equal(budget.ok, true, budget.reason);
-    assert.equal(budget.path.at(-1), topic.id);
-    for (const id of budget.path) {
-      const entry = catalog.find(topic => topic.id === id);
-      for (const required of entry.requires) assert.ok(budget.path.indexOf(required) < budget.path.indexOf(id));
-    }
+  assert.equal(new Set(ADVANCED_FEATURES.map(f=>f.id)).size,10);
+  for(const feature of ADVANCED_FEATURES){
+    assert.equal(requiredFeatureResearch(feature.id),null);
+    assert.equal(feature.stages.reduce((n,stage)=>n+stage[2],0),100);
   }
-  for (const feature of ADVANCED_FEATURES) {
-    const topic = ADVANCED_RESEARCH.find(topic => topic.featureId === feature.id);
-    assert.ok(topic);
-    assert.equal(requiredFeatureResearch(feature.id), topic.id);
-    assert.deepEqual(feature.requires, ['feature-lab', topic.id]);
-    assert.equal(feature.stages.length, 4);
-    assert.equal(feature.stages.reduce((sum, [, , weight]) => sum + weight, 0), 100);
-    assert.ok(feature.stages.every(([name, role, weight]) => name && ['des', 'art', 'eng', 'cm'].includes(role) && weight > 0));
-  }
-  assert.equal(requiredFeatureResearch('team-loadouts'), null, 'original feature access stays with feature-lab');
-  assert.equal(requiredFeatureResearch('unknown'), null);
-  assert.equal(researchBranch('unknown'), null);
 });
 
 test('production benefits are bounded, scoped and compositional without modifying saved jobs', () => {
@@ -103,7 +79,7 @@ test('each benefit applies only to its own scope and returned descriptions match
   for (const [id, kind, work, cost] of single) {
     const effects = researchProductionModifiers(stateOf([id]), kind);
     assert.equal(effects.workMultiplier, work); assert.equal(effects.costMultiplier, cost);
-    assert.deepEqual(effects.descriptions, [ADVANCED_RESEARCH.find(topic => topic.id === id).effectDescription]);
+    assert.ok(effects.descriptions[0].length>0);
     assert.deepEqual(effects.sources, [id]);
   }
   assert.equal(researchProductionModifiers(stateOf(['roster-tooling']), 'patch').workMultiplier, 1);
@@ -112,26 +88,17 @@ test('each benefit applies only to its own scope and returned descriptions match
   assert.equal(researchProductionModifiers(stateOf(['production-tooling']), 'release-qa').workMultiplier, 1);
 });
 
-test('budget includes unique remaining prerequisites in purchase order and counts existing unlocks once', () => {
-  const state = stateOf([], 40);
-  const budget = researchUnlockBudget(state, 'character-bonds', catalog);
-  assert.deepEqual(budget.path, ['roster-expansion', 'production-tooling', 'roster-tooling', 'events', 'feature-lab', 'character-bonds']);
-  assert.deepEqual(budget.pathCosts.map(row=>row.cost), [5,40,55,20,55,75]);
-  assert.equal(budget.totalCost, 250);
-  assert.equal(budget.prerequisiteCost, 175);
-  assert.equal(budget.shortfall, 210);
-  assert.equal(budget.affordable, false);
-  const existing = stateOf(['roster-expansion', 'production-tooling', 'events', 'feature-lab'], 140);
-  const remaining = researchUnlockBudget(existing, 'character-bonds', catalog);
-  assert.deepEqual(remaining.path, ['roster-tooling', 'character-bonds']);
-  assert.deepEqual(remaining.pathCosts.map(row=>row.cost), [65,75]);
-  assert.equal(remaining.totalCost, 140);
-  assert.equal(remaining.shortfall, 0);
-  assert.equal(remaining.affordable, true);
-  assert.deepEqual(remaining.missing, ['roster-tooling']);
-  const done = researchUnlockBudget(stateOf(['character-bonds']), 'character-bonds', catalog);
-  assert.equal(done.unlocked, true); assert.deepEqual(done.path, []);
-  assert.equal(done.totalCost, 0); assert.equal(done.affordable, false);
+test('budget counts each earlier feature once, skips owned studies and respects reservations',()=>{
+  const s=stateOf(['learn-qhd'],200);
+  const before=JSON.stringify(s);
+  const quote=researchUnlockBudget(s,'learn-uhd',catalog);
+  assert.ok(quote.ok && quote.affordable);
+  assert.deepEqual(quote.path,['learn-fps90','learn-hdr','learn-fsr','learn-uhd']);
+  assert.deepEqual(quote.pathCosts.map(t=>t.cost),[11,16,21,32]);
+  assert.equal(quote.totalCost,80);
+  assert.equal(quote.prerequisiteCost,48);
+  assert.equal(JSON.stringify(s),before);
+  assert.equal(researchUnlockBudget(s,'learn-qhd',catalog).totalCost,0);
 });
 
 test('budget rejects invalid or cyclic catalogs without throwing, spending or changing unlocks', () => {
@@ -148,17 +115,17 @@ test('budget rejects invalid or cyclic catalogs without throwing, spending or ch
 
 test('sustained paths use existing release income and never gate free research access to patches', () => {
   const state = stateOf([], RELEASE_REWARDS.launch);
-  assert.equal(researchUnlockBudget(state, 'production-tooling', catalog).affordable, true);
-  for (const feature of ADVANCED_FEATURES) {
-    const budget = researchUnlockBudget(state, feature.research, catalog);
+  assert.equal(researchUnlockBudget(state,'learn-rt',catalog).affordable,false);
+  for (const feature of catalog.filter(t=>t.tier===3)) {
+    const budget = researchUnlockBudget(state, feature.id, catalog);
     assert.ok(budget.shortfall > 0, 'advanced content spans more than the initial launch allowance');
     const patches = Math.ceil(budget.shortfall / RELEASE_REWARDS.patch);
     const funded = stateOf([], state.research.points + patches * RELEASE_REWARDS.patch);
-    assert.equal(researchUnlockBudget(funded, feature.research, catalog).affordable, true);
+    assert.equal(researchUnlockBudget(funded,feature.id,catalog).affordable,true);
     assert.equal(canDevelopLive(state, 'patch'), true);
     assert.equal(canDevelopLive(state, 'improvement'), false);
   }
-  assert.equal(researchUnlockBudget(stateOf([], 999, 2), 'production-tooling', catalog).affordable, false);
+  assert.equal(researchUnlockBudget(stateOf([],999,2),'learn-hdr',catalog).affordable,false);
 });
 
 test('research migration preserves old balances and unlocks without granting new topics or replaying effects', () => {
@@ -167,13 +134,13 @@ test('research migration preserves old balances and unlocks without granting new
   state.research.legacyStarterGranted = true;
   const before = JSON.stringify(state);
   migrateResearchState(state);
-  assert.deepEqual(state.research,{...JSON.parse(before).research,upgradesCompleted:2});
+  assert.deepEqual(state.research,{...JSON.parse(before).research,upgradesCompleted:0});
   const migrated=JSON.stringify(state);
   migrateResearchState(state);
   assert.equal(JSON.stringify(state),migrated);
   assert.equal(researchProductionModifiers(state, 'event').workMultiplier, 1);
   assert.equal(researchProductionModifiers(state, 'event').costMultiplier, 1);
-  assert.ok(ADVANCED_RESEARCH.every(topic => state.research.unlocked[topic.id] !== true));
+  assert.ok(RESEARCH.every(topic => state.research.unlocked[topic.id] !== true));
   state.research.unlocked['production-tooling'] = true;
   state.research.upgradesCompleted++;
   const restored = JSON.parse(JSON.stringify(state)); migrateResearchState(restored);

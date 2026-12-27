@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   RESEARCH, migrateResearchState, researchStatus, unlockResearch,
-  canDevelopLive, requiredResearch
+  canDevelopLive
 } from '../src/research.js';
 import {
   RELEASE_REWARDS, migrateReleaseState, recordRelease, initialLaunchRelease,
@@ -16,7 +16,7 @@ function live(overrides = {}) {
     releaseVersion: 1, ...overrides };
 }
 
-test('research preserves launch production and gates each live development category', () => {
+test('launch production is preserved and all core live categories open at release', () => {
   const state = live();
   for (const ph of [1, 2]) {
     state.ph = ph;
@@ -27,11 +27,9 @@ test('research preserves launch production and gates each live development categ
   state.ph = 3;
   assert.equal(canDevelopLive(state, 'patch'), true);
   assert.equal(canDevelopLive(state, 'improvement'), false);
-  for (const kind of ['character', 'weapon', 'event', 'chapter', 'feature', 'signature', 'cosmetic', 'endgame', 'unknown']) {
-    assert.equal(canDevelopLive(state, kind), false);
-  }
-  assert.equal(requiredResearch('character'), 'roster-expansion');
-  assert.equal(requiredResearch('patch'), null);
+  for (const kind of ['character','weapon','roster','signature','event','chapter','feature','cosmetic','endgame'])
+    assert.ok(canDevelopLive(state,kind));
+  assert.equal(canDevelopLive(state,'unknown'),false);
   const snapshot = JSON.stringify(state);
   researchStatus(state, 'feature-lab');
   assert.equal(JSON.stringify(state), snapshot, 'drawing research status does not modify the save');
@@ -39,22 +37,19 @@ test('research preserves launch production and gates each live development categ
 
 test('research spends once, validates prerequisites and never overdrafts', () => {
   const state = live({ research: { points: 60, earned: 60, unlocked: {} } });
-  assert.deepEqual(researchStatus(state, 'feature-lab').missing, ['events']);
-  assert.equal(unlockResearch(state, 'feature-lab').ok, false);
-  assert.equal(state.research.points, 60);
-  assert.equal(unlockResearch(state, 'events').ok, true);
-  assert.equal(state.research.points, 55);
-  assert.equal(unlockResearch(state, 'feature-lab').ok, true);
-  assert.equal(state.research.points, 15);
-  assert.equal(unlockResearch(state, 'feature-lab').ok, false);
-  assert.equal(unlockResearch(state, 'world-expansion').ok, false);
-  assert.equal(unlockResearch(state, 'unknown').ok, false);
-  assert.equal(state.research.points, 15);
-  assert.equal(unlockResearch(state, 'roster-expansion').ok, true);
-  assert.equal(state.research.points, 0);
+  assert.deepEqual(researchStatus(state,'learn-uhd').missing,['learn-qhd','learn-fps90','learn-hdr','learn-fsr']);
+  assert.equal(unlockResearch(state,'learn-uhd').ok,false);
+  for(const id of ['learn-qhd','learn-fps90','learn-hdr','learn-fsr']) {
+    assert.ok(unlockResearch(state,id).ok);
+    assert.equal(unlockResearch(state,id).ok,false);
+  }
+  assert.deepEqual(researchStatus(state,'learn-uhd').missing,[]);
+  assert.equal(unlockResearch(state,'learn-uhd').ok,false);
+  assert.equal(unlockResearch(state,'events').ok,false);
+  assert.equal(state.research.points,6);
   assert.equal(state.research.earned, 60);
   for (const kind of ['event', 'feature', 'character', 'weapon']) assert.equal(canDevelopLive(state, kind), true);
-  assert.equal(canDevelopLive(state, 'chapter'), false);
+  assert.equal(canDevelopLive(state, 'chapter'), true);
 });
 
 test('a new launch awards 40 points once with its first release and review', () => {
@@ -99,16 +94,16 @@ test('post-launch work earns its own reward and advances recorded versions only 
 test('release and spending idempotence survive serialization and reload', () => {
   const state = live();
   initialLaunchRelease(state);
-  unlockResearch(state, 'events');
+  unlockResearch(state, 'learn-hdr');
   recordRelease(state, { key: 'update:1', type: 'event' });
   const restored = JSON.parse(JSON.stringify(state));
   migrateReleaseState(restored);
   const snapshot = JSON.stringify(restored);
   assert.equal(recordRelease(restored, { key: 'update:1', type: 'event' }), null);
-  assert.equal(unlockResearch(restored, 'events').ok, false);
+  assert.equal(unlockResearch(restored, 'learn-hdr').ok, false);
   assert.equal(initialLaunchRelease(restored), null);
   assert.equal(JSON.stringify(restored), snapshot);
-  assert.equal(restored.research.points, 53);
+  assert.equal(restored.research.points,52);
 });
 
 test('reviews retain version/day snapshots and allow only one weekly review per version', () => {
@@ -160,15 +155,15 @@ test('legacy live saves receive one starter allowance and historical updates wit
   assert.equal(state.reviews.length, 0);
   assert.deepEqual(state.jobs, { 'u:3': { progress: 12 } });
   assert.deepEqual(state.customField, { preserved: true });
-  unlockResearch(state, 'events');
+  unlockResearch(state, 'learn-hdr');
   const restored = JSON.parse(JSON.stringify(state));
   migrateReleaseState(restored);
   migrateReleaseState(restored);
-  assert.equal(restored.research.points, 35);
+  assert.equal(restored.research.points,34);
   assert.equal(restored.releases.length, 3);
   assert.equal(recordRelease(restored, { key: 'update:2', type: 'event' }), null);
   assert.equal(recordRelease(restored, { key: 'update:3', type: 'chapter' }).researchPoints, 25);
-  assert.equal(restored.research.points, 60);
+  assert.equal(restored.research.points,59);
 });
 
 test('prelaunch migration does not grant points or record a release prematurely', () => {
@@ -200,10 +195,25 @@ test('malformed optional counters and containers normalize without losing unrela
   assert.equal(initialLaunchRelease(state).id, 1);
   assert.deepEqual(state.reviews.map(review => review.id), [3, 2, 1],
     'new releases generate three distinct saved player reviews');
-  const other = live({ research: { points: 25, earned: 10, unlocked: { events: 'true', extra: true } } });
+  const other = live({ research: { points:25,earned:10,unlocked:{'learn-hdr':'true',extra:true} } });
   migrateResearchState(other);
   assert.equal(other.research.earned, 25);
-  assert.equal(other.research.unlocked.events, false);
+  assert.equal(other.research.unlocked['learn-hdr'],false);
   assert.equal(other.research.unlocked.extra, true);
-  assert.equal(RESEARCH.length, 341);
+  assert.ok(RESEARCH.length && RESEARCH.every(t=>t.track && t.id.startsWith('learn-')));
+});
+
+test('signature pairing is built in and legacy ownership migrates without another charge', () => {
+  const state=live({research:{points:20,earned:35,upgradesCompleted:2,
+    unlocked:{'roster-expansion':true,'signature-weapons':true}}});
+  for (const ph of [0,1,2,3]) assert.equal(canDevelopLive({...state,ph},'signature'),true);
+  assert.equal(RESEARCH.some(t=>t.id==='signature-weapons'),false);
+  assert.equal(unlockResearch(state,'signature-weapons').ok,false);
+  migrateResearchState(state);
+  const after=structuredClone(state.research);
+  assert.deepEqual(after,{points:20,earned:35,upgradesCompleted:2,unlocked:{'roster-expansion':true}});
+  migrateResearchState(state);
+  assert.deepEqual(state.research,after);
+  assert.equal(canDevelopLive(state,'cosmetic'),true);
+  assert.equal(canDevelopLive(state,'signature'),true);
 });

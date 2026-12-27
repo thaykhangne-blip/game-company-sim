@@ -3,10 +3,8 @@ import { aspectFeature, aspectTracks, aspectSelections, aspectPrice, aspectScore
 import { featurePanelSummary, aspectIcons } from './feature-area-ui.js';
 import { developmentCost } from './development-costs.js';
 import { liveFeatureQuote, qualityFeatures } from './live-feature-plan.js';
-import { canDevelopLive } from './research.js';
 import { tierProgress, tierName } from './technology-research.js';
 import { tierBadge, studyRows } from './feature-tier-ui.js';
-import { researchStep } from './feature-research-ui.js';
 import { esc, $f } from './utils.js';
 
 const points=value=>Number(value.toFixed(2)).toString();
@@ -25,8 +23,6 @@ export function aspectPanels(state,group,context){
   const pending=live?qualityFeatures(state,plan,true).filter(item=>item.group===group && !selected.has(item.id)):[];
   const score=aspectScore(base,[...pending,...choices]);
   const studying=live && (editing || !plan);
-  const lab=live && canDevelopLive(state,'feature');
-  const research=studying && !lab?researchStep(state,'feature-lab'):null;
   const capped=score>=5;
   const technology=panels[group]||'';
   // Rank only choices that can actually be added now. Use the incremental
@@ -52,15 +48,15 @@ export function aspectPanels(state,group,context){
       const shipped=history?.shipped.has(id);
       if(!live && !editing && !picked)return '';
       if(existing)return orderCards(context,item);
-      const liveState=shipped?'shipped':picked?'selected':lab?'available':'locked';
-      const enabled=editing && !shipped && (!live || lab && !full && !picked);
+      const liveState=shipped?'shipped':picked?'selected':'available';
+      const enabled=editing && !shipped && (!live || !full && !picked);
       const attr=live?'data-pick-feature':'data-feature';
       const action=live?"toggleLiveFeature("+plan?.id+",'"+id+"')":"toggleLaunchFeature('"+id+"')";
       // Picked cards show their share of the approved total in selection
       // order. Unpicked cards preview the next addition to this area.
       const count=picked?choices.indexOf(item):choices.length;
       let detail=shipped?'In game':
-        research?'Requires Feature laboratory':full && !picked?'All slots filled':!editing?(live?'Planning closed':'Included at launch'):'';
+        full && !picked?'All slots filled':!editing?(live?'Planning closed':'Included at launch'):'';
       if(!detail){
         const price=live?liveFeatureQuote(state,item,count):aspectPrice(item,count);
         const cost=live?price.cost:developmentCost(state,price.cost);
@@ -85,7 +81,7 @@ export function aspectPanels(state,group,context){
     };
     const retainedLaunch=chosen.some(item=>item.researchTier);
     const render=topic=>card(aspectFeature(topic.features[0]));
-    const sets=live || editing && retainedLaunch?studyRows(state,tiers,{allowed:studying && lab,tracking:studying,
+    const sets=live || editing && retainedLaunch?studyRows(state,tiers,{allowed:studying,tracking:studying,
       production:render,retained:topic=>included.some(item=>item.id===topic.features[0])}):
       '<section class="study-tier" data-tier-level="1"><div class="tier-heading"><strong>Tier I</strong>'+
       '<span>Available at launch</span></div><div class="tech-options">'+
@@ -113,7 +109,7 @@ export function aspectPanels(state,group,context){
     (live && score!==(state.q?.[group]||0)?qualityText(state.q?.[group]||0)+' → ':'')+
     qualityText(score)+' / 5</b></div>'+
     '<div class="aspect-meter" aria-hidden="true"><i style="width:'+score*20+'%"></i></div>'+
-    (research?'<div class="workspace-actions"><small>'+esc(research.label)+'</small>'+research.button+'</div>':
+    (
     editing?'<small class="mu">'+(live?'Before release maintenance. ':'')+
       (tip||'Each extra feature takes more work and costs more. Gains taper near 5.')+'</small>':'')+
     technology+groups+'</div>';

@@ -50,15 +50,14 @@ test('each launch group has three Tier I starters and three sets of three live-o
   assert.equal(state.research.points,1000);
 });
 
-test('the laboratory and group tiers gate player and manager choices independently',t=>{
+test('only feature tiers gate player and manager choices',t=>{
   const {state,plan}=draft(t);
   const [first,second,third]=tiersFor(aspectGroups[0].path);
   const cash=state.cash,points=state.research.points;
   const budget=researchUnlockBudget(state,third.studies[0].id,RESEARCH);
-  assert.deepEqual(budget.path,['events','feature-lab',...[first,second].flatMap(t=>t.studies.map(s=>s.id)),third.studies[0].id]);
-  assert.deepEqual(budget.pathCosts.map(step=>step.cost),[5,40,13,18,23,31,36,41,50]);
-  assert.ok(!unlockResearch(state,first.studies[0].id).ok);
-  for(const id of ['events','feature-lab'])assert.ok(unlockResearch(state,id).ok);
+  assert.deepEqual(budget.path,[...[first,second].flatMap(t=>t.studies.map(s=>s.id)),third.studies[0].id]);
+  assert.deepEqual(budget.pathCosts.map(step=>step.cost),[3,8,13,21,26,31,40]);
+  assert.ok(researchStatus(state,first.studies[0].id).available);
   assert.equal(availableManagerFeatures(state,plan).filter(item=>item.aspectTrack).length,90);
   assert.equal((featureCards().match(/data-research-tech="learn-aspect-/g)||[]).length,90);
   for(const item of aspectFeatures.filter(item=>item.researchTier)){
@@ -118,7 +117,7 @@ test('legacy launch and update drafts keep prior choices until removed without u
 test('selected Tier I cards show the same cost as the draft without duplicate controls',t=>{
   const {state,plan}=draft(t);
   const [one,two]=aspectGroups[0].features.slice(3);
-  for(const id of ['events','feature-lab',featureTopic(one.id).id,featureTopic(two.id).id])
+  for(const id of [featureTopic(one.id).id,featureTopic(two.id).id])
     assert.ok(unlockResearch(state,id).ok);
   for(const item of [one,two])assert.ok(toggleFeaturePick(state,plan,item.id).ok);
   const html=featureCards();

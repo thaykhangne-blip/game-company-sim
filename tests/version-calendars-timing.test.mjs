@@ -67,7 +67,8 @@ test('Events is scoped to the current version; previously published commissions 
   assert.doesNotMatch(earlier, /Next Festival|Previous unfinished event/);
   assert.doesNotMatch(earlier, /event-calendar-place|Event to place|event-unschedule/);
   const version = eventCalendarScreen(state);
-  assert.match(version, /Next Festival/);
+  assert.doesNotMatch(version, /Next Festival/);
+  assert.match(eventCalendarScreen(state,'schedule'),/Next Festival/);
   assert.doesNotMatch(version, /Previous Festival|Previous unfinished event/);
   assert.equal(setEventWeek(state,2,now+5).ok,false);
   assert.equal(setEventWeek(state,2,now+6).ok,true);
@@ -100,4 +101,26 @@ test('Banners displays only the active version while Overview keeps existing liv
   state.ui.liveTab = 'overview';
   const overview = liveOverviewCalendar(state);
   assert.match(overview, /Old Banner/);
+});
+
+test('past events use actual run dates and exclude unfinished and still active content',t=>{
+  const {state}=gameFixture(t,3);
+  const now=gameWeek(state);
+  state.launchPublishedWeek=now-7;
+  state.releasePlans=[{id:1,status:'published',name:'First update',publishedWeek:now-3,contentKeys:['u:2','u:3','u:4']}];
+  state.updates=[
+    {id:1,type:'event',name:'First <login>',launchEvent:true,done:true,eventStartWeek:now-7,completed:now-6},
+    {id:2,type:'event',name:'Festival',done:true,eventStartWeek:now-4},
+    {id:3,type:'event',name:'Unfinished',done:false,eventStartWeek:now-3},
+    {id:4,type:'event',name:'Current run',done:true,eventStartWeek:now-1}
+  ];
+  const before=JSON.stringify(state);
+  const html=eventWorkspace(state);
+  const past=html.split('Past events')[1];
+  assert.match(past,/2 finished/);
+  assert.match(past,/Festival.*First &lt;login&gt;/);
+  assert.ok(past.includes('Weeks '+(now-6)+'–'+(now-5)));
+  assert.doesNotMatch(past,/Unfinished|Current run|onclick=|draggable=/);
+  assert.match(html,/Current run/);
+  assert.equal(JSON.stringify(state),before);
 });

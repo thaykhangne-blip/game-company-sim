@@ -15,7 +15,8 @@ import { rosterImpact } from './roster-production.js';
 import { news } from './simulation.js';
 import { releaseReadiness, setReleaseBannerLinked } from './release-planning.js';
 import { selectDevelopmentTab, selectLiveTab } from './navigation.js';
-import { modal, mc, mclose, R, hud } from './ui.js';
+import { bindStudioDialog } from './studio-dialog.js';
+import { modal, mclose, R, hud } from './ui.js';
 import { schedulePage } from './schedule-calendar.js';
 import { bannerCalendarPlan, bannerTimeline, TIMELINE_WEEKS } from './banner-calendar.js';
 import { characterBannerTierBadge, characterBannerTierLabel, characterBannerTier } from './character-banner-tier.js';
@@ -602,21 +603,6 @@ function bannerScreen() {
     bannerCalendarScreen(state, undefined, bannerCalendarScope(state));
 }
 
-function bindBannerDialog(cancelIndex = 0) {
-  if (guidedStudio(runtime.S)) return;
-  const dialog = $('#md [role="dialog"]');
-  if (!dialog?.querySelector) return;
-  const title = dialog.querySelector('h2');
-  title.tabIndex = -1;
-  title.focus({preventScroll:true});
-  dialog.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && !event.defaultPrevented) {
-      event.preventDefault();
-      mc(cancelIndex);
-    }
-  });
-}
-
 function openBannerCreate() {
   const state = runtime.S, planning = bannerPlanningStatus(state);
   if (planning.editable) return openBannerDraftEditor(state.ph === 2 ? 'standard' : 'limited');
@@ -624,7 +610,7 @@ function openBannerCreate() {
     ['Open Release Planner', () => { if (state.ph === 2) selectDevelopmentTab('overview'); else selectLiveTab('releases'); }],
     ['Close', () => {}]
   ]);
-  bindBannerDialog(1);
+  bindStudioDialog(1);
 }
 
 function launchBannerCheck(state, planning) {
@@ -662,8 +648,8 @@ const inSchedule = () => runtime.modalOpen && runtime.MB[0] === closeSchedule;
 
 function openBannerSchedule() {
   modal('Schedule banners', '<div id="banner-schedule-content">' + bannerScheduleContent() + '</div>',
-    [['Done', closeSchedule]], 'banner-schedule-dialog');
-  bindBannerDialog();
+    [['Done', closeSchedule]], 'studio-dialog banner-schedule-dialog');
+  bindStudioDialog();
 }
 
 function refreshBannerStudio() {
@@ -710,8 +696,8 @@ function closeReruns() {
   $('#banner-studio [onclick="openBannerReruns()"]')?.focus?.();
 }
 function openBannerReruns() {
-  modal('Rerun banners', bannerRerunContent(), [['Close', closeReruns]], 'banner-rerun-dialog');
-  bindBannerDialog();
+  modal('Rerun banners', bannerRerunContent(), [['Close', closeReruns]], 'studio-dialog banner-rerun-dialog');
+  bindStudioDialog();
 }
 
 function editorError(message) {
@@ -918,7 +904,7 @@ function openBannerEditor(id = null, kind = 'standard', requestedItemId = null, 
     if (runtime.S === state) back?.();
   }]], 'design-dialog config-dialog banner-editor-dialog');
   refreshBannerEditor(session.token);
-  bindBannerDialog(1);
+  bindStudioDialog(1);
   // The pool is re-rendered when changing banner type. Keep the handler
   // on the stable parent, and preserve any individually selected extras.
   $('#banner-editor-pool')?.addEventListener?.('click', event => {

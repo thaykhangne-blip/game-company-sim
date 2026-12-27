@@ -35,7 +35,9 @@ test('launch routes to the exact next editor and an empty roster cannot idle for
     stages:[{name:'QA and polish',role:'eng',need:30,baseNeed:30}]};
   assert.equal(next().run,"configureDesignPlan('qa')");
   s.jobs.qa.stages[0].approved=true;
-  assert.equal(next().run,'openReadinessQA()');
+  assert.equal(next().run,"focusReleaseSection('date')");
+  s.lw=14;
+  assert.equal(next().area,'banners');
 });
 
 test('bad launch weeks show an error without shifting the date or banners', t=>{
@@ -122,12 +124,11 @@ function live(t,bump='minor'){
   return {s,plan};
 }
 
-test('feature planner distinguishes research, production and already commissioned work',t=>{
+test('feature planner links directly to production and already commissioned work',t=>{
   const {s,plan}=live(t);
   const before=JSON.stringify(s);
-  assert.match(liveScreen(),/data-requirement="signaturePairs" onclick="openReleaseResearch\('roster-expansion'\)"/);
+  assert.match(liveScreen(),/data-requirement="signaturePairs" onclick="selectLiveTab\('roster'\)"/);
   assert.equal(JSON.stringify(s),before);
-  s.research.unlocked.events=true;
   assert.match(liveScreen(),/data-requirement="flagshipEvents" onclick="selectLiveTab\('events'\)"/);
   (s.updates??=[]).push({id:1,type:'event',name:'Moon',eventCategory:'flagship',done:false});
   s.jobs['u:1']={need:10,prog:0,roles:['eng'],lb:'Moon',releaseManaged:true};
@@ -177,7 +178,7 @@ test('a release research shortcut reveals the right study without buying it',asy
   state.ui.researchFocus='graphics';
   state.research.points=100;
   const before=JSON.stringify(state.research);
-  for(const id of ['roster-expansion','signature-weapons','cosmetic-design','endgame-operations','events']) {
+  for(const id of ['learn-hdr','learn-surround','learn-lip-sync','learn-battle-log']) {
     assert.ok(openReleaseResearch(id));
     assert.equal(state.ui.departmentId,'development');
     assert.equal(state.ui.departmentTab,'research');

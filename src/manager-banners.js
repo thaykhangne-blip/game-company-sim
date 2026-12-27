@@ -12,7 +12,7 @@ import { featuredBefore } from './banner-reruns.js';
 export function managerBannerOptions(state) {
   const plan=state.ph===3?pendingReleasePlan(state):null;
   const order=state.ph===2 && launchBannerOrder(state);
-  if(state.ph===2 ? !state.qa || (!order && !state.lw) :
+  if(state.ph===2 ? !state.lw && !(state.qa && order) :
     !plan || plan.updateKind==='hotfix' || plan.executive?.status!=='approved' ||
     plan.status!=='ready' || plan.qa?.status!=='passed')return [];
   const manager=managerForRing(state,'banners');
@@ -28,6 +28,8 @@ export function managerBannerOptions(state) {
       characterBannerTier(item)==='standard' : item.weaponTier!=='limited').slice(0,100).map(item=>item.id);
     if(pool.length)choices.push({kind:'standard',name:'Standard banner',pool,w:null,managerId:manager.managerId});
   }
+  // A booked Standard banner is required to run launch QA.
+  if(state.ph===2 && !state.qa)return choices;
   const previous=state.bans.filter(b=>b.kind==='limited').slice(-2);
   const used=new Set(previous.flatMap(b=>b.pool||[]));
   const eligible=finished.filter(item=>packaged(item) && (item.t==='5c' ?

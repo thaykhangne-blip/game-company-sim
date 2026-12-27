@@ -8,7 +8,9 @@ For the current game state and upcoming work, see the [README](README.md) and [R
 
 - Banner Studio now shows a read-only schedule and past banners. Create, Schedule and Rerun open separate dialogs. Schedule includes the draft queue and refunds for unstarted banners.
 
-- Live Signature weapons and Cosmetic design each require their own study after Roster expansion. End-game operations also covers recurring challenge rotations. Managers respect the same unlocks.
+- R&D now contains only tiered features. Studio research and its prerequisites are gone. Signature weapons are available immediately, and every game gets the core update tools at launch. Older saves keep earned bonuses.
+- Events now shows a read-only calendar and completed runs. Create contains formats and production progress. Schedule contains the queue, date controls and advisor.
+- Launch post-production pauses until a Standard banner is scheduled for launch week. Managers can prepare that draft before QA.
 - CEO Brief shows six quality bars and projected changes after maintenance. Features now cover quality work, including general catalog upgrades and technology packages. Existing paid Improvements can still ship through Features.
 
 - Production now keeps picks, progress and shipped features in their groups. Tier I counts the launch options as already learned. They cost no RP and do not affect research prices.

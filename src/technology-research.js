@@ -9,13 +9,13 @@ const tiersFor=track=>paths.get(track)||[];
 
 // Each study is one normal RP purchase. Finishing a tier opens the next
 // set without a second fee or any requirement to produce the learned work.
-function path(track,label,levels,branch=track,prerequisites=[]) {
+function path(track,label,levels,branch=track) {
   const tiers=[];
   paths.set(track,tiers);
   for(const [cost,options,features=[]] of levels){
     const tier=tiers.length+1;
     const id=(track==='game-systems'?'systems':track)+'-'+tier;
-    const requires=tiers.at(-1)?.studies.map(topic=>topic.id)??prerequisites;
+    const requires=tiers.at(-1)?.studies.map(topic=>topic.id)??[];
     const items=[...options,...features].map(key=>{
       const option=options.includes(key);
       const topic={id:'learn-'+key,track,branch,tier,groupName:label,tierId:id,cost,requires,
@@ -54,7 +54,7 @@ const technologyTiers=[
 const aspectTiers=aspectGroups.flatMap(group=>{
   const levels=[3,6,10].map((cost,i)=>[cost,[],
     group.features.filter(item=>item.researchTier===i+1).map(item=>item.id)]);
-  return path(group.path,group.title,levels,'area-'+group.group,['feature-lab']);
+  return path(group.path,group.title,levels,'area-'+group.group);
 });
 
 // These are already learned at launch. They contribute to Tier I progress,

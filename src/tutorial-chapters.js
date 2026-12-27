@@ -14,7 +14,6 @@ import { autoCommissionRosterModel } from './roster-auto.js';
 import { work, commissionUpdate } from './simulation.js';
 import { commitMarketingCampaign } from './marketing.js';
 import { saveBanner } from './banners.js';
-import { unlockResearch } from './research.js';
 import { createUpdatePlan, saveReleasePlan } from './release-planning.js';
 import { managerRosterBlueprint } from './manager-roster-blueprint.js';
 import { quoteRosterScope, quoteRosterCommissionPlan, defaultRosterCommissionPlan } from './roster-commission-plan.js';
@@ -88,7 +87,6 @@ function launch(s) {
 }
 
 function prepareUpdate(s) {
-  for (const id of ['roster-expansion','signature-weapons','events']) requireStep(unlockResearch(s,id));
   const {plan}=requireStep(createUpdatePlan(s,'Starlight Festival','major','minor',wk()+10));
   requireStep(approveExecutivePlan(s,plan.id));
   const pair=managerRosterBlueprint(s,plan,{targets:{characters:1,weapons:1}});

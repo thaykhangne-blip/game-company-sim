@@ -53,7 +53,7 @@ test('completed retained launch QA still pauses for the campaign and release dat
   const {state}=gameFixture(t,2);
   state.jobs.qa={need:30,prog:30,roles:['eng'],lb:'QA and polish'};
   state.qa=0;
-  assert.equal(pendingDecision(state),null,'QA still must pass');
+  assert.equal(pendingDecision(state)?.area,'overview','the date is needed to schedule the Standard before QA runs');
   state.qa=1;
   assert.equal(pendingDecision(state)?.area,'marketing','retained completed job does not hide launch handoff');
   state.mk=0;

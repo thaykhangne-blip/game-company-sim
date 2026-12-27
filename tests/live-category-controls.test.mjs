@@ -15,8 +15,8 @@ test('Features includes recurring patch and chapter in catalog without a separat
   assert.match(html, /data-live-feature="quality-patch" data-recurring-feature="patch"/);
   assert.match(html, /data-live-feature="story-chapter" data-recurring-feature="chapter"/);
   assert.match(html, /commissionUpdate\('patch'\)/);
-  assert.match(html, /data-research-step="world-expansion"/);
-  assert.doesNotMatch(html, /commissionUpdate\('chapter'\)/);
+  assert.doesNotMatch(html, /world-expansion/);
+  assert.match(html, /commissionUpdate\('chapter'\)/);
   assert.doesNotMatch(html, /data-live-project-type="patch"|data-live-project-type="chapter"/);
   assert.doesNotMatch(html, /Commission content|data-detail-key="live:new-updates"/);
   assert.doesNotMatch(html, /\+ Commission new feature/);
@@ -59,11 +59,10 @@ test('Events contains event production only; Banners is an independent tab', t =
   const { state } = gameFixture(t, 3);
   const html = tab(state, 'events');
   assert.match(html, /data-live-category="events"/);
-  assert.match(html, /Commission event/);
-  assert.match(html, /data-live-project-type="event"/);
-  assert.doesNotMatch(html, /data-live-project-type="patch"/);
-  assert.doesNotMatch(html, /Banner lineup|Banner calendar|Past banner history/);
-  assert.equal((html.match(/data-detail-key="live:new-updates"/g) || []).length, 1);
+  assert.match(html, /openEventCreate/);
+  assert.match(html, /openEventSchedule/);
+  assert.match(html, /Past events/);
+  assert.doesNotMatch(html, /data-live-project-type|Banner calendar|event-backlog-row/);
   const banners = tab(state, 'banners');
   assert.match(banners, /Banner Studio/);
   assert.doesNotMatch(banners, /Banner lineup|Banner setup/);

@@ -104,8 +104,6 @@ function updateJob(state,plan,type,entry,remainingBudget,managed=true) {
 // Give a specific reason instead of suggesting that a larger staff will
 // unlock a research-gated feature or resolve an exhausted CEO budget.
 function featureCommissionBlocker(state,plan,budgetAvailable=null) {
-  if(!canDevelopLive(state,'feature'))
-    return 'Unlock Feature Laboratory in R&D Lab Research (after Live event development).';
   const available=availableManagerFeatures(state,plan);
   if(!available.length)
     return 'All eligible features are used. Research another feature type or review existing releases.';
@@ -362,10 +360,7 @@ function commissionOnCopy(state,plan) {
     } else {
       const assigned=new Set(keys);
       const development=delegated(state,'development',plan);
-      const signaturesUnlocked=canDevelopLive(state,'signature');
       const newRows=blueprint.entries.filter(row=>!row.existing);
-      if(!signaturesUnlocked && development && newRows.some(row=>row.item.t==='5c'||row.item.signatureCharacterId))
-        gaps.push('Roster: research Signature weapons to commission 5★ pairs.');
       const signatures=new Map(newRows.filter(row=>row.item.t==='5w' &&
         Number.isSafeInteger(row.item.signatureCharacterId)).map(row=>
           [row.item.signatureCharacterId,row]));
@@ -373,7 +368,7 @@ function commissionOnCopy(state,plan) {
       for(const row of blueprint.entries.filter(row=>row.existing && row.linkExisting)){
         // Preserve manually created names, work and budgets; only link older
         // unassigned manager weapons when their types already match.
-        if(!development || !signaturesUnlocked)continue;
+        if(!development)continue;
         const existingWeapon=state.items.find(item=>item.id===row.item.id);
         if(existingWeapon && !existingWeapon.signatureCharacterId &&
            existingWeapon.type===row.item.type){
@@ -390,7 +385,7 @@ function commissionOnCopy(state,plan) {
       };
       for(const row of newRows.filter(row=>row.item.t==='5c')){
         const sig=signatures.get(row.item.id);
-        if(!development || !signaturesUnlocked)break;
+        if(!development)break;
         const heroQuote=rosterQuote(state,'5c');
         const weaponQuote=sig&&rosterQuote(state,'5w');
         // Never charge the studio for a five-star hero alone when its
@@ -409,7 +404,7 @@ function commissionOnCopy(state,plan) {
         if(consumed.has(row.item.id)||row.item.t==='5c')continue;
         if(!development)break;
         if(row.item.signatureCharacterId &&
-           (!signaturesUnlocked || !state.items.some(hero=>hero.id===row.item.signatureCharacterId)))
+           !state.items.some(hero=>hero.id===row.item.signatureCharacterId))
           continue;
         const q=rosterQuote(state,row.item.t);
         if(!q||q.cost>remaining()||q.cost>projectCash(state)){
@@ -426,7 +421,7 @@ function commissionOnCopy(state,plan) {
         counts[kind]=assignedCount;
         if(assignedCount<target)gaps.push(kind+': '+assignedCount+'/'+target+
           ' 5★ commissioned — '+(development ?
-            'Check the approved budget or research.' :
+            'Check the approved budget.' :
             'Assign a Development manager or commission manually.'));
       }
       for(const [kind,type] of [['characters4','4c'],['weapons4','4w']]){
@@ -445,9 +440,7 @@ function commissionOnCopy(state,plan) {
     const existing=keys.some(key=>state.updates.some(update=>
       'u:'+update.id===key && update.type==='cosmetic'));
     if(existing){optional.cosmetics='existing';}
-    else if(!canDevelopLive(state,'cosmetic')){
-      if(goals.cosmetics===1 || plan.versionBump==='major')gaps.push('Cosmetics: research Cosmetic design first.');
-    }else if(managerForRing(state,'cosmetics')){
+    else if(managerForRing(state,'cosmetics')){
       const preset=LIVE_COSMETIC_PRESETS.find(row=>row.id==='profile-card'&&!row.target);
       const created=preset ? updateJob(state,plan,'cosmetic',preset,remaining()) : null;
       if(created){keys.push(created.key);spent+=created.cost;
@@ -473,13 +466,11 @@ function commissionOnCopy(state,plan) {
     if(!result.ok)return {ok:false,error:result.error};
     changed=true;
   }
-  // End-game has its own genuine progression job. Never bypass Research.
+  // End-game uses its own production job.
   if(plan.updateKind!=='hotfix' && goals.endgame!==0 && !locked('endgame')){
     if(endgameForPlan(state,plan))optional.endgame='existing';
     else if(managerForRing(state,'endgame')){
-      if(state.research?.unlocked?.['endgame-operations']!==true)
-        gaps.push('End-game: manager assigned; research End-game operations first');
-      else if(remaining()<ENDGAME_COST)
+      if(remaining()<ENDGAME_COST)
         gaps.push('End-game: manager assigned; the approved production budget has no $40,000 room');
       else {
         const created=beginEndgameRotation(state);

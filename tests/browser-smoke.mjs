@@ -584,12 +584,16 @@ try {
       state.cash = Math.max(state.cash, 150000);
       window.selectDevelopmentTab('events');
       const view = document.querySelector('#development-events');
-      const categories = [...view.querySelectorAll('[data-event-category]')].map(node => node.dataset.eventCategory);
-      const calendar = !!view.querySelector('.event-calendar-grid');
-      const advisor = !!view.querySelector('button[onclick="advisorArrangeLiveEvents()"]');
-      const created = window.commissionUpdate('event','login');
+      const calendar = !!view.querySelector('.event-calendar-grid') &&
+        !view.querySelector('[data-event-category], [draggable=true], .event-backlog-row, [onclick*=advisorArrange]');
+      view.querySelector('[onclick="openEventCreate()"]').click();
+      const categories = [...document.querySelectorAll('#md [data-event-category]')].map(node => node.dataset.eventCategory);
+      const before = state.updates?.length || 0;
+      document.querySelector('#md [onclick*="login"]').click();
+      const created = state.updates.length === before + 1;
       const eventId = created ? state.updates.at(-1).id : null;
-      const project = !!document.querySelector('[data-live-project-detail="' + eventId + '"]');
+      const project = !!document.querySelector('#md [data-live-project-detail="' + eventId + '"]');
+      window.mc(0);
       const week = Math.floor(state.d / 7) + 2;
       const blockedInProduction = created && !window.placeLiveEvent(week);
       state.ph = 2;
@@ -603,7 +607,12 @@ try {
       if(state.lw!==week || document.querySelectorAll('#launch-week').length!==1 ||
         board.innerText.includes('Launch preparation'))throw Error('Release week must be set below the readiness rings');
       window.selectDevelopmentTab('events');
-      const placed = created && window.selectLiveEvent(eventId) && window.placeLiveEvent(week);
+      document.querySelector('#event-studio [onclick="openEventSchedule()"]').click();
+      const advisor = !!document.querySelector('#md [onclick="advisorArrangeLiveEvents()"]');
+      document.querySelector('#md .event-backlog-row .event-calendar-item').click();
+      document.querySelector('#md [data-event-calendar-week="'+week+'"]').click();
+      const placed = state.updates.at(-1).eventStartWeek===week;
+      window.mc(0);
       const scheduled = created ? state.updates.at(-1).eventStartWeek : null;
       return { categories, calendar, advisor, created, project, placed, scheduled, week,
         blockedInProduction,blockedWithoutDate,
@@ -614,7 +623,7 @@ try {
     }
   })()`);
   assert.deepEqual(developmentEvents.categories, ['flagship','general']);
-  assert.equal(developmentEvents.calendar, true, 'pre-launch Events has the live-style drag/drop calendar');
+  assert.equal(developmentEvents.calendar, true, 'pre-launch Events shows only a read-only calendar and history');
   assert.equal(developmentEvents.advisor, true, 'Development Events retains advisor scheduling');
   assert.equal(developmentEvents.created, true, 'an event can be commissioned before the game launches');
   assert.equal(developmentEvents.project, true, 'the event has visible production stages');
@@ -1068,7 +1077,6 @@ try {
     const previous = structuredClone(window.runtime.S), state = window.runtime.S;
     try {
       state.cash = Math.max(state.cash, 1000000);
-      state.research.unlocked.events = true;
       window.selectLiveTab('features');
       const featureGroups = document.querySelectorAll('[data-feature-group]').length;
       const featureTables = document.querySelectorAll('.live-feature-catalog .feature-table').length;
@@ -1082,8 +1090,9 @@ try {
       const draft = (state.releasePlans || []).find(plan => ['draft','qa','ready'].includes(plan.status));
       if (draft) draft.targetWeek = Math.floor(state.d/7) + 1;
       window.selectLiveTab('events');
-      const item = document.querySelector('.event-backlog-row .event-calendar-item');
-      const target = document.querySelector('.event-calendar-week');
+      window.openEventSchedule();
+      const item = document.querySelector('#md .event-backlog-row .event-calendar-item');
+      const target = document.querySelector('#md .event-calendar-week');
       let moved = false, eventStartWeek = null;
       if (commissioned && item && target) {
         const dt = new DataTransfer();
@@ -1093,6 +1102,7 @@ try {
         eventStartWeek = state.updates.at(-1).eventStartWeek;
         moved = eventStartWeek === Number(target.dataset.eventCalendarWeek);
       }
+      window.mc(0);
       window.selectLiveTab('promotions');
       const offers = document.querySelectorAll('[data-shop-pack]').length;
       const opening = state.cash;

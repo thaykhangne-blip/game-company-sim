@@ -69,5 +69,5 @@ test('expert update picks cover the weak area, vary the package and respect CEO 
   assert.ok(choose(50000).reduce((sum,f)=>sum+liveFeatureQuote(s,f).cost,0)<=50000);
   assert.equal(JSON.stringify(s),before);
   s.research.unlocked['feature-lab']=false;
-  assert.deepEqual(choose(300000),[]);
+  assert.deepEqual(choose(300000),picks);
 });

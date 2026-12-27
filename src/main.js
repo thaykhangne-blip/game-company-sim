@@ -39,12 +39,12 @@ import { searchCatalog, catalogSearchKey } from './catalog-finder.js';
 import { openFeatureLab, showFeature, trackResearch, learnGoalStep, addLearnedFeature } from './catalog-navigation.js';
 import { selectFeatureResearch } from './feature-research-ui.js';
 import { chooseFeatureArea, toggleLiveFeature } from './live-feature-ui.js';
-import { openLiveProject, moveLiveOverviewCalendar } from './live-ui.js';
+import { openLiveProject, moveLiveOverviewCalendar, openEventCreate, createStudioEvent } from './live-ui.js';
 import { toggleBugFixShortlist } from './live-bugfixes-ui.js';
 import { beginEndgameRotationUI, addEndgameModeUI, changeEndgameMode, changeEndgameRewards, removeEndgameModeUI, skipEndgameRotationUI } from './live-endgame-ui.js';
 import { pitchAction } from './pitch-meeting-ui.js';
 import { openNewLiveUpdate, refreshNewLiveVersionChoices, refreshNewLiveReleaseTiming } from './live-update-creation.js';
-import { selectLiveEvent, moveLiveEventCalendar, placeLiveEvent, clearLiveEvent, startLiveEventDrag, allowLiveEventDrop, dropLiveEvent, advisorArrangeLiveEvents } from './live-events-ui.js';
+import { openEventSchedule, selectLiveEvent, moveLiveEventCalendar, placeLiveEvent, clearLiveEvent, startLiveEventDrag, allowLiveEventDrop, dropLiveEvent, advisorArrangeLiveEvents } from './live-events-ui.js';
 import { removeLivePromotion, advisorCreatePromotion, openLiveShopPackEditor, saveLiveShopPackEditor, openShopDiscount, saveShopDiscount } from './live-promotions-ui.js';
 import { normalizeNavigation, selectTab, selectCEOTab, selectDevelopmentTab, selectDepartment, selectDepartmentTab, selectSocialTab, selectTrainingTab, selectLiveTab, selectFinanceTab, selectMarketTab } from './navigation.js';
 import { replayTutorial, changeSetting, changeAppearance, copySaveDiagnostics, manualSave, importSave, confirmResetGame, exportStoredSave, restoreStoredBackup, acceptRecoveredSave } from './settings.js';
@@ -93,7 +93,7 @@ function commissionCosmeticPreset(id) {
 }
 Object.assign(window,{searchCatalog,catalogSearchKey,openFeatureLab,showFeature,trackResearch,learnGoalStep,addLearnedFeature});
 Object.assign(window,{changeTechnology,openTechnologyResearch,selectFeatureResearch,chooseFeatureArea,toggleLiveFeature,commissionCosmeticPreset,toggleBugFixShortlist,beginEndgameRotationUI,addEndgameModeUI,changeEndgameMode,changeEndgameRewards,removeEndgameModeUI,skipEndgameRotationUI});
-Object.assign(window,{selectLiveEvent,moveLiveEventCalendar,moveLiveOverviewCalendar,placeLiveEvent,clearLiveEvent,startLiveEventDrag,allowLiveEventDrop,dropLiveEvent,advisorArrangeLiveEvents,removeLivePromotion,advisorCreatePromotion,openLiveShopPackEditor,saveLiveShopPackEditor,openShopDiscount,saveShopDiscount});
+Object.assign(window,{openEventCreate,createStudioEvent,openEventSchedule,selectLiveEvent,moveLiveEventCalendar,moveLiveOverviewCalendar,placeLiveEvent,clearLiveEvent,startLiveEventDrag,allowLiveEventDrop,dropLiveEvent,advisorArrangeLiveEvents,removeLivePromotion,advisorCreatePromotion,openLiveShopPackEditor,saveLiveShopPackEditor,openShopDiscount,saveShopDiscount});
 Object.assign(window,{setEconomyPolicy,openEconomyPacks,addEconomyPack,removeEconomyPack,
   refreshEconomyPacksQuote,saveEconomyPacks,selectMarketingCampaign,startMarketingCampaign,chooseMarketingType,setMajorCheckpointChoice,approveMajorCheckpointPlan,openReleasePlanEditor,refreshReleasePlanEditor,saveReleasePlanEditor,startReleasePlanQA,
   openReleaseSchedule,saveReleaseSchedule,chooseReleaseBanners,toggleReleaseLivestream,

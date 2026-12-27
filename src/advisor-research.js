@@ -15,28 +15,14 @@ const money = value => '$' + Math.abs(value).toLocaleString('en-US', {
   maximumFractionDigits: 0
 });
 const unlocked = (state, id) => state?.research?.unlocked?.[id] === true;
+// Match recommendations to the current market, then fall back to the
+// remaining feature tracks. A later tier always resolves to its next study.
 const marketPaths = {
-  patch: ['qa-automation', 'qa-observability', 'adaptive-toolchains'],
-  event: ['events', 'event-operations', 'event-orchestration', 'event-forecasting'],
-  chapter: ['world-expansion', 'narrative-toolchain', 'branching-narratives'],
-  feature: ['feature-lab', 'feature-prototyping', 'endless-content', 'cooperative-operations']
+  patch: ['graphics','area-tech','sound'],
+  event: ['area-comm','languages','area-gameplay'],
+  chapter: ['area-story','languages','area-art'],
+  feature: ['game-systems','area-gameplay','area-tech']
 };
-// When the last release lost engagement, prioritize unlocks that enable new
-// content rather than only reducing production costs.
-const engagementPaths = {
-  patch: ['qa-automation', 'qa-observability'],
-  event: ['events', 'cooperative-operations', 'endgame-operations', 'event-operations'],
-  chapter: ['world-expansion', 'branching-narratives', 'character-bonds', 'narrative-toolchain'],
-  feature: ['feature-lab', 'endless-content', 'cooperative-operations', 'feature-prototyping']
-};
-const responseAim = {
-  patch: 'Speed up release verification so you can address reliability requests in future updates.',
-  event: 'Unlock or streamline the live events that players currently want.',
-  chapter: 'Unlock or streamline production of additional story content.',
-  feature: 'Unlock or streamline new playable features requested by the audience.'
-};
-const qualityTargets = ['release-polish-methods', 'qa-automation', 'qa-observability', 'adaptive-toolchains'];
-const efficiencyTargets = ['qa-automation', 'qa-observability', 'adaptive-toolchains'];
 
 function latestPublishedVersion(state) {
   const day = Number.isSafeInteger(state?.d) ? state.d : 0;
@@ -113,12 +99,10 @@ function recommendResearchNext(state) {
   const release = latestPublishedVersion(state);
   const evidence = researchEvidence(state, release);
   const market = researchMarketSignal(state, trend);
-  const candidates = [
-    ...(evidence.weak ? qualityTargets : []),
-    ...((evidence.engagementPressure ? engagementPaths : marketPaths)[trend.content] || marketPaths.feature),
-    ...(evidence.weak ? [] : efficiencyTargets),
-    'roster-expansion', 'asset-library', 'endgame-operations'
-  ];
+  const branches=evidence.weak ? ['area-tech','area-comm'] :
+    evidence.engagementPressure ? ['area-gameplay','game-systems'] :
+    marketPaths[trend.content] || marketPaths.feature;
+  const candidates=branches.flatMap(branch=>RESEARCH.filter(t=>t.branch===branch).map(t=>t.id));
   // Rank three *distinct, immediately eligible* research choices. For a
   // long-term goal with prerequisites, nominate its first uncompleted step,
   // never an unreachable technology. No save writes or extra model randomness.
@@ -153,15 +137,10 @@ function recommendResearchNext(state) {
   const available = Math.max(0, number(projectResearch(state)));
   const shortfall = Math.max(0, status.cost - available);
   const branch = researchBranch(next.id);
-  const qualityPriority = evidence.weak && qualityTargets.includes(goal.id);
-  const direction = qualityPriority ?
-    (goal.id === 'release-polish-methods' ?
-      'The last update shows quality pressure. Each Release polish methods level adds +2 Polish to subsequent updates, up to +8.' :
-    goal.id === 'adaptive-toolchains' ?
-      'The last update shows quality pressure. Reduce future production costs to make more room for QA and polish; research alone does not improve quality.' :
-      'The last update shows quality or satisfaction pressure. Reduce future Release QA workload before expanding scope.') :
-    (evidence.engagementPressure ? 'Latest tracked sales or player retention weakened. Prioritize fresh content that can bring players back, guided by current market demand; research itself does not create engagement.' :
-      responseAim[trend.content] || responseAim.feature);
+  const direction = evidence.weak ?
+    'Choose a feature that fits the team’s capacity and leave time for QA.' :
+    evidence.engagementPressure ? 'Latest tracked sales or player retention weakened. Consider new gameplay for returning players.' :
+    'Use the current market preference to choose features for your next update.';
   const explanation = context + ' ' + direction + ' ' +
     (next.id === goal.id ? 'Research ' + next.name + ' next.' :
       'Research ' + next.name + ' first to work toward ' + goal.name + '.');

@@ -35,8 +35,9 @@ Enter the company and CEO names to open **CEO Office**. Your studio starts with 
 1. Open **Launch-a-Game → CEO Brief**. Review the concept and features you chose in the pitch. To select every feature yourself, choose **Edit → Choose in Features** in the Development pitch.
 2. Edit **Proposed launch scope** to set roster and event targets, up to two Limited character and two Limited weapon banners, a campaign and an optional launch-day livestream. **Plan summary** estimates spending and cash left as you edit. It lists exclusions such as payroll and unpriced manual events. Fill staff gaps before production. You can set up the roster framework now or during production.
 3. Approve the plan in **Release Planner**. Your chosen features go straight into production. Set rates in **Engagement → Gacha & shop** and review the gacha design. Check **Roster** for missing characters and weapons.
-4. Check **Events** during production. Your Live Operations manager or, if unavailable, your Development manager commissions approved events within budget. If any are missing when you start **Release QA**, you can commission them yourself or confirm the smaller lineup. QA locks new commissions.
-5. Choose **Release week** below the readiness rings. The selected campaign books at the start of post-production. If you picked **Choose later**, book it in **Marketing**. After QA, an available Marketing, Live Operations or Development manager drafts the Standard banner and any Limited banners you ordered. Schedule them in **Banners** and place events in **Events**. Changing release week moves scheduled launch banners, events and the livestream together.
+4. Open **Events → Create** during production to commission events and check their progress. Your Live Operations manager or, if unavailable, your Development manager commissions approved events within budget. If any are missing when you start **Release QA**, you can commission them yourself or confirm the smaller lineup. QA locks new commissions.
+5. Choose **Release week** below the readiness rings. An available manager can draft the Standard banner. Open **Banners → Schedule** and book it for launch week before resuming time for QA. If you chose **Choose later** for the campaign, book it in **Marketing**.
+6. After QA, schedule any Limited banners your managers prepared and give each launch event a date. Changing the release week moves scheduled launch banners, events and the livestream together.
 
 The notice above your workspace links to the next decision. When another game pauses the studio, the notice names the game and the task. Use its shortcut to switch directly to that decision. The clock stays paused until you resume it.
 
@@ -55,7 +56,7 @@ Check **CEO Office → Overview** for the selected game’s launch readiness or 
 ### Create a live update
 
 1. In **CEO Office → Create new update**, compare Feature and Major proposals. Each keeps its own scope and date. The pitch estimates work, base production cost and Polish. Try the suggested week or enter a date 6–52 weeks out. For Feature updates, aim for 3–8 production items.
-2. In **CEO Brief**, check the approval charge, remaining cash and payroll through release. Edit the week before first approval. Research shortcuts open the study for each locked area. Approval commissions selected features and work covered by managers. If Live Operations is vacant, an available Development Manager can handle events.
+2. In **CEO Brief**, check the approval charge, remaining cash and payroll through release. Edit the week before first approval. Approval commissions selected features and work covered by managers. If Live Operations is vacant, an available Development Manager can handle events.
 3. In **Release Planner**, select unassigned commissions for this update and save the package. **Plan remaining stages** covers jobs that still need design decisions, such as events. Check any gaps between the package and your approved targets before you start Release QA. Starting QA locks production.
 4. After QA, use **Release setup** under the rings. Schedule banners, fill in missing event dates together, and review the campaign, livestream and shop offers. Existing event dates stay in place. One valid banner meets the release minimum. A higher target stays visible until you finish the lineup.
 5. Check the week and publication mode. Automatic releases publish when due and ready. For a manual release, choose **Publish release** when it becomes available.
@@ -72,11 +73,11 @@ Search for a study and choose **Track** to follow one goal per game. Check the n
 
 After learning a feature, select it again to add it to an eligible update draft. The choice locks and shows **Added to update**. Use **Review selections** to undo a pick before approval. Once released, the feature shows **In game**.
 
-After launch, open **Studio research**. Learn **Roster expansion** to access **Signature weapons** and **Cosmetic design**. Learn **Live event development** to access **End-game operations**. The same requirements apply when managers commission work. Launch roster creation stays available without research.
+Signature weapons are available from the start. When your game goes live, you and your managers can commission characters, weapons, events, chapters, cosmetics, End-game content and core features immediately. Only tiered features require RP. Earlier saves retain earned production discounts and polish bonuses.
 
 **CEO Brief** compares each current score with the projected score on release. Green shows a gain and striped red shows a loss. Features close part of the gap to 5. Release polish determines the maintenance loss across all six areas. Production shows the score before maintenance. Older saves can finish paid Improvements under **Features**.
 
-Open **Technology portfolio** to review your production savings.
+Open **Technology portfolio** to check learned features and total RP earned and spent.
 
 Finishing a set sends an Advisor message in Studio Chat with a link to Research. Older saves keep each paid tier and its original purchase cost.
 
@@ -103,6 +104,8 @@ In **R&D Lab → Released banners**, switch between **All**, **Live** and **Past
 Managers respect a zero marketing target. Once the studio has recorded operating costs, automatic campaign renewals protect two months of those costs. During a loss, managers also limit renewals to 20% of recent game sales less marketing already spent. Manual purchases and the first approved campaign keep their usual rules.
 
 After two content updates without a new 4★ character, your Development Manager can propose one when the team and budget allow. Check the roster for linked 5★ and 4★ characters. Featuring both on a limited banner adds 4%, 6% or 8% interest depending on the pairing. Only the strongest link counts. Pull rates and pity stay the same.
+
+The **Events** page shows a read-only calendar and past events. In **Schedule**, select an unscheduled event and a week, or drag the event onto the calendar. You can also move a booking, return it to the queue or ask the advisor to arrange the schedule.
 
 After QA, managers prepare eligible limited character and weapon drafts. Open **Schedule** to edit drafts, preview lineups and book a week. Drag a draft onto the calendar or select it and tap a slot. Booking charges the placement fee. **Unschedule** refunds the fee and returns an unstarted banner to the queue. At launch, choose a release week first and schedule the required Standard banner.
 

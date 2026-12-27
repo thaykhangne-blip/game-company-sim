@@ -28,7 +28,6 @@ import { beginProd, missing, invSet, planCost } from './development.js';
 import { gameConceptStatus } from './game-concept.js';
 import { recordManagementDecision } from './management-legacy.js';
 import { majorScopeStatus, requiresFlagshipEvent, flagshipPackageStatus } from './release-scope.js';
-import { canDevelopLive } from './research.js';
 import { managerProposalDraft, managerTargetFeedback } from './manager-proposals.js';
 import { managerForRing, featureCommissionBlocker } from './manager-release-commission.js';
 import { CATEGORY as RELEASE_RINGS, liveProjectReadiness } from './live-project-readiness.js';
@@ -341,10 +340,6 @@ function departmentUpdateProposalTable(state,plan,directives) {
     else if(id==='qa') stage='After production';
     else if(id==='banners')stage='After QA';
     else if(id==='bugfix'&&!bugs)stage='No reported bugs';
-    else if(id==='endgame'&&!canDevelopLive(state,'endgame') ||
-      id==='cosmetics'&&!canDevelopLive(state,'cosmetic') ||
-      id==='roster'&&targets.characters&&!canDevelopLive(state,'signature'))
-      stage='Research required';
     else if(!expected[id])stage='Not planned';
     else stage=lead?'On approval':'CEO-managed';
     return '<tr data-proposal-ring="'+esc(id)+'">'+
@@ -523,18 +518,8 @@ function approvalBlockers(state,plan,report) {
 }
 function updateCostView(state,plan,report,proposal,scope,polish) {
   const {cash,budget,illustrativePayroll}=report.financial;
-  const {targets,goals}=report.directives;
   const charge=proposal?.charge??0;
   const remaining=cash-charge;
-  const links=[];
-  const link=(topic,title)=>links.push('<button type="button" class="bt" onclick="if(saveUpdateEdits('+
-    plan.id+'))openReleaseResearch(\''+topic+'\')">'+title+'</button>');
-  if(targets.events && !canDevelopLive(state,'event'))link('events','Events');
-  if(targets.characters && !canDevelopLive(state,'roster'))link('roster-expansion','Roster');
-  else if(targets.characters && !canDevelopLive(state,'signature'))link('signature-weapons','Signature weapons');
-  if((plan.versionBump==='major'||goals?.cosmetics===1||goals?.cosmetics!==0 && managerForRing(state,'cosmetics')) && !canDevelopLive(state,'cosmetic'))link('cosmetic-design','Cosmetics');
-  if(targets.features && !canDevelopLive(state,'feature'))link('feature-lab','Features');
-  if((goals?.endgame===1||goals?.endgame!==0 && managerForRing(state,'endgame')) && !canDevelopLive(state,'endgame'))link('endgame-operations','End-game');
   return '<div data-update-estimate><div class="workspace-header"><h4>Plan summary</h4>'+
     '<span class="research-status">'+(plan.versionBump==='major'?'Major':'Feature')+' update</span></div>'+
     '<div class="ceo-brief-summary-grid">'+detail('Target','Week '+plan.targetWeek,'target')+
@@ -548,7 +533,7 @@ function updateCostView(state,plan,report,proposal,scope,polish) {
     '<small class="mu">Only selected features and manager orders are charged on approval. Payroll, manual work and future bookings are separate.</small>'+
     (scope && scope.cost>Math.min(budget,cash)?'<p class="bad">Base production exceeds available funds or budget by '+
       money(scope.cost-Math.min(budget,cash))+'.</p>':'')+
-    (links.length?'<div class="update-research"><strong>Research needed</strong>'+links.join('')+'</div>':'')+'</div>';
+    '</div>';
 }
 function executiveReviewControls(state, plan, report) {
   const authorization=authorizationFor(state,plan);
@@ -622,19 +607,15 @@ function remainingAssignmentView(state,plan) {
     if(!Number.isInteger(target)||target<=counts[key])continue;
     const ring=key==='patches'?'bugfix':routes[key];
     const manager=managerForRing(state,ring);
-    const research=key==='features' && !canDevelopLive(state,'feature')?'feature-lab':
-      routes[key]==='roster' && !canDevelopLive(state,'roster')?'roster-expansion':
-      ['characters','weapons'].includes(key) && !canDevelopLive(state,'signature')?'signature-weapons':
-      key==='events' && !canDevelopLive(state,'event')?'events':null;
     const viaPlanner=routes[key]==='features';
     rows.push({key,title:label(key),progress:counts[key]+' / '+target+' commissioned',
       note:manager ? key==='features' ? featureCommissionBlocker(state,plan) :
         'Review unfinished assignments and available budget.' :
         'No available manager. Commission manually.',
       owner:manager?.name||'CEO-managed',
-      action:research ? "openReleaseResearch('"+research+"')" :
+      action:
         "selectLiveTab('"+(viaPlanner?'releases':routes[key])+"')",
-      actionLabel:research?'Open Research' :
+      actionLabel:
         'Open '+(viaPlanner?'Release Planner':label(key))});
   }
   const optional={
@@ -669,13 +650,11 @@ function remainingAssignmentView(state,plan) {
     if(locked && ['cosmetics','end-game'].includes(slug))continue;
     if(!option || goals[option.route==='watch'?'livestream':option.route]===0 || option.done())continue;
     const manager=managerForRing(state,option.route==='watch'?'livestream':option.route);
-    const research=slug==='cosmetics'&&!canDevelopLive(state,'cosmetic')?'cosmetic-design':
-      slug==='end-game'&&!canDevelopLive(state,'endgame')?'endgame-operations':null;
     rows.push({key:slug,title:option.title,progress:'Not assigned',
       note:raw.slice(pos+1).trim(),owner:manager?.name||'CEO-managed',
-      action:research?"openReleaseResearch('"+research+"')":option.route==='watch'?"selectSocialTab('watch')":
+      action:option.route==='watch'?"selectSocialTab('watch')":
         "selectLiveTab('"+option.route+"')",
-      actionLabel:research?'Open Research':'Open '+(option.route==='watch'?'Watch':option.title)});
+      actionLabel:'Open '+(option.route==='watch'?'Watch':option.title)});
   }
   if(requiresFlagshipEvent(plan)) {
     const flagship=flagshipPackageStatus(state,plan);
