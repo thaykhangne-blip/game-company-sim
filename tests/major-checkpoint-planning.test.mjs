@@ -26,7 +26,8 @@ test('new major versions open direct content planning with no seven-dropdown che
   assert.equal(pendingDecision(state)?.kind,'release-package');
   assert.equal(canCommissionForRelease(state,'feature'),true);
   assert.equal(canCommissionForRelease(state,'roster'),true);
-  assert.equal(canCommissionForRelease(state,'improvement'),true);
+  assert.equal(canCommissionForRelease(state,'improvement'),false,
+    'major versions also use Features for quality work');
   const html=releasePlannerScreen();
   assert.doesNotMatch(html,/data-major-checkpoint-plan|Plan your major update|Choose amount|Confirm plan · Start creating/);
   assert.doesNotMatch(html,/data-major-requirements=|Major version requirements/,
