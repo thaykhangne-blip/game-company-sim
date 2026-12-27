@@ -153,7 +153,7 @@ body.account-gateway #workspace-toolbar,#workspace-toolbar:has(>#nav[hidden]){di
   #hint .time-pause-icon{flex-basis:24px;height:26px}
   #hint .time-pause-copy small{overflow-wrap:anywhere}
   #top .st>span:first-child{font-size:10px}
-  #main .banner-studio-steps{grid-template-columns:1fr 1fr 1.4fr;gap:5px}
+  #main .banner-studio-steps{grid-template-columns:1fr 1.3fr 1fr;gap:5px}
   #main .banner-studio-step{
     flex-direction:column;gap:4px;font-size:12px;padding:7px 2px;position:relative
   }

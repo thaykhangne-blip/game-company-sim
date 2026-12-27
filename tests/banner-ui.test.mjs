@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { ASP, C } from '../src/config.js';
 import { runtime, init } from '../src/state.js';
-import { bannerScreen, openBannerEditor, openBannerDraftEditor, editBannerDraft, placeBannerDraft, selectBannerDraft, startBannerDraftDrag, allowBannerDraftDrop, dropBannerDraft, refreshBannerEditor, autoChooseLimitedFourStars, toggleLimitedFourStar, saveBannerEditor, deleteBanner } from '../src/banner-ui.js';
+import { bannerScreen, bannerScheduleContent, openBannerCreate, openBannerSchedule, openBannerReruns, openBannerEditor, openBannerDraftEditor, editBannerDraft, placeBannerDraft, selectBannerDraft, startBannerDraftDrag, allowBannerDraftDrop, dropBannerDraft, refreshBannerEditor, autoChooseLimitedFourStars, toggleLimitedFourStar, saveBannerEditor, deleteBanner } from '../src/banner-ui.js';
 import { saveBanner, bannerPlanningStatus, featuredReservedInVersion } from '../src/banners.js';
 import { createBannerDraft, scheduleBannerDraft } from '../src/banner-drafts.js';
 import { normalizeNavigation, selectTab } from '../src/navigation.js';
@@ -143,23 +143,22 @@ test('legacy banner routes resolve to Development and the compatibility renderer
 });
 
 test('planning explains production and launch-date gates with a mandatory Standard launch banner', t => {
-  const { state } = fixture(t, 1);
+  const { state, modal } = fixture(t, 1);
   assert.match(bannerScreen(), /opens in post-production/);
   assert.equal(openBannerEditor(), false);
   state.ph = 2; state.lw = 0;
-  assert.match(bannerScreen(), /Set launch date in Release Planner/);
-  assert.match(bannerScreen(), /Standard banner 0\/1/);
-  assert.match(bannerScreen(), /! Required before launch/);
-  assert.match(bannerScreen(), /Limited optional/);
+  const locked = bannerScheduleContent();
+  assert.match(locked, /Choose a launch week/);
+  assert.match(locked, /Standard banner 0\/1/);
+  assert.match(locked, /! Required before launch/);
+  assert.match(locked, /Limited optional/);
   assert.equal(openBannerEditor(), false);
   state.lw = 4;
-  const html = bannerScreen();
+  assert.equal(openBannerCreate(), true);
+  const html = modal.innerHTML;
   for (const label of ['Standard banner', 'Limited banner', 'Weapon banner', 'Beginner banner']) assert.ok(html.includes(label));
-  assert.doesNotMatch(html, /Planning window open|An unfinished live development project allows banner planning/);
-  assert.match(html, /<section id="banner-create" class="c banner-new-planner" aria-label="Plan a new banner">/);
-  assert.doesNotMatch(html, /<details class="banner-new-planner"/);
-  assert.equal((html.match(/onclick="openBannerDraftEditor\(/g) || []).length, 5,
-    'four banner types plus the required Standard quick action');
+  assert.match(html, /id="banner-kind"/);
+  mc(1);
   assert.equal(state.bans.length, 0);
 });
 
@@ -357,9 +356,11 @@ test('reserved headliners are excluded from a new draft and another kind can run
 });
 
 test('live banner planning requires passed QA and an explicit Yes choice', t => {
-  const { state } = fixture(t, 3);
-  assert.match(bannerScreen(), /Open Release Planner/);
-  assert.match(bannerScreen(), /Banner planning is locked/);
+  const { state, modal } = fixture(t, 3);
+  openBannerCreate();
+  assert.match(modal.innerHTML, /Open Release Planner/);
+  assert.match(modal.innerHTML, /Create an update in CEO Office/);
+  mc(1);
   assert.equal(openBannerEditor(), false);
   state.jobs['u:90'] = { need: 10, prog: 1, roles: ['eng'] };
   assert.equal(openBannerEditor(), false, 'unfinished work cannot unlock banners');
@@ -368,7 +369,7 @@ test('live banner planning requires passed QA and an explicit Yes choice', t => 
   mc(1);
   assert.equal(setReleaseBannerChoice(state, release.id, false).ok, true);
   assert.equal(openBannerEditor(), false, 'choosing No locks the banner editor');
-  assert.match(bannerScreen(), /Enable banners in this legacy release plan/);
+  assert.match(bannerScheduleContent(), /Enable banners in this legacy release plan/);
 });
 
 test('active permanent banners allow free pool/name changes but retain schedule and runtime history', t => {
@@ -531,9 +532,12 @@ test('Create-first banner workflow uses a draggable unscheduled queue before lau
   assert.equal(state.bans.length,0,'draft is not an active banner');
   assert.equal(state.cash,cash,'creation does not charge before scheduling');
   assert.equal(state.ui.bannerDrafts?.length,1);
-  assert.match(bannerScreen(),/data-banner-draft-id="1"/);
-  assert.match(bannerScreen(),/data-banner-drop-kind="standard"/);
-  assert.match(bannerScreen(),/ondrop="dropBannerDraft/);
+  assert.doesNotMatch(bannerScreen(), /data-banner-draft-id|ondrop=/);
+  openBannerSchedule();
+  const schedule = fields.get('#md').innerHTML;
+  assert.match(schedule,/data-banner-draft-id="1"/);
+  assert.match(schedule,/data-banner-drop-kind="standard"/);
+  assert.match(schedule,/ondrop="dropBannerDraft/);
   const draft = state.ui.bannerDrafts[0];
   const dragged = {};
   const transfer = {
@@ -569,10 +573,10 @@ test('banner draft creation excludes start-week controls and assigns a date only
   assert.equal(state.ui.bannerDrafts[0].w,5);
   const page = bannerScreen();
   assert.match(page,/Banner Studio/);
-  assert.match(page,/href="#banner-create"/);
-  assert.match(page,/href="#banner-queue"/);
-  assert.match(page,/href="#banner-schedule"/);
-  assert.match(page,/onclick="editBannerDraft\(1\)"/);
+  assert.match(page,/aria-label="1 unscheduled"/);
+  assert.doesNotMatch(page,/id="banner-queue"|editBannerDraft|href="#banner-/);
+  openBannerSchedule();
+  assert.match(modal.innerHTML,/onclick="editBannerDraft\(1\)"/);
   assert.equal(placeBannerDraft('limited',8,1),true);
   assert.equal(state.bans[0].s,8);
   assert.equal(state.bans[0].w,5);
@@ -646,8 +650,9 @@ test('Rerun banner offers separate character and weapon creation actions', t => 
   const {state,fields,modal} = fixture(t,3);
   enableLegacyPostQABanners(state);
   const before = JSON.stringify(state);
-  const html = bannerScreen();
-  assert.match(html, /class="c banner-type-card banner-kind-rerun"/);
+  openBannerReruns();
+  const html = modal.innerHTML;
+  assert.match(html, /Rerun forecast/);
   assert.match(html, /onclick="openBannerDraftEditor\('rerun-character'\)"[^>]*>Create character rerun<\/button>/);
   assert.match(html, /onclick="openBannerDraftEditor\('rerun-weapon'\)"[^>]*>Create weapon rerun<\/button>/);
   assert.doesNotMatch(html, />Create rerun<\/button>/, 'the ambiguous action is removed');
@@ -676,4 +681,63 @@ test('a new version can select a previously featured character or weapon for a l
     releasePlanId:plan.id+100});
   assert.equal(featuredReservedInVersion(state,'limited',1),false);
   assert.equal(featuredReservedInVersion(state,'weapon',2),false);
+});
+
+test('Schedule keeps draft edits and placement errors inside the dialog and refunds on Unschedule', t => {
+  const {state,fields,modal}=fixture(t);
+  const {draft}=createBannerDraft(state,{kind:'weapon',name:'Sword',pool:[2],w:2});
+  const cash=state.cash;
+  openBannerSchedule();
+  assert.match(modal.innerHTML, /id="banner-queue"/);
+  assert.equal(editBannerDraft(draft.id),true);
+  fields.get('#banner-name').value='Canceled edit';
+  mc(1);
+  assert.match(modal.innerHTML, /Schedule banners/);
+  assert.equal(state.ui.bannerDrafts[0].name,'Sword');
+  editBannerDraft(draft.id);
+  fields.get('#banner-name').value='Edited sword';
+  mc(0);
+  assert.match(modal.innerHTML, /Schedule banners.*Edited sword/);
+  assert.equal(placeBannerDraft('weapon',1,draft.id),false);
+  const content=()=>fields.get('#banner-schedule-content').innerHTML;
+  assert.match(content(),/banner-calendar-feedback/);
+  assert.equal(placeBannerDraft('weapon',4,draft.id),true);
+  assert.doesNotMatch(content(),/banner-calendar-feedback/);
+  assert.match(content(),/>Unschedule<\/button>/);
+  assert.equal(state.cash,cash-C.bannerCost);
+  assert.equal(deleteBanner(state.bans[0].id),true);
+  assert.match(content(), /data-banner-draft-id=.*Edited sword/);
+  assert.equal(state.cash,cash);
+  assert.equal(runtime.modalOpen,true);
+  mc(0);
+  assert.equal(runtime.modalOpen,false);
+  assert.match(bannerScreen(), /aria-label="1 unscheduled"/);
+  assert.doesNotMatch(bannerScreen(),/banner-queue|editBannerDraft|deleteBanner/);
+});
+
+test('live Rerun shows a week-specific forecast and prefills the selected returning weapon', t => {
+  const {state,fields,modal}=fixture(t,3);
+  state.d=70;
+  const plan=enableLegacyPostQABanners(state);
+  plan.targetWeek=17;
+  state.bans.push({id:77,kind:'weapon',item:2,pool:[2],s:2,w:3,name:'First run',rate:.8});
+  const main=bannerScreen();
+  assert.match(main,/data-banner-history-id="77"/);
+  assert.doesNotMatch(main,/Rerun forecast|openBannerDraftEditor|Consider rerun/);
+  openBannerReruns();
+  assert.match(modal.innerHTML,/Rerun forecast · Week 17/);
+  assert.match(modal.innerHTML,/Last run ended week 4 · 12 weeks between runs/);
+  assert.match(modal.innerHTML,/Good timing.*Sales \+\d+% · Satisfaction \+1.5/);
+  assert.match(modal.innerHTML,/openBannerDraftEditor\('rerun-weapon',2\)/);
+  openBannerDraftEditor('rerun-weapon',2);
+  assert.equal(fields.get('#bi').value,'2');
+  mc(1);
+  assert.match(modal.innerHTML,/Rerun forecast/);
+  openBannerDraftEditor('rerun-weapon',2);
+  mc(0);
+  assert.equal(state.ui.bannerDrafts[0].rerun,true);
+  assert.equal(runtime.modalOpen,false);
+  assert.equal(state.bans.length,1);
+  openBannerReruns();
+  assert.doesNotMatch(modal.innerHTML,/openBannerDraftEditor\('rerun-weapon',2\)/);
 });

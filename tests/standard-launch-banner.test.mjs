@@ -8,7 +8,7 @@ import { saveBanner, removeBanner, launchStandardBannerStatus,
 import { pendingDesignTabs } from '../src/navigation.js';
 import { readinessSnapshot } from '../src/readiness-dashboard.js';
 import { developmentScreen, R } from '../src/ui.js';
-import { bannerScreen } from '../src/banner-ui.js';
+import { bannerScheduleContent } from '../src/banner-ui.js';
 
 const heroes = () => Array.from({ length: 8 }, (_, index) => ({
   id: index + 1, t: index < 3 ? '5c' : '4c', r: index < 3 ? 5 : 4,
@@ -71,8 +71,8 @@ test('Banners circle and subtab both show red ! in post-production until Standar
   assert.match(developmentScreen(), /data-readiness-tab="banners"[^>]*Required area/);
   assert.match(developmentScreen(), /Standard launch banner/);
   state.ui.devTab = 'banners';
-  assert.match(bannerScreen(), /Required before launch/);
-  assert.match(bannerScreen(), /Create Standard banner/);
+  assert.match(bannerScheduleContent(), /Required before launch/);
+  assert.match(bannerScheduleContent(), /Create Standard banner/);
   const created = standard(state);
   assert.equal(created.ok, true, created.error);
   assert.equal(tile(state).percent, 100);
@@ -87,8 +87,8 @@ test('Banners circle and subtab both show red ! in post-production until Standar
   assert.doesNotMatch(fields.get('#nav').innerHTML, /Standard launch banner required/);
   assert.match(developmentScreen(), /Standard banner 1\/1/);
   state.ui.devTab = 'banners';
-  assert.match(bannerScreen(), /Launch requirement met/);
-  assert.doesNotMatch(bannerScreen(), /Banners are optional: your game can launch with an empty lineup/);
+  assert.match(bannerScheduleContent(), /Launch requirement met/);
+  assert.doesNotMatch(bannerScheduleContent(), /Banners are optional: your game can launch with an empty lineup/);
   state.ph = 3;
   assert.equal(tile(state).required, false, 'post-launch banners remain optional for live updates');
 });

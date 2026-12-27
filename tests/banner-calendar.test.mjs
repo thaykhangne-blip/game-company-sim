@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { gameFixture } from './helpers/game-fixture.mjs';
 import { bannerTimeline, TIMELINE_WEEKS } from '../src/banner-calendar.js';
 import { bannerScheduleConflicts } from '../src/banners.js';
-import { bannerCalendarScreen, bannerScreen, moveBannerCalendar,
+import { bannerCalendarScreen, bannerScheduleContent, bannerScreen, moveBannerCalendar,
   resetBannerCalendar, jumpToNextBanner, focusBannerCalendar } from '../src/banner-ui.js';
 
 function makeSchedule(state) {
@@ -78,7 +78,8 @@ test('second Limited lane stays visible and accepts slot-specific placement even
   assert.equal(limited.length,2);
   assert.equal(limited[1].slot,1);
   assert.equal(limited[1].entries.length,0);
-  const html=bannerCalendarScreen(state);
+  state.lw=15;
+  const html=bannerScheduleContent(state);
   assert.match(html,/data-banner-lane="limited" data-banner-slot="1"/);
   assert.match(html,/data-banner-lane="weapon" data-banner-slot="1"/);
   assert.match(html,/placeBannerDraft\('weapon',\d+,null,1\)/);
@@ -154,11 +155,9 @@ test('rendered calendar uses week headers and type lanes but no ended banners ou
   assert.doesNotMatch(html, /<img onerror="bad\(\)">/);
   assert.doesNotMatch(html, /id="banner-current-details"|Current &amp; upcoming banner details/);
   assert.match(timeline, /character-banner-tier is-standard/);
-  assert.match(timeline, /onclick="event.stopPropagation\(\);openBannerEditor\(4\)"/);
-  assert.doesNotMatch(timeline, /onclick="event.stopPropagation\(\);deleteBanner\(4\)"/, 'removal is hidden outside an editable planning window');
+  assert.doesNotMatch(timeline, /openBannerEditor|deleteBanner|focusBannerCalendar|data-banner-drop-week|ondrop=/);
   assert.match(html, /aria-label="Banner types by week"/);
-  assert.match(html, /onclick="focusBannerCalendar\(4\)"/);
-  assert.match(bannerScreen(), /<h3>Create a banner<\/h3>/);
+  assert.match(bannerScreen(), /openBannerCreate\(\)/);
 });
 
 test('pagination, skip-to-next and current-week actions replace only the timeline markup', t => {
@@ -214,26 +213,17 @@ test('an empty live schedule keeps four labeled lanes and expandable history', t
   assert.match(html, /Past banner history/);
 });
 
-test('Banner Studio opens directly into creation without setup or lineup overview', t => {
+test('Banner Studio shows three dialog actions and a read-only calendar above history', t => {
   const { state } = gameFixture(t, 2);
   state.lw = 4;
   const check = html => {
     const studio = html.indexOf('<header id="banner-studio"');
-    const creation = html.indexOf('<section id="banner-create" class="c banner-new-planner"');
-    const queue = html.indexOf('id="banner-queue"');
     const calendar = html.indexOf('class="c banner-calendar"');
     const history = html.indexOf('class="c banner-history"');
-    assert.ok(studio >= 0 && studio < creation);
-    assert.ok(creation > studio && calendar > creation && queue > calendar && history > queue);
-    assert.match(html, /<h3>(?:Version banner calendar|Banner calendar)<\/h3>/);
-    assert.match(html, /<h3>Unscheduled banners<\/h3>/);
-    assert.doesNotMatch(html, /class="c banner-lineup-panel"|class="c release-banner-checklist"/);
-    assert.doesNotMatch(html, /Release #\d+ · Banner setup|<h2>Banner lineup<\/h2>/);
-    assert.match(html, /<h3>Create a banner<\/h3>/);
-    assert.doesNotMatch(html, /<h3>[123]\. |<b>0[123]<\/b>/);
-    assert.equal((html.slice(creation, calendar).match(/onclick="openBannerDraftEditor\(/g) || []).length,
-      state.ph === 3 ? 6 : 4,
-      'live Banner Studio shows four core banners and separate character/weapon rerun buttons');
+    assert.ok(studio >= 0 && studio < calendar && calendar < history);
+    assert.deepEqual([...html.matchAll(/aria-haspopup="dialog" class="banner-studio-step" onclick="(\w+)\(\)"/g)].map(m=>m[1]),
+      ['openBannerCreate','openBannerSchedule','openBannerReruns']);
+    assert.doesNotMatch(html, /banner-queue|banner-create|banner-timeline-drop|banner-showcase|banner-type-card|design-impact|Design impact|banner-demand-panel|openBannerEditor|deleteBanner/);
     assert.match(html, /WEEK /);
   };
   const snapshot = JSON.stringify(state);
@@ -249,7 +239,7 @@ test('future banner calendar cards expose direct Edit and Remove when planning i
   const { state } = gameFixture(t, 2);
   makeSchedule(state);
   state.lw = 16;
-  const html = bannerCalendarScreen(state);
+  const html = bannerScheduleContent(state);
   const card = html.match(/<div class="banner-timeline-block[^>]*data-banner-timeline-id="4"[\s\S]*?<\/span><\/div>/)?.[0] || html;
   assert.match(card, /onclick="event.stopPropagation\(\);openBannerEditor\(4\)"/);
   assert.match(card, /onclick="event.stopPropagation\(\);deleteBanner\(4\)"/);
@@ -269,7 +259,7 @@ test('two simultaneous weapon banners render in independent optional rows',t=>{
   ];
   const rows=bannerTimeline(state,16).rows.filter(row=>row.type.id==='weapon');
   assert.deepEqual(rows.map(row=>row.entries.map(entry=>entry.banner.id)),[[41],[42]]);
-  const html=bannerCalendarScreen(state);
+  const html=bannerScheduleContent(state);
   assert.match(html,/data-banner-lane="weapon" data-banner-slot="0"/);
   assert.match(html,/data-banner-lane="weapon" data-banner-slot="1"/);
   assert.match(html,/dropBannerDraft\(event,'weapon',\d+,1\)/);

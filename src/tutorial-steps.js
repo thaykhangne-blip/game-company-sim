@@ -5,6 +5,7 @@ import { pendingDecision } from './pending-decision.js';
 import { pendingDesignTabs } from './navigation.js';
 import { launchRosterStatus } from './launch-roster.js';
 import { launchStandardBannerStatus } from './banners.js';
+import { pendingReleasePlan } from './release-planning.js';
 import { bannerDrafts } from './banner-drafts.js';
 import { researchStatus } from './research.js';
 import { LAUNCH_TABS, LIVE_TABS } from './project-workspace-nav.js';
@@ -91,6 +92,12 @@ function modalStep(s, view) {
   if (get('#md #gc')) return confirm('Approve the gacha rates','Pity guarantees a 5★ after a set number of pulls.');
   if (get('#md #design-plan-editor')) return confirm('Approve the balanced plan',
     'One approval covers all remaining stages.');
+  if (get('#md #banner-scheduling-grid')) {
+    const kind = s.ph === 2 ? 'standard' : 'limited';
+    const week = s.ph === 2 ? s.lw : pendingReleasePlan(s)?.targetWeek;
+    return prompt('#md [data-banner-drop-kind="'+kind+'"][data-banner-drop-week="'+week+'"]',
+      'Place the banner in week '+week);
+  }
   if (get('#md #banner-kind')) {
     if (s.ph === 2 && get('#banner-editor-pool input:not(:checked)'))
       return prompt('#include-launch-roster','Include the launch roster','Add all eight heroes to the Standard banner.');
@@ -215,11 +222,10 @@ function production(s) {
 function scheduleBanner(s,kind,week) {
   const route = project(s,'banners');
   if (route) return route;
-  if (!bannerDrafts(s).some(d=>d.kind===kind)) return prompt(action("openBannerDraftEditor('"+kind+"')"),
+  if (!bannerDrafts(s).some(d=>d.kind===kind)) return prompt(action('openBannerCreate()'),
     kind==='standard'?'Create a Standard banner':'Create a Limited banner',
     kind==='standard'?'Launch requires a permanent banner.':'Feature the new 5★ hero.');
-  return prompt('[data-banner-drop-kind="'+kind+'"][data-banner-drop-week="'+week+'"]',
-    'Place the banner in week '+week);
+  return prompt(action('openBannerSchedule()'),'Open Schedule','Place the saved banner in week '+week+'.');
 }
 
 function launch(s) {

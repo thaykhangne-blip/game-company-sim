@@ -6,6 +6,8 @@ For the current game state and upcoming work, see the [README](README.md) and [R
 
 ## Unreleased
 
+- Banner Studio now shows a read-only schedule and past banners. Create, Schedule and Rerun open separate dialogs. Schedule includes the draft queue and refunds for unstarted banners.
+
 - Live Signature weapons and Cosmetic design each require their own study after Roster expansion. End-game operations also covers recurring challenge rotations. Managers respect the same unlocks.
 - CEO Brief shows six quality bars and projected changes after maintenance. Features now cover quality work, including general catalog upgrades and technology packages. Existing paid Improvements can still ship through Features.
 

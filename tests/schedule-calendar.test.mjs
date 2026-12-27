@@ -21,7 +21,7 @@ for (const [label, phase] of [['Launch', 2], ['Release', 3]]) {
     state.bans = [{id: 7, name:'Finale', kind:'limited', s:47, w:3, pool:[], planningPlanId:plan?.id}];
     const banners = () => bannerCalendarScreen(state, undefined, mode);
     const events = () => eventCalendarScreen(state);
-    const firstBanner = () => columns(banners(), 'data-banner-drop-week').slice(0,6);
+    const firstBanner = () => columns(banners(), 'data-banner-week').slice(0,6);
     const eventWeeks = () => columns(events(), 'data-event-calendar-week');
     navigate('banners');
     assert.deepEqual(firstBanner(), weeks(28,6));

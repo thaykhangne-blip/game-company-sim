@@ -51,7 +51,7 @@ import { replayTutorial, changeSetting, changeAppearance, copySaveDiagnostics, m
 import { openReleaseResearch, researchTopic, setResearchFocus } from './training-ui.js';
 import { openGroupTraining, refreshRecruitment, recruitStaff, startStaffTraining, confirmCancelStaffTraining,
   confirmDismissStaff, upgradeStaffFacility } from './staff-ui.js';
-import { requestManagerBanners, openBannerEditor, openBannerDraftEditor, refreshBannerEditor, autoChooseLimitedFourStars, toggleLimitedFourStar, saveBannerEditor, deleteBanner, linkReleaseBanner,
+import { openBannerCreate, openBannerSchedule, openBannerReruns, requestManagerBanners, openBannerEditor, openBannerDraftEditor, refreshBannerEditor, autoChooseLimitedFourStars, toggleLimitedFourStar, saveBannerEditor, deleteBanner, linkReleaseBanner,
   selectBannerDraft, editBannerDraft, placeBannerDraft, startBannerDraftDrag, allowBannerDraftDrop, dropBannerDraft, removeBannerDraft,
   moveBannerCalendar, resetBannerCalendar, jumpToNextBanner, focusBannerCalendar, showBannerFeature } from './banner-ui.js';
 import { setEconomyPolicy, openEconomyPacks, addEconomyPack, removeEconomyPack, refreshEconomyPacksQuote, saveEconomyPacks } from './economy-ui.js';
@@ -98,7 +98,7 @@ Object.assign(window,{setEconomyPolicy,openEconomyPacks,addEconomyPack,removeEco
   refreshEconomyPacksQuote,saveEconomyPacks,selectMarketingCampaign,startMarketingCampaign,chooseMarketingType,setMajorCheckpointChoice,approveMajorCheckpointPlan,openReleasePlanEditor,refreshReleasePlanEditor,saveReleasePlanEditor,startReleasePlanQA,
   openReleaseSchedule,saveReleaseSchedule,chooseReleaseBanners,toggleReleaseLivestream,
   publishReleasePlanNow,cancelReleasePlanDraft,reopenReleaseCEOBrief});
-Object.assign(window,{requestManagerBanners,openBannerDraftEditor,selectBannerDraft,editBannerDraft,placeBannerDraft,startBannerDraftDrag,allowBannerDraftDrop,dropBannerDraft,removeBannerDraft});
+Object.assign(window,{openBannerCreate,openBannerSchedule,openBannerReruns,requestManagerBanners,openBannerDraftEditor,selectBannerDraft,editBannerDraft,placeBannerDraft,startBannerDraftDrag,allowBannerDraftDrop,dropBannerDraft,removeBannerDraft});
 Object.assign(window,{watchNavigate,toggleWatchSidebar,toggleWatchGroup,setWatchFilter,searchWatchVideos,clearWatchSearch,
   openWatchPlanner,updateWatchHighlights,filterWatchHighlights,clearWatchHighlights,removeWatchHighlight,
   saveWatchLivestream,publishWatchShowcase,selectWatchVideo,

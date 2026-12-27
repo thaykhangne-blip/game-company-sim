@@ -3,7 +3,7 @@ import { work } from '../src/simulation.js';
 import { setEventWeek } from '../src/live-event-calendar.js';
 import { bannerDrafts, scheduleBannerDraft, removeBannerDraft, updateBannerDraft } from '../src/banner-drafts.js';
 import { prepareManagerBanners } from '../src/manager-banners.js';
-import { bannerScreen } from '../src/banner-ui.js';
+import { bannerScheduleContent } from '../src/banner-ui.js';
 import { C } from '../src/config.js';
 import { aspectQualityLoss } from '../src/update-timing.js';
 
@@ -957,8 +957,8 @@ test('post-QA managers queue linked limited pairs without charging, booking week
   assert.equal(s.bans.length,0);
   assert.equal(p.bannerIds.length,0);
   assert.equal(releaseReadiness(s,p).bannersReady,false);
-  assert.match(bannerScreen(),/Manager draft/);
-  assert.match(bannerScreen(),/banner interest/);
+  assert.match(bannerScheduleContent(),/Manager draft/);
+  assert.match(bannerScheduleContent(),/banner interest/);
   const cash=s.cash;
   assert.equal(prepareManagerBanners(s).created.length,0);
   assert.equal(s.cash,cash);

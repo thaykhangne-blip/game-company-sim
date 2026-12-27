@@ -11,7 +11,7 @@ import { planWatchLivestream, advanceWatch } from '../src/watch-model.js';
 import { livestreamQuote, hostReleaseLivestream, LIVESTREAM_COST } from '../src/release-livestream.js';
 import { activeBanners, bannerPlanningStatus, removeBanner, bannerState } from '../src/banners.js';
 import { createBannerDraft, scheduleBannerDraft, bannerDrafts } from '../src/banner-drafts.js';
-import { bannerCalendarScreen } from '../src/banner-ui.js';
+import { bannerCalendarScreen, bannerScheduleContent } from '../src/banner-ui.js';
 import { finishReleaseQATest } from '../src/quality.js';
 import { setEventWeek } from '../src/live-event-calendar.js';
 import { availableReleaseContent, previewReleaseVersion, releaseReadiness, saveReleasePlan, cancelReleasePlan, startReleaseQA,
@@ -818,7 +818,7 @@ test('calendar displays banner placement failures beside the active timeline', (
   const plan = draft(state, ['u:1'], { targetWeek: 129 });
   passQA(state, plan);
   state.ui = { bannerError: 'Include the unreleased character <Alpha> in the release.' };
-  const html = bannerCalendarScreen(state, undefined, 'version');
+  const html = bannerScheduleContent(state);
   assert.match(html, /class="bad banner-calendar-feedback" role="alert"/);
   assert.match(html, /Include the unreleased character &lt;Alpha&gt; in the release/);
   assert.match(html, /banner-timeline-week is-release"><b>WEEK 129<\/b>/);
