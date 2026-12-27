@@ -803,6 +803,12 @@ function addItem(type, editing = null, gapFields = null) {
       [['View research', () => openReleaseResearch('roster-expansion')], ['Close', () => {}]]);
     return;
   }
+  const signatures=canDevelopLive(runtime.S,'signature');
+  if (!isEditing && type==='5c' && !signatures) {
+    modal('Signature weapons','<p>Research Signature weapons to commission a 5★ character and weapon pair.</p>',
+      [['View research', () => openReleaseResearch('signature-weapons')], ['Close', () => {}]]);
+    return;
+  }
   if (!isEditing && !frameworkReady(weapon)) { frameworkEditor(); return; }
   const item = editing?.item || null, scopeLocked = isEditing ? ' disabled' : '';
   const roleLocked = isEditing && (weapon || editing.index !== 0) ? ' disabled' : '';
@@ -872,9 +878,9 @@ function addItem(type, editing = null, gapFields = null) {
         'its assigned character') : 'Not a signature weapon') +
       ' · Pairing is locked after commission.</p></fieldset>' :
     '<div class="creator-signature"><label class="roster-signature-toggle">' +
-    '<input id="r-signature-toggle" type="checkbox" ' + (characters.length?'':'disabled ') +
+    '<input id="r-signature-toggle" type="checkbox" ' + (signatures && characters.length?'':'disabled ') +
     'onchange="toggleRosterSignature(\'' + type + '\')"><b>Signature weapon</b><small>'+
-    (characters.length?'Optional':'Create a hero first')+'</small></label>' +
+    (!signatures?'Research Signature weapons first':characters.length?'Optional':'Create a hero first')+'</small></label>' +
     '<div id="r-signature-choice" class="roster-signature-choice" hidden>' +
     '<label for="r-signature-character">Match weapon type to</label>' +
     '<select id="r-signature-character" onchange="chooseRosterSignature(\'' + type +
@@ -887,7 +893,7 @@ function addItem(type, editing = null, gapFields = null) {
     '<div class="creator-signature">' +
     '<label class="roster-signature-toggle"' + (mandatorySignature?' hidden':'') +
       '><input id="r-add-signature" type="checkbox" ' +
-      (mandatorySignature?' checked disabled ':(frameworkReady(true) ? '' : 'disabled ')) +
+      (mandatorySignature?' checked disabled ':(signatures && frameworkReady(true) ? '' : 'disabled ')) +
       'onchange="toggleHeroSignature(\'' + type + '\')">' +
       '<span><b>' + type[0] + '★ signature weapon' +
       (mandatorySignature ? ' · Required' : ' · Optional') + '</b></span></label>' +
@@ -1089,7 +1095,9 @@ function commission(t) {
   const ownCost = (quote?.cost || 0) + (planned?.extraCost || 0);
   const totalCost = ownCost + (paired?.total || 0);
   let error = '';
-  if (signatureMandatory && !paired) {
+  if ((signatureMandatory || paired || hasSignature) && !canDevelopLive(state,'signature')) {
+    error = 'Research Signature weapons before commissioning this pairing.';
+  } else if (signatureMandatory && !paired) {
     error = 'Every new 5★ character needs a matching signature weapon. Complete the signature details.';
   } else if (!weapon && !role) {
     error = 'Choose a combat role or use the roster pick.';

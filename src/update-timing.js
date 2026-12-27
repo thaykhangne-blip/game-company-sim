@@ -186,6 +186,9 @@ function scopedPolish(state,plan,lead,reference,projection=null) {
 // Quality is displayed in tenths out of five. Even a perfectly polished
 // update opens one tenth for maintenance. Every 20 missing polish points
 // adds another tenth, rounded to the nearest display step.
+export function maintainedQuality(quality,loss) {
+  return Math.max(0,Number((quality-loss).toFixed(2)));
+}
 export function aspectQualityLoss(score) {
   if (!Number.isFinite(score)) return 0;
   return (1+Math.round((100-clamp(score,0,100))/20))/10;

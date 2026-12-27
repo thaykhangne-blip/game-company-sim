@@ -15,6 +15,12 @@ const RESEARCH = Object.freeze([
   { id: 'roster-expansion', name: 'Roster expansion', cost: 5, requires: [],
     description: 'Develop new characters and weapons after launch, using their individual production pipelines.',
     unlocks: ['character', 'weapon', 'roster'] },
+  { id:'signature-weapons', name:'Signature weapons', cost:5, requires:['roster-expansion'],
+    description:'Pair heroes with signature weapons in live updates. Each new 5★ character requires a matching signature.',
+    unlocks:['signature'] },
+  { id:'cosmetic-design', name:'Cosmetic design', cost:15, requires:['roster-expansion'],
+    description:'Produce character outfits, weapon appearances and profile cards for updates.',
+    unlocks:['cosmetic'] },
   { id: 'events', name: 'Live event development', cost: 5, requires: [],
     description: 'Commission flagship and general events with design, assets, implementation and testing.',
     unlocks: ['event'] },
@@ -132,8 +138,8 @@ function unlockResearch(state, id) {
 }
 
 function canDevelopLive(state, kind) {
-  if (state?.ph !== 3) return [1, 2].includes(state?.ph) && ['character', 'weapon', 'roster'].includes(kind);
-  if (kind === 'patch' || kind === 'improvement' || kind === 'cosmetic') return true;
+  if (state?.ph !== 3) return [1, 2].includes(state?.ph) && ['character', 'weapon', 'roster', 'signature'].includes(kind);
+  if (kind === 'patch') return true;
   const required = requiredResearch(kind);
   return !!required && unlockedTopics(state)[required] === true;
 }
@@ -142,7 +148,8 @@ function canDevelopFeature(state, featureId) {
   const feature = featuresById.get(featureId);
   // Recurring catalog rows inherit the original patch/chapter research gates,
   // not the one-time Feature laboratory requirement.
-  return !!feature && (feature.recurring ? canDevelopLive(state, feature.updateType) :
+  return !!feature && (feature.recurring ? canDevelopLive(state, feature.updateType) &&
+    (!feature.research || unlockedTopics(state)[feature.research]===true) :
     canDevelopLive(state, 'feature') && hasTechnology(state,featureTopic(featureId)) &&
       (feature.requires || []).every(id => unlockedTopics(state)[id] === true));
 }

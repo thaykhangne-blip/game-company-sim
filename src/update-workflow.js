@@ -20,7 +20,7 @@ const categories=[
   ['features','Features','features'],['patches','Quality patches','features'],
   ['characters','5★ characters','roster'],['weapons','5★ weapons','roster'],
   ['characters4','4★ character','roster'],['weapons4','4★ weapon','roster'],
-  ['events','Events','events'],['improvements','Improvements','improvements'],
+  ['events','Events','events'],
   ['cosmetics','Cosmetics','cosmetics'],['endgame','End-game','endgame']
 ];
 

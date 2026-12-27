@@ -1,14 +1,14 @@
 import { postProduction, scopeLocked, scopeLockMessage, unpackagedReleaseContent } from './production-phase.js';
 import { projectCash } from './company-resources.js';
-import { aspectFeature, applyAspectFeatures } from './aspect-features.js';
+import { applyAspectFeatures } from './aspect-features.js';
 import { incrementalImpact, shippedTechnology, technologyAudience, technologySummary } from './game-technology.js';
-import { validFeaturePicks } from './live-feature-plan.js';
+import { qualityFeatures, validFeaturePicks } from './live-feature-plan.js';
 import { ASP, RO, UPDATE_TYPES } from './config.js';
 import { completeRosterJob } from './roster-production.js';
 import { applyCompletedContent } from './content-delivery.js';
 import { releaseSatisfaction } from './release-satisfaction.js';
 import { openReleaseAudience } from './release-audience.js';
-import { minimumUpdateWeek, MAX_UPDATE_LEAD_WEEKS, releasePolish, productionWindow, aspectQualityLoss } from './update-timing.js';
+import { minimumUpdateWeek, MAX_UPDATE_LEAD_WEEKS, releasePolish, productionWindow, aspectQualityLoss, maintainedQuality } from './update-timing.js';
 import { RELEASE_REWARDS, recordRelease, nextVersion } from './releases.js';
 import { livestreamQuote } from './release-livestream.js';
 import { videoForPlan, moveLivestreamForDelay } from './watch-model.js';
@@ -49,6 +49,7 @@ const hasPackagedScope = plan => !!plan && (
   (Array.isArray(plan.bugFixIds) && plan.bugFixIds.length>0) ||
   Number.isSafeInteger(plan.endgameRotationId) && plan.endgameRotationId>0);
 function canCommissionForRelease(state,type=null) {
+  if(type==='improvement')return false;
   if (state?.ph !== 3) return state?.ph !== 2;
   const plan = pendingReleasePlan(state);
   return plan?.status === 'draft' && isExecutiveAuthorized(state,plan) && checkpointReady(plan) &&
@@ -825,8 +826,7 @@ function publishReleasePlan(state, id, options = {}) {
   const technology=(state.updates||[]).filter(row=>row.technology?.length && selected.has('u:'+row.id))
     .flatMap(row=>row.technology);
   const previousTechnology=technology.length?shippedTechnology(state):[];
-  const upgrades=(state.updates||[]).filter(row=>selected.has('u:'+row.id) && !row.done)
-    .map(row=>aspectFeature(row.featureId)).filter(Boolean);
+  const upgrades=qualityFeatures(state,plan);
   const delivered = [];
   for (const entry of entries) {
     delivered.push(applyCompletedContent(state, entry.jobKey, entry.job, { record: false }));
@@ -911,7 +911,7 @@ function publishReleasePlan(state, id, options = {}) {
     for (const [key] of ASP) {
       const quality=state.q?.[key];
       if (Number.isFinite(quality))
-        state.q[key]=Math.max(0,Number((quality-release.aspectQualityLoss).toFixed(2)));
+        state.q[key]=maintainedQuality(quality,release.aspectQualityLoss);
     }
   }
   recordManagementDecision(state, { kind: 'release-outcome', planId: plan.id,

@@ -248,6 +248,7 @@ function firstUpdate(s,decision) {
   if (!plan) {
     for (const [id,reason] of [
       ['roster-expansion','Create new heroes and weapons.'],
+      ['signature-weapons','Pair the new 5★ hero with a signature weapon.'],
       ['events','Create the flagship event.']
     ]) {
       const {unlocked,topic,cost} = researchStatus(s,id);

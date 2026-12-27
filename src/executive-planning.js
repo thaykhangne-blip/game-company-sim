@@ -336,6 +336,8 @@ function saveExecutiveDirectives(state, data, planId = null, versionName, releas
       !versionName.trim() || versionName.trim().length>80))
     return {ok:false,error:'Enter a version name of 1–80 characters.'};
   if (!validDirectives(data,!plan) || !validGoals(data.goals,plan)) return { ok: false, error: 'Review the strategy, budget and targets.' };
+  // Preserve the saved directive shape without generating new standalone jobs.
+  if(data.targets.improvements)data={...data,targets:{...data.targets,improvements:0}};
   const targetError=updateTargetError(plan,data.targets);
   if(targetError)return {ok:false,error:targetError};
   const reschedule=releaseWeek!==undefined && releaseWeek!==plan?.targetWeek;
@@ -356,8 +358,8 @@ function saveExecutiveDirectives(state, data, planId = null, versionName, releas
     return {ok:false,error:'Every update needs at least one 5★ character and one 5★ weapon (the character\'s signature counts).'};
   if (plan?.updateKind === 'hotfix' &&
       (data.targets.features || data.targets.characters || data.targets.weapons ||
-       data.targets.events || data.targets.improvements))
-    return { ok: false, error: 'Bug-fix-only plans cannot request features, roster, events or improvements.' };
+       data.targets.events))
+    return { ok: false, error: 'Bug-fix-only plans cannot request features, roster or events.' };
   if (plan?.updateKind==='hotfix' && (data.rosterExtras?.characters4 ||
       data.rosterExtras?.weapons4))
     return {ok:false,error:'Hotfixes cannot add characters or weapons.'};

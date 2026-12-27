@@ -38,7 +38,7 @@ function studio(t,manager=false) {
     s.organization.assignments[employee.id]='development';
     assert.ok(appointManager(s,'development',employee.id).ok);
   }
-  Object.assign(s.research.unlocked,{'feature-lab':true,events:true,'roster-expansion':true});
+  Object.assign(s.research.unlocked,{'feature-lab':true,events:true,'roster-expansion':true,'signature-weapons':true,'cosmetic-design':true});
   s.cash=5000000;
   return fixture;
 }

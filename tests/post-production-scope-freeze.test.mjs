@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { gameFixture } from './helpers/game-fixture.mjs';
-import { prodDone, toPost, improve } from '../src/development.js';
+import { prodDone, toPost } from '../src/development.js';
+import { improve } from './legacy-improvement.mjs';
 import { canCommissionForRelease } from '../src/release-planning.js';
 import { launchRosterStatus } from '../src/launch-roster.js';
 import { commissionUpdate } from '../src/simulation.js';
@@ -86,7 +87,7 @@ for(const status of ['qa','ready']) test('live '+status+' refuses all new produc
   const plan={id:1,status,qa:{status:status==='qa'?'running':'passed'},updateKind:'major',
     contentKeys:['u:1'],executive:{status:'approved',directives:{budget:1000000,targets:{features:1}}},name:'Closed'};
   state.releasePlans=[plan];
-  state.research.unlocked={events:true,'feature-lab':true,'roster-expansion':true,'endgame-operations':true};
+  state.research.unlocked={events:true,'feature-lab':true,'roster-expansion':true,'signature-weapons':true,'cosmetic-design':true,'endgame-operations':true};
   const {ui,...before}=structuredClone(state);
   for(const type of ['patch','chapter','feature','event','cosmetic']){
     assert.equal(canCommissionForRelease(state,type),false);

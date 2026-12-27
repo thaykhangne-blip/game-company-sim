@@ -40,7 +40,7 @@ Enter the company and CEO names to open **CEO Office**. Your studio starts with 
 
 The notice above your workspace links to the next decision. When another game pauses the studio, the notice names the game and the task. Use its shortcut to switch directly to that decision. The clock stays paused until you resume it.
 
-Each launch feature sets part of its category’s starting quality in **Improvements**. The first through fourth picks in a category add 1.5, 1.3, 1.0 and 0.7 points respectively. The catalog shows the next pick’s cost and workload.
+**CEO Brief** shows the starting quality of each of the six areas on a five-point scale. The first through fourth picks in a category add 1.5, 1.3, 1.0 and 0.7 points respectively. The catalog shows the next pick’s cost and workload.
 
 In **Production → Features**, open any of the six areas to browse its groups. Each of the 30 groups starts with three **Tier I** features you can use at launch. For example, open **Gameplay → Practice & trials** to add a combat sandbox. After launch, research the **Feature laboratory**. Learn the remaining three Tier I features in any order to unlock Tier II. Finish Tier II to unlock Tier III. Graphics, Sound and Languages also count their launch options toward Tier I. You can decide which learned features to ship. Each card shows cost, work points and the gain for that area in **Improvements**. Adding more features to the same area increases integration costs and workload. Gains taper as the score approaches 5.
 
@@ -72,7 +72,11 @@ Search for a study and choose **Track** to follow one goal per game. Check the n
 
 After learning a feature, select it again to add it to an eligible update draft. The choice locks and shows **Added to update**. Use **Review selections** to undo a pick before approval. Once released, the feature shows **In game**.
 
-Use **Studio research** for upgrades such as roster expansion, event development and release polish. Open **Technology portfolio** to review your production savings.
+After launch, open **Studio research**. Learn **Roster expansion** to access **Signature weapons** and **Cosmetic design**. Learn **Live event development** to access **End-game operations**. The same requirements apply when managers commission work. Launch roster creation stays available without research.
+
+**CEO Brief** compares each current score with the projected score on release. Green shows a gain and striped red shows a loss. Features close part of the gap to 5. Release polish determines the maintenance loss across all six areas. Production shows the score before maintenance. Older saves can finish paid Improvements under **Features**.
+
+Open **Technology portfolio** to review your production savings.
 
 Finishing a set sends an Advisor message in Studio Chat with a link to Research. Older saves keep each paid tier and its original purchase cost.
 

@@ -104,11 +104,6 @@ export function aspectScore(base,items) {
   const gap=items.reduce((left,item)=>left*(1-item.points/5),5-base);
   return Number((5-gap).toFixed(2));
 }
-export function plannedAspectFeatures(state,plan,group) {
-  const keys=new Set(plan?.contentKeys);
-  return (state.updates||[]).filter(row=>!row.done && keys.has('u:'+row.id))
-    .map(row=>aspectFeature(row.featureId)).filter(item=>item?.group===group);
-}
 export function applyAspectFeatures(state,items) {
   const gains={};
   for(const group of new Set(items.map(item=>item.group))){

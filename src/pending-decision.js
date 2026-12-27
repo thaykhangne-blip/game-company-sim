@@ -22,7 +22,7 @@ export function pendingLiveDesign(state) {
     const stage=activeStage(job);
     if(!stage || stage.approved || job.prog>=job.need)continue;
     const [type,value]=key.split(':');
-    if(type==='i')return {area:'improvements',key,label:'Improvements'};
+    if(type==='i')return {area:'features',key,label:'Features'};
     if(type==='r')return {area:'roster',key,label:'Roster'};
     if(type!=='u')continue;
     const update=state.updates?.find(item=>item.id===Number(value));

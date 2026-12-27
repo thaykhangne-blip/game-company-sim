@@ -16,8 +16,6 @@ const CATEGORY = [
     detail: 'Shows new features, quality patches and story chapters separately' },
   { id: 'roster', label: 'New Characters & Weapons', icon: '🧑‍🎤',
     detail: 'Characters, weapons and signature equipment' },
-  { id: 'improvements', label: 'Improvements', icon: '✨',
-    detail: 'Gameplay, art, story, technology, audio and community' },
   { id: 'cosmetics', label: 'Cosmetics', icon: '👗',
     detail: 'Character outfits, weapon appearances and profile customization' },
   { id: 'endgame', label: 'End-game', icon: '🏆',
@@ -119,9 +117,9 @@ function liveProjectReadiness(state) {
     if (!key.startsWith('i:') || !job) continue;
     const area = key.slice(2);
     if (!ASP.some(([aspect]) => aspect === area)) continue;
-    groups.improvements.push({ key: 'improvement:' + area,
+    groups.features.push({ key: 'improvement:' + area,
       name: (ASP.find(([id]) => id === area)?.[1] || area) + ' improvement',
-      area, category: 'improvements', ...projectTile(job, !!job.releaseReady) });
+      area, category: 'features', ...projectTile(job, !!job.releaseReady) });
   }
   // The Banners ring represents the upcoming version's actual linked lineup,
   // never unrelated banners already running in the live game.
@@ -232,7 +230,7 @@ function liveProjectReadiness(state) {
       count+=picks?.selected.length||0;
       // Draft selections have a workload but earn no progress until approved.
       // Historic jobs without a stored estimate keep the old percentage fallback.
-      const jobs=entries.map(item=>state.jobs?.['u:'+item.id]||state.releaseContent?.['u:'+item.id]?.job);
+      const jobs=entries.map(item=>item.area ? state.jobs?.['i:'+item.area] : state.jobs?.['u:'+item.id]||state.releaseContent?.['u:'+item.id]?.job);
       if(jobs.every(job=>job?.need>0)){
         const total=jobs.reduce((sum,job)=>sum+job.need,picks?.work||0);
         const done=jobs.reduce((sum,job,i)=>sum+(entries[i].percent===100?job.need:safe(job.prog)),0);
@@ -246,6 +244,7 @@ function liveProjectReadiness(state) {
       const parts=picks ? [picks.selected.length+' selected for approval'] :
         [(goal>0 ? featureCount+'/'+goal : featureCount)+' new feature'+(goal===1?'':'s')];
       if(picks && featureCount)parts.push(featureCount+' packaged');
+      if(entries.some(row=>row.area))parts.push('Prior quality work');
       if(patches)parts.push(patches+' quality patch'+(patches===1?'':'es'));
       if(chapters)parts.push(chapters+' story chapter'+(chapters===1?'':'s'));
       status=parts.join(' · ');

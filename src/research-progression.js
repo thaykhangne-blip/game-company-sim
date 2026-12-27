@@ -41,7 +41,7 @@ const RESEARCH_BRANCHES = [
     topics: ['production-tooling', 'qa-automation', 'adaptive-toolchains', 'qa-observability', 'release-polish-methods'] },
   { id: 'roster', name: 'Roster development',
     description: 'Expand the roster, streamline individual production and develop character relationships.',
-    topics: ['roster-expansion', 'roster-tooling', 'asset-library', 'roster-simulation', 'character-bonds'] },
+    topics: ['roster-expansion', 'signature-weapons', 'cosmetic-design', 'roster-tooling', 'asset-library', 'roster-simulation', 'character-bonds'] },
   { id: 'live-operations', name: 'Live operations',
     description: 'Build repeatable events and progress toward cooperative content.',
     topics: ['events', 'endgame-operations', 'event-operations', 'event-orchestration', 'event-forecasting', 'cooperative-operations'] },
@@ -60,7 +60,7 @@ const RESEARCH_BRANCHES = [
 
 const ADVANCED_RESEARCH = [
   { id: 'production-tooling', name: 'Production tooling', branch: 'production', cost: 35, requires: [],
-    description: 'Reduce the workload of newly commissioned live updates, aspect improvements, characters and weapons by 5%. Existing projects keep their saved workload.',
+    description: 'Reduce the workload of newly commissioned live updates, characters and weapons by 5%. Existing projects keep their saved workload.',
     effectDescription: 'New live production: 5% less work. Release QA is handled separately.',
     unlocks: ['production-efficiency'], effects: { workMultiplier: .95 } },
   { id: 'roster-tooling', name: 'Roster production tools', branch: 'roster', cost: 45,

@@ -6,6 +6,9 @@ For the current game state and upcoming work, see the [README](README.md) and [R
 
 ## Unreleased
 
+- Live Signature weapons and Cosmetic design each require their own study after Roster expansion. End-game operations also covers recurring challenge rotations. Managers respect the same unlocks.
+- CEO Brief shows six quality bars and projected changes after maintenance. Features now cover quality work, including general catalog upgrades and technology packages. Existing paid Improvements can still ship through Features.
+
 - Production now keeps picks, progress and shipped features in their groups. Tier I counts the launch options as already learned. They cost no RP and do not affect research prices.
 - Manual research asks for confirmation before spending RP. Select a learned feature separately to add it to an update. The selection locks to prevent duplicate clicks and can be undone in Review selections.
 

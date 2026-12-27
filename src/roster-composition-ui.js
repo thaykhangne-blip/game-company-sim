@@ -94,7 +94,7 @@ function suggestion(state,snapshot,view,selected) {
     const cost = draftCost(state,type);
     const paired = state.ph === 3 && type === '5c';
     return '<button class="bt"' + action('draft:'+type) +
-      (projectCash(state) < cost ? ' disabled' : '') + ' aria-label="Review ' + rarity + '★ ' + kind +
+      (paired && !canDevelopLive(state,'signature') || projectCash(state) < cost ? ' disabled' : '') + ' aria-label="Review ' + rarity + '★ ' + kind +
       (paired ? ' and signature weapon' : '') + ' from ' + esc($f(cost)) + '">' +
       'Plan ' + rarity + '★ · ' + esc($f(cost)) + '+</button>';
   }).join('') : '';

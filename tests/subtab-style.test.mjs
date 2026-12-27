@@ -19,7 +19,7 @@ test('all workspace subtabs use Development button styling and active-page seman
   state.ph = 3;
   const workspaces = [
     ['Development before launch', prelaunchNav, 'Features', 9],
-    ['Live Operations', liveScreen(), 'Banners', 12],
+    ['Live Operations', liveScreen(), 'Banners', 11],
     ['Finance', financeScreen(), 'Annual reports', 5],
     ['Market', marketScreen(), 'Consumer trends', 5],
     ['Social', socialScreen(), 'App Store', 4],
@@ -54,7 +54,7 @@ test('Development and Live Operations use the same labels, groups and order', t 
   state.ui.liveTab = 'roster';
   const live = liveScreen().match(/<nav class="subnav grouped-subnav[^>]*>[\s\S]*?<\/nav>/)[0];
   const labels = nav=>[...nav.matchAll(/<button\b[^>]*>([^<]+)/g)].map(([,label])=>label);
-  const liveOnly=['Improvements','End-game','Cosmetics'];
+  const liveOnly=['End-game','Cosmetics'];
   assert.deepEqual(labels(development),labels(live).filter(label=>!liveOnly.includes(label)).map(label=>
     ({'Bug Fixing':'Release QA',Promotion:'Gacha &amp; shop'})[label] || label));
   const expectedDevelopment = [
@@ -62,7 +62,7 @@ test('Development and Live Operations use the same labels, groups and order', t 
     ['roster'], ['events','banners','economy','marketing']
   ];
   const expectedLive = [
-    ['brief'], ['releases'], ['features','improvements','bugfix','endgame'],
+    ['brief'], ['releases'], ['features','bugfix','endgame'],
     ['roster','cosmetics'], ['events','banners','promotions','marketing']
   ];
   for (const [html,handler,expected] of [

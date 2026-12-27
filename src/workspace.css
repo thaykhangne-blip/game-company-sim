@@ -467,10 +467,6 @@ html[data-reduced-motion="true"] .readiness-circle-tile{transition:none;transfor
 .live-category-actions{display:flex;flex-wrap:wrap;gap:9px;margin:11px 0}
 .live-category-actions .bt{margin:0}
 .live-work-detail{padding:12px;margin:10px 0 0;background:var(--pn)}
-.live-improvement-row{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:10px;border-bottom:1px solid var(--pn2)}
-.live-improvement-row b{min-width:110px}
-.live-improvement-row>span{flex:1}
-.live-improvement-row .stage-list{width:100%}
 .live-new-projects>summary{font-weight:700}
 .live-new-projects .workspace-grid{margin:12px 0}
 .live-project-group>.live-new-projects,
@@ -631,7 +627,7 @@ html[data-reduced-motion="true"] .banner-timeline-block{transition:none;transfor
 .launch-release-readiness .readiness-circle-pct,
 .live-release-readiness .readiness-circle-pct{font-size:11px;font-weight:700;color:var(--mu);line-height:1}
 .live-release-readiness .readiness-circle-tile:not(.has-pending):not(.is-complete):not(.is-optional){--readiness-ring:var(--brand)}
-.live-release-readiness .readiness-circle-grid{grid-template-columns:repeat(11,minmax(0,1fr))}
+.live-release-readiness .readiness-circle-grid{grid-template-columns:repeat(10,minmax(0,1fr))}
 .live-overview-calendar{margin:12px 0 16px}
 .live-overview-calendar .workspace-header{align-items:center}
 .live-calendar-summary{display:flex;gap:8px 18px;flex-wrap:wrap;margin:4px 0 12px;font-size:12px;color:var(--mu)}
@@ -665,11 +661,6 @@ html[data-reduced-motion="true"] .banner-timeline-block{transition:none;transfor
 .live-content-workspace>.live-new-projects>summary{font-size:13px;font-weight:700;cursor:pointer}
 .live-content-workspace .live-new-projects .workspace-grid{margin:12px 0}
 .live-content-workspace .live-work-list{margin:12px 0}
-.live-improvement-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;margin-top:12px}
-.live-improvement-card{padding:12px;border:1px solid var(--pn2);
-  border-radius:12px;background:var(--pn);min-width:0}
-.live-improvement-card>.workspace-header{align-items:center;flex-wrap:wrap;gap:8px}
-.live-improvement-card .stage-list{margin-top:10px}
 .live-release-qa-screen{margin-bottom:12px}
 .live-qa-plan-card{border:1px solid var(--pn2);padding:13px;margin:12px 0;
   border-radius:12px;background:var(--pn)}
@@ -692,7 +683,6 @@ html[data-reduced-motion="true"] .banner-timeline-block{transition:none;transfor
 .new-update-choice span{display:grid;gap:7px;min-width:0}
 .new-update-choice strong{font-size:20px}
 .new-update-choice small{font-size:11px;line-height:1.45;color:var(--mu)}
-@media(max-width:800px){.live-improvement-list{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:480px){.new-update-type-grid,.new-update-version-grid{grid-template-columns:minmax(0,1fr)}
   .live-content-workspace .workspace-header>.bt{width:100%}}
 
@@ -765,7 +755,7 @@ html[data-reduced-motion="true"] .banner-timeline-block{transition:none;transfor
 .bt.on{background:var(--brand);border-color:transparent}
 .bt.on:hover:not(:disabled){background:color-mix(in srgb,var(--brand) 88%,white);border-color:transparent}
 .bt:disabled{opacity:.42;cursor:not-allowed}
-.research-card,.banner-type-card,.live-improvement-card,.live-work-progress-card,.release-plan-card{
+.research-card,.banner-type-card,.live-work-progress-card,.release-plan-card{
   border-color:#ffffff14;border-radius:13px;background:var(--pn)}
 .live-work-progress-summary{padding:15px;gap:8px}
 .live-work-progress-card[open]{border-color:color-mix(in srgb,var(--brand) 55%,var(--pn2))}
@@ -1984,7 +1974,7 @@ html[data-appearance="light"] #main .tech-panel{--tech-ink:#005ebd}
 /* Fit the full update row on a laptop and keep narrow screens swipeable. */
 @media(min-width:1280px) and (max-width:1500px){
   #main .live-release-readiness .readiness-circle-grid{
-    min-width:0;grid-template-columns:repeat(11,minmax(0,1fr));gap:7px}
+    min-width:0;grid-template-columns:repeat(10,minmax(0,1fr));gap:7px}
   #main .live-release-readiness .readiness-circle-tile{padding-inline:4px}
   #main .live-release-readiness .readiness-circle-name{font-size:12px;letter-spacing:-.02em;overflow-wrap:anywhere}
   #main .live-release-readiness .readiness-circle-ring{width:76px;height:76px}

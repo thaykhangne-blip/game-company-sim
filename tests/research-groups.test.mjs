@@ -101,5 +101,5 @@ test('shared paths and studio prerequisites link to their own groups and never g
   assert.deepEqual(counts(researchScreen(),track),['4/6','0/3','0/3']);
   assert.deepEqual(counts(researchScreen(),aspectTracks('story')[1].path),['3/6','0/3','0/3']);
   assert.ok(researchScreen().includes('122/431'));
-  assert.ok(researchScreen().includes('2/28'));
+  assert.ok(researchScreen().includes('2/30'));
 });

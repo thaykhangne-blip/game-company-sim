@@ -109,7 +109,7 @@
 .x-action,.x-feed-tabs button,.x-topic-filters button,
 .roster-origin-card,.new-update-choice,.design-option,
 .research-card,.market-ranking-row,.market-event,.release-selection-option,
-.live-work-row,.live-preset-card,.live-improvement-card,.banner-timeline-block,
+.live-work-row,.live-preset-card,.banner-timeline-block,
 .readiness-circle-tile{
   transition-property:background-color,border-color,box-shadow,color,opacity,transform,filter;
   transition-duration:var(--motion-standard);
@@ -119,7 +119,7 @@
 #nav .bt:active:not(:disabled),#main .subnav .bt:active:not(:disabled){
   transform:none;filter:brightness(.94)
 }
-:is(.research-card,.market-ranking-row,.market-event,.live-preset-card,.live-improvement-card,.release-selection-option):hover{
+:is(.research-card,.market-ranking-row,.market-event,.live-preset-card,.release-selection-option):hover{
   border-color:color-mix(in srgb,var(--brand) 55%,#ffffff24);
 }
 :is(.live-preset-card,.release-selection-option,.roster-origin-card):hover{background:color-mix(in srgb,var(--brand) 10%,var(--pn))}

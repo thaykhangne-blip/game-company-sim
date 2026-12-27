@@ -26,8 +26,8 @@ test('research preserves launch production and gates each live development categ
   }
   state.ph = 3;
   assert.equal(canDevelopLive(state, 'patch'), true);
-  assert.equal(canDevelopLive(state, 'improvement'), true);
-  for (const kind of ['character', 'weapon', 'event', 'chapter', 'feature', 'unknown']) {
+  assert.equal(canDevelopLive(state, 'improvement'), false);
+  for (const kind of ['character', 'weapon', 'event', 'chapter', 'feature', 'signature', 'cosmetic', 'endgame', 'unknown']) {
     assert.equal(canDevelopLive(state, kind), false);
   }
   assert.equal(requiredResearch('character'), 'roster-expansion');
@@ -205,5 +205,5 @@ test('malformed optional counters and containers normalize without losing unrela
   assert.equal(other.research.earned, 25);
   assert.equal(other.research.unlocked.events, false);
   assert.equal(other.research.unlocked.extra, true);
-  assert.equal(RESEARCH.length, 339);
+  assert.equal(RESEARCH.length, 341);
 });

@@ -6,7 +6,7 @@ const C={cash:10_000_000,sal:800,fee:2000,pts:4,maxRole:5,server:.2,lose:-2e4,ba
 const ASPECT_STAGES={"gameplay":[["Core mechanics","des",20],["Playable prototype","eng",20],["Combat and progression","des",30],["Implementation","eng",20],["Playtesting and balance","des",10]],"story":[["World and lore","des",20],["Narrative outline","des",20],["Dialogue and quests","des",35],["Script integration","eng",15],["Narrative review","des",10]],"art":[["Visual direction","art",15],["Concept art","art",20],["Asset production","art",35],["Animation and effects","art",20],["Asset integration","eng",10]],"audio":[["Sound direction","art",15],["Music composition","art",30],["Sound effects","art",25],["Audio integration","eng",20],["Mix and review","art",10]],"tech":[["Online game setup","eng",15],["Player features","eng",30],["Launch servers","eng",25],["Smooth gameplay","eng",20],["Safety and stability","eng",10]],"comm":[["Audience research","cm",20],["Community channels","cm",20],["Support workflows","cm",25],["Launch communications","cm",25],["Readiness review","cm",10]]};
 const ROLE={des:'Designer',art:'Artist',eng:'Engineer',cm:'Community manager'};
 const RD={des:'gameplay, story, roster design',art:'art, audio, roster design',eng:'tech, QA and polish',cm:'community and support'};
-// Cumulative launch cost, work and Improvements quality in each area.
+// Cumulative launch cost, work and starting quality in each area.
 // Each successive feature costs more, takes longer and adds fewer points.
 const INV=[['None',0,0,0],['Low',15e3,20,1.5],['Medium',40e3,44,2.8],['High',80e3,76,3.8],['Full',140e3,120,4.5]];
 const MK=[['None',0,0],['Low',15e3,3e3],['Medium',40e3,8e3],['High',9e4,18e3]]; // name, cost, launch players

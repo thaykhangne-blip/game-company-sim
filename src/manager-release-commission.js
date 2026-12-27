@@ -2,7 +2,7 @@ import { featureProduction, isFeatureUpdate } from './feature-production.js';
 import { projectCash } from './company-resources.js';
 // Manager-created scope is real commissioned work, never a cosmetic ring count.
 // CEO policies authorize a department to commission only its own targets.
-import { ASP, ASPECT_STAGES, RO, UPDATE_TYPES } from './config.js';
+import { ASP, RO, UPDATE_TYPES } from './config.js';
 import { LIVE_EVENT_PRESETS, LIVE_COSMETIC_PRESETS } from './live-content-catalog.js';
 import { managerHeadFor } from './organization-model.js';
 import { managementCoverage } from './department-managers.js';
@@ -29,10 +29,10 @@ import { planWatchLivestream, videoForPlan, premiereWindow } from './watch-model
 
 const OWNERS = Object.freeze({
   features:'development',patches:'qa',characters:'development',
-  weapons:'development',events:'operations',improvements:'development'
+  weapons:'development',events:'operations'
 });
 const RING_OWNERS = Object.freeze({
-  features:['development'],roster:['development'],improvements:['development'],
+  features:['development'],roster:['development'],
   cosmetics:['development','marketing'],endgame:['development','operations'],
   events:['operations','development'],promotions:['marketing','operations','development'],
   bugfix:['qa','development'],qa:['qa','development'],
@@ -255,30 +255,6 @@ function rosterJob(state,plan,kind,remainingBudget,proposed=null) {
     'CEO-authorized manager commission for '+plan.name);
   return {key:'r:'+id,cost:quote.cost,item};
 }
-function improvementJob(state,plan,remainingBudget) {
-  // After each release every area can be improved again. Address the
-  // weakest first so the first catalog entry cannot monopolize the budget.
-  const selected=ASP.filter(([aspect])=>
-    Number.isFinite(state.q?.[aspect]) && state.q[aspect]<5 &&
-    !state.jobs?.['i:'+aspect]).sort(([a],[b])=>state.q[a]-state.q[b])[0];
-  if (!selected || !canDevelopLive(state,'improvement'))return null;
-  const [aspect,label]=selected;
-  const quote=researchProductionQuote(state,'improvement',
-    developmentCost(state,12000*(1+Math.floor(state.q[aspect]))),
-    20+Math.round(state.q[aspect])*10);
-  if(!quote || quote.cost>remainingBudget || quote.cost>projectCash(state))return null;
-  state.improvementId=(state.improvementId||0)+1;
-  const key='improvement:'+aspect+':'+state.improvementId;
-  state.jobs['i:'+aspect]=featureProduction({need:quote.need,prog:0,lb:label,
-    stages:ASPECT_STAGES[aspect].map(([name,role,weight])=>({
-      name,role,need:quote.need*weight/100,baseNeed:quote.need*weight/100,
-      approved:true,choice:'Delegated manager production'})),
-    roles:[],researchSnapshot:clone(quote),releaseKey:key,
-    releaseManaged:true,qualityManaged:true});
-  state.cash-=quote.cost;
-  recordFinance(state,-quote.cost,'expense','Game development','CEO-authorized manager improvement');
-  return {key,cost:quote.cost};
-}
 function commissionOnCopy(state,plan) {
   state.updates ||= [];
   state.items ||= [];
@@ -329,7 +305,7 @@ function commissionOnCopy(state,plan) {
       if(key==='events')return update?.type==='event';
       if(key==='characters')return item?.t?.endsWith('c')===true;
       if(key==='weapons')return item?.t?.endsWith('w')===true;
-      return key==='improvements' && contentKey.startsWith('improvement:');
+      return false;
     }).length;
     // Rarity-specific roster jobs are commissioned together below. Each
     // new five-star character must have an actual signature weapon, rather
@@ -360,8 +336,6 @@ function commissionOnCopy(state,plan) {
         const options=LIVE_EVENT_PRESETS.filter(row=>row.category===(flagship?'flagship':'general'));
         if(options.length)created=updateJob(state,plan,'event',
           options[flagship?plan.id%options.length:i%options.length],budget);
-      }else if(key==='improvements'){
-        created=improvementJob(state,plan,budget);
       }
       if(!created)break;
       spent+=created.cost;counts[key]++;
@@ -388,7 +362,10 @@ function commissionOnCopy(state,plan) {
     } else {
       const assigned=new Set(keys);
       const development=delegated(state,'development',plan);
+      const signaturesUnlocked=canDevelopLive(state,'signature');
       const newRows=blueprint.entries.filter(row=>!row.existing);
+      if(!signaturesUnlocked && development && newRows.some(row=>row.item.t==='5c'||row.item.signatureCharacterId))
+        gaps.push('Roster: research Signature weapons to commission 5★ pairs.');
       const signatures=new Map(newRows.filter(row=>row.item.t==='5w' &&
         Number.isSafeInteger(row.item.signatureCharacterId)).map(row=>
           [row.item.signatureCharacterId,row]));
@@ -396,7 +373,7 @@ function commissionOnCopy(state,plan) {
       for(const row of blueprint.entries.filter(row=>row.existing && row.linkExisting)){
         // Preserve manually created names, work and budgets; only link older
         // unassigned manager weapons when their types already match.
-        if(!development)continue;
+        if(!development || !signaturesUnlocked)continue;
         const existingWeapon=state.items.find(item=>item.id===row.item.id);
         if(existingWeapon && !existingWeapon.signatureCharacterId &&
            existingWeapon.type===row.item.type){
@@ -413,7 +390,7 @@ function commissionOnCopy(state,plan) {
       };
       for(const row of newRows.filter(row=>row.item.t==='5c')){
         const sig=signatures.get(row.item.id);
-        if(!development)break;
+        if(!development || !signaturesUnlocked)break;
         const heroQuote=rosterQuote(state,'5c');
         const weaponQuote=sig&&rosterQuote(state,'5w');
         // Never charge the studio for a five-star hero alone when its
@@ -432,7 +409,7 @@ function commissionOnCopy(state,plan) {
         if(consumed.has(row.item.id)||row.item.t==='5c')continue;
         if(!development)break;
         if(row.item.signatureCharacterId &&
-           !state.items.some(hero=>hero.id===row.item.signatureCharacterId))
+           (!signaturesUnlocked || !state.items.some(hero=>hero.id===row.item.signatureCharacterId)))
           continue;
         const q=rosterQuote(state,row.item.t);
         if(!q||q.cost>remaining()||q.cost>projectCash(state)){
@@ -468,7 +445,9 @@ function commissionOnCopy(state,plan) {
     const existing=keys.some(key=>state.updates.some(update=>
       'u:'+update.id===key && update.type==='cosmetic'));
     if(existing){optional.cosmetics='existing';}
-    else if(managerForRing(state,'cosmetics')){
+    else if(!canDevelopLive(state,'cosmetic')){
+      if(goals.cosmetics===1 || plan.versionBump==='major')gaps.push('Cosmetics: research Cosmetic design first.');
+    }else if(managerForRing(state,'cosmetics')){
       const preset=LIVE_COSMETIC_PRESETS.find(row=>row.id==='profile-card'&&!row.target);
       const created=preset ? updateJob(state,plan,'cosmetic',preset,remaining()) : null;
       if(created){keys.push(created.key);spent+=created.cost;
@@ -644,7 +623,6 @@ function commissionApprovedScope(state,plan){
   if (preview.studioResources) state.studioResources=preview.studioResources;
   state.updateId=preview.updateId;
   state.iid=preview.iid;
-  state.improvementId=preview.improvementId;
   state.updates=preview.updates;
   state.items=preview.items;
   state.jobs=preview.jobs;

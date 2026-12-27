@@ -149,6 +149,16 @@ function packagedFeatures(state,plan) {
   return (state.updates||[]).filter(row=>row.type==='feature' && keys.has('u:'+row.id));
 }
 
+// Count a named feature once per version, even while an approved pick
+// transitions into production. Catalog upgrades and technology bundles use
+// the same base gain as a starter. Specialized features keep their own value.
+export function qualityFeatures(state,plan,includePicks=false) {
+  const ids=new Set(packagedFeatures(state,plan).filter(row=>!row.done).map(row=>row.featureId));
+  if(includePicks)for(const id of plan?.featurePicks||[])ids.add(id);
+  return [...ids].map(id=>features.get(id)).filter(isFeature)
+    .map(item=>aspectFeature(item.id)||{id:item.id,group:item.group,points:.55});
+}
+
 function validFeaturePicks(plan,state) {
   const picks=plan.featurePicks;
   if(!validTechnology(plan.technologyPicks,picks))return false;

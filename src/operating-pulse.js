@@ -45,10 +45,10 @@ function operatingPulse(state) {
     add('warning','Cash reserves are running low','View finances','finance',
       'Recent costs would use your reserves in fewer than seven weeks without sales.');
   if (players && players.net < 0)
-    add('warning','More players left than joined','Improve retention','improvements',
+    add('warning','More players left than joined','Improve retention','features',
       'Since version ' + players.since + ', losses exceed new arrivals. Check quality and bugs.');
   if (marketing.expectations.risk >= .15)
-    add('warning','High hype is raising expectations','Improve the game','improvements',
+    add('warning','High hype is raising expectations','Improve the game','features',
       'Players are unhappy despite heavy promotion. Improve the experience before advertising more.');
   if (lifecycle.releaseFatigue >= .18)
     add('warning','Recent updates feel repetitive','Plan fresh content','features',

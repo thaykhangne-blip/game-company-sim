@@ -961,15 +961,15 @@ try {
   await waitFor(() => evaluate('!!document.querySelector("#live-brief")'), 'CEO brief for new version');
   await evaluate('window.selectLiveTab("releases")');
   await waitFor(() => evaluate('!!document.querySelector("#live-releases") && ' +
-    'document.querySelectorAll("[data-live-readiness]").length === 11'),
-    'Release Planner with eleven readiness rings');
+    'document.querySelectorAll("[data-live-readiness]").length === 10'),
+    'Release Planner with ten readiness rings');
   const summaryRemoved = await evaluate('({ removed: !document.querySelector("#live-releases .release-planner > .c") &&' +
     '!document.querySelector("#live-releases .release-planner .workspace-stats") &&' +
     '!document.querySelector("#live-releases .release-planner .workspace-header h2"),' +
     ' readiness: !!document.querySelector("#live-releases .live-release-readiness"),' +
     ' planCards: document.querySelectorAll("#live-releases .release-plan-grid .release-plan-card").length })');
   assert.equal(summaryRemoved.removed, true, 'the large Release Planner summary box is absent');
-  assert.equal(summaryRemoved.readiness, true, 'the eleven-circle readiness board is preserved');
+  assert.equal(summaryRemoved.readiness, true, 'the ten-circle readiness board is preserved');
   assert.ok(summaryRemoved.planCards > 0, 'actual release plan cards remain available');
   const readinessUi = await evaluate('({ tabs: [...document.querySelectorAll(".subnav button")].map(button => button.firstChild?.textContent.trim()),' +
     ' releaseWarning: [...document.querySelectorAll(".subnav button")].find(button => button.firstChild?.textContent.trim() === "CEO Brief")?.querySelector(".pending-design-mark")?.textContent,' +
@@ -981,12 +981,12 @@ try {
     ' kind: window.runtime.S.releasePlans[0]?.updateKind,' +
     ' versionBump: window.runtime.S.releasePlans[0]?.versionBump,' +
     ' pageWidth: document.documentElement.scrollWidth, windowWidth: innerWidth })');
-  assert.deepEqual(readinessUi.tabs, ['CEO Brief','Release Planner','Features','Improvements','Bug Fixing',
+  assert.deepEqual(readinessUi.tabs, ['CEO Brief','Release Planner','Features','Bug Fixing',
     'End-game','Roster','Cosmetics','Events','Banners','Promotion','Marketing']);
   assert.equal(readinessUi.tabs.includes('Release QA'), false, 'Release QA now lives inside Release Planner');
   assert.deepEqual(readinessUi.phases,['Pre-production','Production','Post-production']);
   assert.equal(readinessUi.currentPhase,'Pre-production');
-  assert.deepEqual(readinessUi.rings, ['features','roster','improvements','cosmetics','endgame','events','promotions','bugfix','qa','banners','marketing']);
+  assert.deepEqual(readinessUi.rings, ['features','roster','cosmetics','endgame','events','promotions','bugfix','qa','banners','marketing']);
   assert.equal(readinessUi.releaseWarning, '!',
     'newly drafted release requires a CEO review and shows a red subtab warning');
   assert.match(readinessUi.version, /v2.0.0/);
@@ -996,7 +996,7 @@ try {
   assert.ok(readinessUi.pageWidth <= readinessUi.windowWidth + 2,
     'release readiness scroll stays within mobile viewport');
 
-  // Regression: the eleven production readiness cards must share one row at
+  // Regression: the ten production readiness cards must share one row at
   // desktop widths, instead of wrapping the Release QA ring underneath.
   await send('Emulation.setDeviceMetricsOverride',
     { width: 1920, height: 1080, deviceScaleFactor: 1, mobile: false }, sessionId);
@@ -1014,17 +1014,17 @@ try {
       overflow: document.documentElement.scrollWidth > innerWidth + 2
     };
   })()`);
-  assert.equal(desktopReadiness.cards, 11, 'all eleven readiness cards are present');
-  assert.equal(desktopReadiness.columns, 11, 'desktop grid has eleven equal-width columns');
-  assert.equal(desktopReadiness.rows, 1, 'all eleven readiness cards share a row');
+  assert.equal(desktopReadiness.cards, 10, 'all ten readiness cards are present');
+  assert.equal(desktopReadiness.columns, 10, 'desktop grid has ten equal-width columns');
+  assert.equal(desktopReadiness.rows, 1, 'all ten readiness cards share a row');
   assert.equal(desktopReadiness.inside, true, 'all cards fit within their grid container');
-  assert.equal(desktopReadiness.overflow, false, 'eleven columns do not widen the page');
+  assert.equal(desktopReadiness.overflow, false, 'ten columns do not widen the page');
   const readinessScreenshot = await send('Page.captureScreenshot',
     { format: 'png', captureBeyondViewport: false }, sessionId);
   await writeFile('artifacts/browser-smoke/desktop-release-readiness.png',
     Buffer.from(readinessScreenshot.data, 'base64'));
 
-  // Small screens remain responsive and keep the same eleven clickable cards.
+  // Small screens remain responsive and keep the same ten clickable cards.
   await send('Emulation.setDeviceMetricsOverride',
     { width: 390, height: 844, deviceScaleFactor: 1, mobile: true }, sessionId);
   const mobileReadiness = await evaluate(`(() => {
@@ -1037,7 +1037,7 @@ try {
   })()`);
   assert.deepEqual(mobileReadiness.phases,['Pre-production','Production','Post-production']);
   assert.equal(mobileReadiness.inside,true,'all rings fit the phone without sideways scrolling');
-  assert.equal(mobileReadiness.cards, 11);
+  assert.equal(mobileReadiness.cards, 10);
   assert.equal(mobileReadiness.overflow, false);
   // New games use CEO approval. Confirmed legacy checkpoint plans remain supported.
   await evaluate('window.selectLiveTab("brief")');

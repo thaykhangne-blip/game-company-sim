@@ -79,7 +79,7 @@ function featureCatalog(state) {
     '<div class="launch-quote" role="status" aria-live="polite"><span>Selected <b>'+count+'</b></span>'+
     '<span>Production cost <b'+(cost>limit?' class="bad"':'')+'>'+$f(cost)+'</b></span>'+
     '<span title="'+(work/C.pts)+' person-weeks at starting capacity">Workload <b>'+work+' WP</b></span>'+
-    '<span>Live Improvements <b>'+qualityText(points)+' / '+(areas.length*5)+'</b></span>'+
+    '<span>Launch quality <b>'+qualityText(points)+' / '+(areas.length*5)+'</b></span>'+
     '</div>'+selectionReview(state,null,quote,limit)+
     (cost>limit?'<p class="bad" role="alert">'+(budget===available?'Available funds':'CEO budget')+
       ' exceeded by '+$f(cost-limit)+'.</p>':'')+

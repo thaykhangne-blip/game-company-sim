@@ -48,6 +48,7 @@ test('event presets offer varied formats, begin with approved stages, and requir
 
 test('Cosmetics has its own readiness circle, released target checks and release package entries', t => {
   const { state } = gameFixture(t, 3);
+  Object.assign(state.research.unlocked,{'roster-expansion':true,'cosmetic-design':true});
   assert.ok(LIVE_COSMETIC_PRESETS.length >= 5);
   state.items = [{ id: 1, n: 'Nova', t: '5c', r: 5, done: 1 },
     { id: 2, n: 'Solar Sword', t: '5w', r: 5, done: 1 },
@@ -70,7 +71,7 @@ test('Cosmetics has its own readiness circle, released target checks and release
   assert.equal(tiles.tiles.find(tile => tile.id === 'cosmetics').count, 3);
   assert.equal(availableReleaseContent(state).filter(content => content.type === 'cosmetic').length, 3);
   state.ui.liveTab = 'releases';
-  assert.equal((liveScreen().match(/class="readiness-circle-tile/g) || []).length, 11);
+  assert.equal((liveScreen().match(/class="readiness-circle-tile/g) || []).length, 10);
   state.ui.liveTab = 'cosmetics';
   const html = liveScreen();
   assert.match(html, /Cosmetics/);
@@ -82,6 +83,7 @@ test('Cosmetics has its own readiness circle, released target checks and release
 
 test('planned character and weapon can receive cosmetics before roster production ends',t=>{
   const {state}=gameFixture(t,3);
+  Object.assign(state.research.unlocked,{'roster-expansion':true,'cosmetic-design':true});
   const planResult=createUpdatePlan(state,'New roster and cosmetics','major');
   assert.equal(planResult.ok,true,planResult.error);
   const plan=planResult.plan;
@@ -133,7 +135,7 @@ test('character commission chooses original or a released-hero variant with an e
     { id: 2, n: 'Hidden hero', t: '4c', r: 4, done: 1, releasePending: true }
   ];
   state.iid = 2;
-  state.research.unlocked['roster-expansion'] = true;
+  Object.assign(state.research.unlocked,{'roster-expansion':true,'signature-weapons':true});
   assert.deepEqual(releasedBaseCharacters(state).map(hero => hero.id), [1]);
   assert.equal(createUpdatePlan(state,'Alternate heroes','major').ok, true);
   addItem('5c');

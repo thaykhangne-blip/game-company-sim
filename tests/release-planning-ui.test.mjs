@@ -701,10 +701,10 @@ test('production progress is grouped by type with one Open production action per
   const release=saved.plan;
   const html=releasePlannerScreen();
   assert.deepEqual([...html.matchAll(/data-release-production-group="([^"]+)"/g)].map(match=>match[1]),
-    ['features','roster','improvements','cosmetics','events','bugfix']);
+    ['features','roster','cosmetics','events','bugfix']);
   assert.equal((html.match(/class="release-plan-item"/g)||[]).length,7,
     'every packaged item retains its individual progress bar');
-  assert.equal((html.match(/>Open production<\/button>/g)||[]).length,6,
+  assert.equal((html.match(/>Open production<\/button>/g)||[]).length,5,
     'one action for each unfinished group, not one per item');
   const section=type=>{
     const start=html.indexOf('data-release-production-group="' + type + '"');
@@ -715,7 +715,7 @@ test('production progress is grouped by type with one Open production action per
   assert.match(features,/<h4>Features<\/h4>/);
   assert.match(features,/Patch &lt;1&gt; &amp; &quot;notes&quot;/);
   assert.match(features,/Team loadouts/);
-  assert.match(features,/0 \/ 2 ready/);
+  assert.match(features,/0 \/ 3 ready/);
   assert.match(features,/role="progressbar"/);
   assert.equal((features.match(/>Open production<\/button>/g)||[]).length,1);
   assert.match(features,/onclick="selectLiveTab\('features'\)"/);
@@ -801,7 +801,7 @@ test('QA moves Events to scheduling and closes commission controls while keeping
     .map(group=>[...group.matchAll(/data-live-readiness="([^"]+)"/g)].map(m=>m[1]));
   assert.ok(phases()[1].includes('events'));
   assert.equal(startReleasePlanQA(release.id),true);
-  assert.deepEqual(phases(),[['features'],['roster','improvements','cosmetics','endgame','bugfix'],
+  assert.deepEqual(phases(),[['features'],['roster','cosmetics','endgame','bugfix'],
     ['qa','banners','events','promotions','marketing']]);
   assert.match(screen('releases'),/aria-label="Post-production" aria-current="true"/);
   assert.ok(screen('releases').includes('data-production-project="update-'+release.id+'" data-production-phase="2"'));

@@ -182,10 +182,10 @@ test('each feature adds less live quality at a higher marginal cost and workload
     }
     assert.equal(launchQuote(state).points,4.5);
   }
-  assert.match(featureCatalog(state),/Live Improvements/);
+  assert.match(featureCatalog(state),/Launch quality/);
 });
 
-test('new production banks the quoted points for live Improvements and old paid jobs retain their quality',async t=>{
+test('new production banks the quoted points for launch quality and old paid jobs retain their quality',async t=>{
   const {work}=await import('../src/simulation.js');
   const state=fresh(t);
   assert.ok(setLaunchSelection(state,['journal','prologue','portraits','battle-effects']));
